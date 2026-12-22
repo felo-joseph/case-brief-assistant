@@ -1,9 +1,32 @@
 {
-  "name": "case-brief-assistant",
-  "version": "1.0.0",
+  "name": "flipside-law",
+  "version": "0.1.0",
   "private": true,
-  "description": "Paste a court opinion, get a structured FIRAC brief and a plain English summary, powered by the Claude API.",
+  "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "library:build": "node scripts/build-library.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
