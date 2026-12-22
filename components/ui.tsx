@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Icon } from './icons';
+import { tool, type ToolId } from '@/lib/tools';
 import { OPINION } from '@/lib/marks-view';
 import type { CaseInfo, Later, OpinionType } from '@/lib/db';
 
@@ -7,10 +9,10 @@ export function SearchBox({ q = '', courtOnly = false, big = false }: { q?: stri
     <form action="/cases" role="search">
       <div className="flex gap-2">
         <label htmlFor="q" className="sr-only">Search Supreme Court cases</label>
-        <input id="q" name="q" type="search" defaultValue={q} maxLength={200} placeholder="Name, citation or topic" className={`field ${big ? 'min-h-14 text-lg' : ''}`} />
+        <input id="q" name="q" type="search" defaultValue={q} maxLength={200} placeholder="Case or topic" className={`field ${big ? 'min-h-14 text-lg' : ''}`} />
         <button className={`btn ${big ? 'min-h-14 px-6' : ''}`}>Search</button>
       </div>
-      {!big && <label className="mt-3 inline-flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" name="court" value="1" defaultChecked={courtOnly} className="size-5 accent-navy" />Only search the Court&apos;s own opinions, not dissents or concurrences</label>}
+      {!big && <label className="mt-3 inline-flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" name="court" value="1" defaultChecked={courtOnly} className="size-5 accent-brand" />Only search the Court&apos;s own opinions, not dissents or concurrences</label>}
     </form>
   );
 }
@@ -20,7 +22,7 @@ export function OpinionTag({ type }: { type: OpinionType }) {
 export const VERB: Record<Later['kind'], string> = { overruled: 'Overruled', limited: 'Limited', replaced: 'Replaced' };
 export function LaterTag({ later }: { later: Later[] }) {
   if (!later.length) return null;
-  return <span className="inline-block rounded border-2 border-oxblood px-2 text-sm font-bold text-oxblood">{VERB[later[0].kind]}{later[0].source === 'table' ? ' in whole or part' : ''}</span>;
+  return <span className="inline-block rounded border-2 border-other px-2 text-sm font-bold text-other">{VERB[later[0].kind]}{later[0].source === 'table' ? ' in whole or part' : ''}</span>;
 }
 export function CaseLine({ c }: { c: CaseInfo }) {
   return (
@@ -31,8 +33,23 @@ export function CaseLine({ c }: { c: CaseInfo }) {
   );
 }
 export function SampleNote({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg border-2 border-dashed border-brass bg-tint px-4 py-3 text-[15px]"><strong>Sample only.</strong> {children}</p>;
+  return <p className="rounded-xl bg-[#fff0c2] px-5 py-4"><strong>Sample only.</strong> {children}</p>;
 }
-export function PageHead({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="wrap pt-10 pb-6 sm:pt-14"><h1 className="text-4xl font-semibold sm:text-5xl">{title}</h1><p className="mt-3 max-w-[62ch] text-lg text-soft">{children}</p></div>;
+export const toolVars = (t: { color: string; tint: string }) => ({ '--c': t.color, '--t': t.tint }) as React.CSSProperties;
+export function Steps({ id }: { id: ToolId }) {
+  return <ol className="grid gap-3 sm:grid-cols-3">{tool(id).steps.map((s, i) => <li key={s} className="flex items-center gap-3 font-semibold leading-snug"><span className="grid size-9 flex-none place-items-center rounded-full bg-(--c) text-white">{i + 1}</span>{s}</li>)}</ol>;
+}
+export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
+  const t = id && tool(id);
+  return (
+    <div data-tool={id} className="mb-10 bg-(--t)" style={toolVars(t ?? { color: '#00695f', tint: '#d9f3ee' })}>
+      <div className="wrap py-10 sm:py-12">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          {id && <span className="grid size-16 flex-none place-items-center rounded-2xl bg-(--c) text-white"><Icon name={id} size={34} /></span>}
+          <div><h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1><p className="mt-3 max-w-[62ch] text-lg">{children}</p></div>
+        </div>
+        {id && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
+      </div>
+    </div>
+  );
 }

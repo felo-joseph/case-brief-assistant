@@ -36,14 +36,17 @@ export default async function CasePage({ params }: P) {
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
-    <article className="wrap pt-8">
+    <article>
+      <div className="bg-[#d9f3ee]"><div className="wrap py-8 sm:py-10">
       <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
-      <h1 className="mt-3 max-w-[22ch] text-4xl font-semibold sm:text-5xl">{c.name}</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-soft"><span>{c.cite}</span><span>Decided {prettyDate(c.date)}</span><span>{c.words.toLocaleString('en-US')} words, about {Math.max(1, Math.round(c.words / 238 / 5) * 5)} minutes</span><CopyButton text={bluebook} label="Copy citation" /></div>
+      <h1 className="mt-3 max-w-[22ch] text-4xl font-extrabold sm:text-5xl">{c.name}</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold"><span>{c.cite}</span><span>Decided {prettyDate(c.date)}</span><span>{c.words.toLocaleString('en-US')} words, about {Math.max(1, Math.round(c.words / 238 / 5) * 5)} minutes</span><CopyButton text={bluebook} label="Copy citation" /></div>
+      </div></div>
+      <div className="wrap pt-2">
 
       {c.later.map((l) => (
-        <div key={l.by} role="note" className="mt-6 max-w-3xl rounded-lg border-2 border-oxblood bg-[#fbeeec] p-4">
-          <p className="font-bold text-oxblood">{VERB[l.kind]}{l.source === 'table' ? ', in whole or in part,' : ''} by {l.byId ? <Link className="underline underline-offset-4" href={`/cases/${l.byId}`}>{l.by}</Link> : l.by}</p>
+        <div key={l.by} role="note" className="mt-6 max-w-3xl rounded-lg border-2 border-other bg-[#ffe9e4] p-4">
+          <p className="font-bold text-other">{VERB[l.kind]}{l.source === 'table' ? ', in whole or in part,' : ''} by {l.byId ? <Link className="underline underline-offset-4" href={`/cases/${l.byId}`}>{l.by}</Link> : l.by}</p>
           <p className="mt-1 text-[15px]">{l.note ?? (l.kind === 'overruled' ? 'Do not use it as current law without checking what is left of it.' : 'Check the later case before you rely on it.')}{l.source === 'table' && <> Source: <a className="link" href={getMeta('table')}>Congress&apos;s table of overruled decisions</a>.</>}</p>
         </div>
       ))}
@@ -52,7 +55,7 @@ export default async function CasePage({ params }: P) {
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-6">
+        <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold">In this case</h2>
           <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
             {ops.map((o, i) => <li key={i}><a href={`#op${i}`} className="block border-l-4 py-1.5 pl-3 hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
@@ -63,7 +66,7 @@ export default async function CasePage({ params }: P) {
           {ops.map((o, i) => (
             <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
               {/* Stays in view, so nobody mistakes a dissent for the law. */}
-              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{nice(o.author) || 'Unsigned'}</h2></div>
+              <div className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{nice(o.author) || 'Unsigned'}</h2></div>
               <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
               <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
                 {o.paras.map((p, k) => p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
@@ -74,6 +77,7 @@ export default async function CasePage({ params }: P) {
         </div>
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
+      </div>
     </article>
   );
 }

@@ -18,7 +18,7 @@ function Snippet({ text, q }: { text: string; q: string }) {
   const cut = text.slice(from, from + 360).replace(/\s\S*$/, '');
   const out: React.ReactNode[] = [];
   let i = 0;
-  for (const m of cut.matchAll(re)) { out.push(cut.slice(i, m.index), <mark key={m.index} className="bg-[#fbe7b5]">{m[0]}</mark>); i = m.index + m[0].length; }
+  for (const m of cut.matchAll(re)) { out.push(cut.slice(i, m.index), <mark key={m.index} className="bg-[#ffe58a]">{m[0]}</mark>); i = m.index + m[0].length; }
   out.push(cut.slice(i));
   return <>{from > 0 && '… '}{out}{from + cut.length < text.length && ' …'}</>;
 }
@@ -30,7 +30,7 @@ export default async function Cases({ searchParams }: { searchParams: Promise<{ 
   const hits = q ? search(q, court) : [];
   return (
     <>
-      <PageHead title="Cases">Search {countCases()} U.S. Supreme Court cases by name, citation, or the words inside them. Put a phrase in quotation marks to match it exactly.</PageHead>
+      <PageHead id="cases" title="Cases">Search {countCases()} U.S. Supreme Court cases by name, citation, or the words inside them. Put a phrase in quotation marks to match it exactly.</PageHead>
       <div className="wrap">
         <div className="max-w-3xl"><SearchBox q={q} courtOnly={court} /></div>
         {q ? (

@@ -68,3 +68,9 @@
 - Volume 573 and later: a wrong page is reported as "Could not check" unless a case starts there.
 - The request limit is per server, held in memory. Real limits need sign-in.
 - Not yet tested on Vercel.
+
+## 2026-12-22: Colorful redesign
+
+- Felo found the navy and cream look bland and pointed to questlearning.co. We borrowed its ideas (bold color, big plain headlines, a demo beside each feature, numbered steps, questions, full footer), not its colors, words or pictures.
+- Teal means the Court and coral means the other side. Each tool has its own color, set once in `lib/tools.ts` along with its name, description and steps.
+- Left out on purpose: testimonials, fake live activity and pricing. We have no real users to quote yet and the site is free.

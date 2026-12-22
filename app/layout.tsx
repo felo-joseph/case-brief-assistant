@@ -1,38 +1,31 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { Fraunces, Source_Serif_4, Inter } from 'next/font/google';
+import { Figtree, Source_Serif_4 } from 'next/font/google';
+import { SiteNav } from '@/components/site-nav';
+import { TOOLS } from '@/lib/tools';
 import './globals.css';
 
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
+const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
 const source = Source_Serif_4({ subsets: ['latin'], variable: '--font-source' });
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: { default: 'Flipside', template: '%s | Flipside' },
   description: 'A free study tool for pre-law and law students. Read Supreme Court cases, check that citations are real, and see both sides.',
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1b2138' };
-
-const NAV = [['/cases', 'Cases'], ['/check', 'Is it real?'], ['/read', 'Read with me'], ['/both-sides', 'Both sides'], ['/flip', 'Flip the facts']];
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#00796b' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${source.variable} ${inter.variable}`}>
+    <html lang="en" className={`${figtree.variable} ${source.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
-        <header className="bg-navy text-white">
-          <div className="wrap flex flex-wrap items-center gap-x-8 py-2">
-            <Link href="/" className="py-2 font-display text-2xl font-semibold">Flipside</Link>
-            <nav aria-label="Main" className="flex flex-wrap gap-x-5 text-[15px]">
-              {NAV.map(([href, label]) => <Link key={href} href={href} className="inline-flex min-h-11 items-center hover:underline underline-offset-4">{label}</Link>)}
-            </nav>
-          </div>
-        </header>
-        <main id="main" className="flex-1">{children}</main>
-        <footer className="mt-20 border-t border-line bg-tint text-[15px] text-soft">
-          <div className="wrap grid gap-3 py-8 sm:grid-cols-[1fr_auto] sm:gap-10">
-            <p className="max-w-[60ch]">A study tool, not legal advice. Follow your school&apos;s academic integrity policy. Never paste or upload confidential client information.</p>
-            <p><Link className="link" href="/about">Sources, privacy and limits</Link></p>
+        <SiteNav />
+        <main id="main" className="flex-1 pb-20 has-[.flush]:pb-0">{children}</main>
+        <footer className="bg-[#0b2a27] text-white">
+          <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+            <div><p className="font-display text-2xl font-extrabold">Flipside</p><p className="mt-3 max-w-[48ch] text-white/85">A free study tool for pre-law and law students. It is not legal advice. Follow your school&apos;s academic integrity policy, and never paste or upload confidential client information.</p></div>
+            <nav aria-label="Tools"><h2 className="text-lg font-bold">Study tools</h2><ul className="mt-2">{TOOLS.map((t) => <li key={t.id}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={t.href}>{t.name}</Link></li>)}</ul></nav>
+            <nav aria-label="About"><h2 className="text-lg font-bold">About</h2><ul className="mt-2">{[['/about', 'Sources, privacy and limits'], ['/#questions', 'Common questions']].map(([h, l]) => <li key={h}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={h}>{l}</Link></li>)}</ul></nav>
           </div>
         </footer>
       </body>

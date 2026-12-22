@@ -7,13 +7,13 @@ export const dynamic = 'force-static';
 export default function Page() {
   return (
     <>
-      <PageHead title="Both sides">Ask a legal question and get the best case for each side, with the exact words that support it.</PageHead>
+      <PageHead id="both" title="Both sides">Ask a legal question and get the best case for each side, with the exact words that support it.</PageHead>
       <div className="wrap">
         <div className="max-w-3xl"><SampleNote>We wrote this answer by hand to show how it will look. You cannot ask your own question yet. The quotes are real and were checked against each case.</SampleNote></div>
         <h2 className="mt-10 max-w-[26ch] text-3xl font-semibold">{S.question}</h2>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {S.sides.map((s, i) => (
-            <section key={s.title} className={`rounded-xl p-6 ${i ? 'bg-[#f6e3df]' : 'bg-[#e2ecf1]'}`}>
+            <section key={s.title} className={`rounded-xl p-6 ${i ? 'bg-[#ffe3dc]' : 'bg-[#d9f3ee]'}`}>
               <h3 className="text-2xl font-semibold">{s.title}</h3>
               <p className="mt-2 text-lg">{s.lead}</p>
               <ol className="mt-5 grid gap-6">{s.points.map((p) => <li key={p.say} className="border-t border-ink/20 pt-4"><p className="font-semibold">{p.say}</p><CheckedQuote q={p.quote} /></li>)}</ol>

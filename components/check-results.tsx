@@ -4,10 +4,10 @@ import type { CheckResult, CheckStatus } from '@/lib/check';
 import { batches, type FoundCite } from '@/lib/cite-parse';
 
 const LOOK: Record<CheckStatus, { stamp: string; color: string }> = {
-  found: { stamp: 'Found', color: '#2f6b3f' },
+  found: { stamp: 'Found', color: '#0b7a43' },
   mismatch: { stamp: "Doesn't match", color: '#9a5b00' },
   notfound: { stamp: 'Not found', color: '#a02a24' },
-  unchecked: { stamp: 'Could not check', color: '#565a6b' },
+  unchecked: { stamp: 'Could not check', color: '#4b615e' },
 };
 export async function runCheck(cites: FoundCite[]): Promise<CheckResult[]> {
   const out: CheckResult[] = [];
@@ -32,7 +32,7 @@ export function CheckResults({ results }: { results: CheckResult[] }) {
             <div>
               <p className="font-body text-lg leading-snug font-semibold [overflow-wrap:anywhere]">{r.name ? `${r.name}, ` : ''}{r.cite}</p>
               <p className="mt-1">{r.message}</p>
-              {r.warning && <p className="mt-1 font-semibold text-oxblood">{r.warning}</p>}
+              {r.warning && <p className="mt-1 font-semibold text-other">{r.warning}</p>}
               {r.actual && <p className="mt-2 border-l-4 border-line pl-3 text-[15px]"><span className="text-soft">At this citation: </span>{r.actual.name}, {r.actual.cite} ({r.actual.year}). {r.actual.inLibrary && <><Link className="link" href={`/cases/${r.actual.inLibrary}`}>Read it here</Link> or </>}<a className="link" href={r.actual.url} target="_blank" rel="noreferrer">see the source</a></p>}
               {(r.status === 'notfound' || r.status === 'unchecked') && <p className="mt-2 text-[15px]"><a className="link" href={r.search} target="_blank" rel="noreferrer">Search CourtListener yourself</a></p>}
             </div>

@@ -29,6 +29,7 @@ export function getOpinions(id: string): Opinion[] | null {
 }
 export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
 export const countCases = () => db().prepare('SELECT count(*) n FROM cases').get()!.n as number;
+export const countCites = () => db().prepare('SELECT count(*) n FROM us').get()!.n as number;
 export function allCases(): CaseInfo[] {
   return db().prepare(`SELECT ${COLS} FROM cases ORDER BY name COLLATE NOCASE`).all().map(info);
 }

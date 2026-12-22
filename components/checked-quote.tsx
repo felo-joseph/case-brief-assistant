@@ -8,7 +8,7 @@ import type { Quote } from '@/lib/samples';
 export function CheckedQuote({ q }: { q: Quote }) {
   const c = getInfo(q.id);
   const at = c && findQuote(q.id, q.text);
-  if (!c || !at) return <p className="mt-2 text-[15px] text-oxblood">We removed a quote here because we could not find it in the case.</p>;
+  if (!c || !at) return <p className="mt-2 text-[15px] text-other">We removed a quote here because we could not find it in the case.</p>;
   return (
     <figure className="mt-3">
       <blockquote className="reading text-[1.05rem]">“{q.text}”</blockquote>
