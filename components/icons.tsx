@@ -13,7 +13,7 @@ const PATHS: Record<ToolId | 'arrow' | 'menu' | 'close' | 'flipper', string> = {
 export function Icon({ name, size = 24 }: { name: keyof typeof PATHS; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.900" strokeLinecap="round" strokeLinejoin="round" className="flex-none"><path d={PATHS[name]} /></svg>;
 }
-/** A page turned over at the corner: the two sides of a case. */
-export function Logo() {
-  return <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" className="flex-none"><rect width="34" height="34" rx="9" fill="#00796b" /><path d="M34 9v16a9 9 0 0 1-9 9H9L34 9Z" fill="#ff6a50" /><path d="M11 25V9h12M11 16.500h8.500" fill="none" stroke="#fff" strokeWidth="3.600" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+/** F and J side by side: teal for the Court, coral for the other side. */
+export function Logo({ size = 40 }: { size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 40 40" className="flex-none"><rect width="40" height="40" rx="10" fill="#00796b" /><path d="M20 0h10a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H20V0Z" fill="#ff6a50" /><path d="M8.500 29.500V11H17M8.500 20H15.500" fill="none" stroke="#fff" strokeWidth="3.800" strokeLinecap="round" strokeLinejoin="round" /><path d="M31.500 11v12.700a5 5 0 0 1-7.500 4.330" fill="none" stroke="#10302d" strokeWidth="3.800" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

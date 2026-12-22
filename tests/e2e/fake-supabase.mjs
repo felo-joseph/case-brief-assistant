@@ -1,0 +1,39 @@
+// A small stand-in for Supabase, for testing sign-in on this computer only.
+import http from 'node:http';
+import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
+const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
+const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], ttl: 3600 };
+const base = (port) => `http://127.0.0.1:${port}`;
+export function start(port) {
+  const jwt = (u) => { const now = Math.floor(Date.now() / 1000); const h = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', iss: `${base(port)}/auth/v1`, iat: now, exp: now + state.ttl, is_anonymous: false })}`; return `${h}.${sign('sha256', Buffer.from(h), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
+  const session = (u) => { const r = randomUUID(); state.refresh.set(r, u.id); return { access_token: jwt(u), token_type: 'bearer', expires_in: state.ttl, expires_at: Math.floor(Date.now() / 1000) + state.ttl, refresh_token: r, user: pub(u) }; };
+  const pub = (u) => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, identities: [], created_at: new Date().toISOString() });
+  const make = (email, password, ok) => { const u = { id: randomUUID(), email, password, ok }; state.users.set(u.id, u); state.profiles.set(u.id, { id: u.id, email, name: null, role: null, school: null, wants_email: false, created_at: new Date().toISOString() }); return u; };
+  const by = (email) => [...state.users.values()].find((u) => u.email === email);
+  return http.createServer(async (req, res) => {
+    const u = new URL(req.url, base(port)); let raw = ''; for await (const c of req) raw += c; const body = raw ? JSON.parse(raw) : {};
+    const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json', 'x-supabase-api-version': '2024-01-01' }); res.end(o === undefined ? '' : JSON.stringify(o)); };
+    const who = () => { try { return state.users.get(JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub); } catch { return null; } };
+    const p = u.pathname;
+    if (p === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] });
+    if (p === '/auth/v1/authorize') { const code = randomUUID(); state.codes.set(code, { challenge: u.searchParams.get('code_challenge'), email: 'google.user@school.test' }); const to = new URL(u.searchParams.get('redirect_to')); to.searchParams.set('code', code); res.writeHead(302, { Location: to.href }); return res.end(); }
+    if (p === '/auth/v1/token') {
+      const g = u.searchParams.get('grant_type');
+      if (g === 'pkce') { const c = state.codes.get(body.auth_code); state.codes.delete(body.auth_code); if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return send(400, { code: 'bad_code_verifier', message: 'bad' }); return send(200, session(by(c.email) ?? make(c.email, null, true))); }
+      if (g === 'password') { const x = by(body.email); if (!x || x.password !== body.password) return send(400, { code: 'invalid_credentials', message: 'no' }); return x.ok ? send(200, session(x)) : send(400, { code: 'email_not_confirmed', message: 'no' }); }
+      const x = state.users.get(state.refresh.get(body.refresh_token)); return x ? send(200, session(x)) : send(400, { code: 'refresh_token_not_found', message: 'no' });
+    }
+    if (p === '/auth/v1/signup') return send(200, pub(by(body.email) ?? make(body.email, body.password, false)));
+    if (p === '/auth/v1/verify') { const x = by(body.token_hash); if (!x) return send(403, { code: 'otp_expired', message: 'no' }); x.ok = true; return send(200, session(x)); }
+    if (p === '/auth/v1/recover') return send(200, {});
+    if (p === '/auth/v1/logout') return send(204);
+    if (p === '/auth/v1/user') { const x = who(); if (!x) return send(401, { message: 'no' }); if (req.method === 'PUT' && body.password) x.password = body.password; return send(200, pub(x)); }
+    const me = who(); if (!me) return send(401, { message: 'no' });
+    if (p === '/rest/v1/profiles') { const row = state.profiles.get(u.searchParams.get('id')?.slice(3)); if (!row || row.id !== me.id) return send(200, []); if (req.method === 'PATCH') Object.assign(row, body); return send(200, [row]); }
+    if (p === '/rest/v1/reports') { state.reports.push(body); return send(201); }
+    if (p === '/rest/v1/rpc/delete_my_account') { state.users.delete(me.id); state.profiles.delete(me.id); return send(204); }
+    send(404, { message: p });
+  }).listen(port, '127.0.0.1');
+}

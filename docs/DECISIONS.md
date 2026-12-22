@@ -74,3 +74,24 @@
 - Felo found the navy and cream look bland and pointed to questlearning.co. We borrowed its ideas (bold color, big plain headlines, a demo beside each feature, numbered steps, questions, full footer), not its colors, words or pictures.
 - Teal means the Court and coral means the other side. Each tool has its own color, set once in `lib/tools.ts` along with its name, description and steps.
 - Left out on purpose: testimonials, fake live activity and pricing. We have no real users to quote yet and the site is free.
+
+## 2026-12-22: The name is Future Jurist
+
+Chosen by Felo, with an FJ logo. The name lives in `lib/brand.ts`. One web search found no law product with this name. That is not a trademark check.
+
+## 2026-12-22: Free accounts, with a preview for visitors
+
+- Asked for by Felo, to learn who uses the site and follow up with people who agree to it.
+- Visitors can search, read the opening of any case, see both samples, use the PDF reader and check 5 citations at a time. An account opens the rest. Cases quoted in our samples stay fully open so anyone can check the quotes, and every case links to its free original.
+- The limits are enforced on the server.
+- Email is opt-in and the box starts empty. The database records when someone agreed.
+- Sign-in uses Supabase. With no settings, accounts are off and everything is open. No secret key is used.
+- Google first. Email and password is built but off until a mail service is connected.
+
+## 2026-12-22: Check every case against an outside record
+
+See `ACCURACY.md`. We do not claim to be 100% accurate, because scanned text has errors and we have not compared every word.
+
+## 2026-12-22: Say that the samples were drafted with AI
+
+The site used to say they were written by hand. That was wrong, so it was changed.

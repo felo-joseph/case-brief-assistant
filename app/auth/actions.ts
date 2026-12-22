@@ -1,0 +1,95 @@
+'use server';
+import { redirect } from 'next/navigation';
+import { AUTH_ON, EMAIL_ON, safePath } from '@/lib/auth-config';
+import { origin, viewer } from '@/lib/auth';
+import { supabase } from '@/lib/supabase/server';
+import { getInfo } from '@/lib/db';
+
+export type FormState = { error?: string; done?: string; email?: string };
+const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
+const OFF = 'Accounts are not switched on yet.';
+const ROLES = new Set(['undergrad', 'law', 'teacher', 'other']);
+
+export async function withGoogle(f: FormData) {
+  if (!AUTH_ON) redirect('/signup');
+  const next = safePath(f.get('next'));
+  const { data, error } = await (await supabase()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` } });
+  redirect(error || !data.url ? '/auth/problem' : data.url);
+}
+function readLogin(f: FormData): { email: string; password: string; error?: string } {
+  const email = text(f, 'email', 254).toLowerCase();
+  const password = String(f.get('password') ?? '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { email, password, error: 'Enter an email address like name@school.edu.' };
+  return { email, password };
+}
+const badPassword = (p: string) => (p.length < 10 ? 'Use at least 10 characters for your password.' : p.length > 72 ? 'Use 72 characters or fewer for your password.' : '');
+const busy = (status?: number) => (status === 429 ? 'Too many tries. Wait a few minutes and try again.' : 'That did not work. Wait a moment and try again.');
+
+export async function signUp(_: FormState, f: FormData): Promise<FormState> {
+  if (!EMAIL_ON) return { error: OFF };
+  const { email, password, error } = readLogin(f);
+  const bad = error ?? badPassword(password);
+  if (bad) return { error: bad, email };
+  const next = safePath(f.get('next'));
+  const r = await (await supabase()).auth.signUp({ email, password, options: { emailRedirectTo: `${await origin()}${next}` } });
+  if (r.error) return { email, error: r.error.code === 'weak_password' ? 'That password is too easy to guess. Try a longer one.' : busy(r.error.status) };
+  if (r.data.session) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+  // The same answer either way, so nobody can test who has an account.
+  return { done: `Check ${email} for a link to finish signing up. If you already have an account, log in instead.` };
+}
+export async function logIn(_: FormState, f: FormData): Promise<FormState> {
+  if (!EMAIL_ON) return { error: OFF };
+  const { email, password, error } = readLogin(f);
+  if (error) return { error, email };
+  const r = await (await supabase()).auth.signInWithPassword({ email, password });
+  if (r.error) return { email, error: r.error.code === 'email_not_confirmed' ? 'Open the link in the email we sent you first.' : r.error.status === 400 ? 'That email and password do not match. If you signed up with Google, use the Google button.' : busy(r.error.status) };
+  redirect(safePath(f.get('next')));
+}
+export async function forgot(_: FormState, f: FormData): Promise<FormState> {
+  if (!EMAIL_ON) return { error: OFF };
+  const email = text(f, 'email', 254).toLowerCase();
+  const r = await (await supabase()).auth.resetPasswordForEmail(email, { redirectTo: `${await origin()}/account/password` });
+  if (r.error?.status === 429) return { email, error: busy(429) };
+  return { done: `If ${email} has an account, a link to set a new password is on its way.` };
+}
+export async function setPassword(_: FormState, f: FormData): Promise<FormState> {
+  if (!(await viewer()).user) redirect('/login');
+  const password = String(f.get('password') ?? '');
+  const bad = badPassword(password);
+  if (bad) return { error: bad };
+  const r = await (await supabase()).auth.updateUser({ password });
+  if (r.error) return { error: r.error.code === 'same_password' ? 'That is already your password. Choose a new one.' : r.error.code === 'reauthentication_needed' ? 'For safety, log out, log in again, then change it.' : busy(r.error.status) };
+  return { done: 'Your new password is saved.' };
+}
+export async function saveProfile(_: FormState, f: FormData): Promise<FormState> {
+  const { user } = await viewer();
+  if (!user) redirect('/login');
+  const role = text(f, 'role', 20);
+  if (!ROLES.has(role)) return { error: 'Choose the option that fits you best.' };
+  const { data, error } = await (await supabase()).from('profiles').update({ name: text(f, 'name', 80) || null, role, school: text(f, 'school', 120) || null, wants_email: f.get('wants_email') === 'on' }).eq('id', user.id).select('id');
+  if (error || !data?.length) return { error: 'We could not save that. Try again in a moment.' };
+  if (f.has('next')) redirect(safePath(f.get('next')));
+  return { done: 'Saved.' };
+}
+export async function logOut() {
+  if (AUTH_ON) await (await supabase()).auth.signOut({ scope: 'local' });
+  redirect('/');
+}
+export async function deleteAccount(_: FormState, f: FormData): Promise<FormState> {
+  if (!(await viewer()).user) redirect('/login');
+  if (text(f, 'confirm', 20).toLowerCase() !== 'delete') return { error: 'Type the word delete to confirm.' };
+  const sb = await supabase();
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) return { error: 'We could not delete your account. Nothing was changed. Try again in a moment.' };
+  await sb.auth.signOut({ scope: 'local' });
+  redirect('/signup?deleted=1');
+}
+export async function report(_: FormState, f: FormData): Promise<FormState> {
+  const { user } = await viewer();
+  if (!user) return { error: 'Log in to report a mistake.' };
+  const message = text(f, 'message', 2000);
+  const page = text(f, 'case', 30);
+  if (message.length < 10) return { error: 'Tell us a little more, such as the page and the words that look wrong.' };
+  const { error } = await (await supabase()).from('reports').insert({ user_id: user.id, case_id: getInfo(page)?.id ?? null, message });
+  return error ? { error: error.code === 'P0001' ? 'You have sent a lot today. Try again tomorrow.' : 'We could not send that. Try again in a moment.' } : { done: 'Thank you. We will check it against the original.' };
+}

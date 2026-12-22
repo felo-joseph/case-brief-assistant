@@ -1,4 +1,4 @@
-// Sample answers written by hand. Every quote is checked against the library
+// Sample answers drafted with an AI tool while building the site. Every quote is checked against the library
 // when the page loads and again in the tests.
 export type Quote = { id: string; text: string };
 export const BOTH_SIDES = {
@@ -15,7 +15,7 @@ export const BOTH_SIDES = {
       { say: 'History supports discipline for off-campus speech that harms the school. This comes from a dissent, so it can persuade but it is not the rule.', quote: { id: 'us-594-180', text: 'it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment.' } },
     ] },
   ] satisfies { title: string; lead: string; points: { say: string; quote: Quote }[] }[],
-  turns: 'Look for proof of real disruption, threats or bullying aimed at particular people, and any link to a school activity. In Mahanoy the school lost because the record showed none of that.',
+  turns: 'Look for proof of real disruption, threats or bullying aimed at particular people, and any link to a school activity. In Mahanoy the school lost. The post was about the cheerleading team, but the student made it off campus and outside school hours, did not name the school or target anyone, and there was no evidence of a substantial disruption.',
 };
 export const FLIP = {
   caseId: 'us-573-373',

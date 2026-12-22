@@ -10,7 +10,7 @@ export default function Page() {
     <>
       <PageHead id="flip" title="Flip the facts">Professors love to change one fact and ask again. Practice that before class.</PageHead>
       <div className="wrap">
-        <SampleNote>We wrote this one by hand, using Riley v. California. You cannot pick your own case yet. The quotes are real and were checked against the case.</SampleNote>
+        <SampleNote>This one uses Riley v. California. You cannot pick your own case yet. We drafted it with help from an AI tool, and a lawyer has not reviewed it. The quotes are matched word for word to our copy of the case.</SampleNote>
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-2"><section className="rounded-3xl bg-tint p-6 sm:p-8"><h2 className="text-2xl font-semibold">What happened</h2><p className="mt-2 text-lg">{F.facts}</p><p className="mt-4 text-lg font-semibold">{F.base.answer}</p><CheckedQuote q={F.base.quote} /></section>
         <Flips compact items={F.flips.map((f) => ({ label: f.label, verdict: f.verdict, why: f.why, quote: <CheckedQuote q={f.quote} /> }))} /></div>
       </div>

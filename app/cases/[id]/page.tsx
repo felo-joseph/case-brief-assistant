@@ -3,11 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { OpinionTag, VERB } from '@/components/ui';
 import { CopyButton } from '@/components/copy-button';
+import { ReportForm } from '@/components/auth-forms';
+import { SignUpWall } from '@/components/sign-up-wall';
+import { report } from '@/app/auth/actions';
+import { opening } from '@/lib/access';
+import { viewer } from '@/lib/auth';
 import { getInfo, getMeta, getOpinions } from '@/lib/db';
 import { OPINION, nice, prettyDate } from '@/lib/marks-view';
 
-export const dynamicParams = true;
-export const generateStaticParams = () => [];
 
 type P = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -31,8 +34,10 @@ function Marked({ text, op, seen }: { text: string; op: number; seen: Set<string
 export default async function CasePage({ params }: P) {
   const { id } = await params;
   const c = getInfo(id);
-  const ops = c && getOpinions(id);
-  if (!c || !ops) notFound();
+  const all = c && getOpinions(id);
+  if (!c || !all) notFound();
+  const who = await viewer();
+  const { ops, locked } = who.full ? { ops: all, locked: false } : opening(id, all);
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
@@ -58,7 +63,7 @@ export default async function CasePage({ params }: P) {
         <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold">In this case</h2>
           <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
-            {ops.map((o, i) => <li key={i}><a href={`#op${i}`} className="block border-l-4 py-1.5 pl-3 hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
+            {all.map((o, i) => <li key={i}><a href={i < ops.length ? `#op${i}` : '#rest'} className="block border-l-4 py-1.5 pl-3 hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
           </ol>
           <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
         </nav>
@@ -74,9 +79,11 @@ export default async function CasePage({ params }: P) {
               {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
             </section>
           ))}
+          {locked && <div id="rest"><SignUpWall title="Read the rest free" next={`/cases/${id}`}>You have read the opening of the {all[0].type === 'plurality' ? 'lead' : "Court's"} opinion. A free account opens all {c.words.toLocaleString('en-US')} words, including every {all.some((o) => o.type === 'dissent') ? 'dissent' : 'opinion'} in the case. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
         </div>
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
+      {who.user && <details className="noprint mt-6 max-w-xl"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Report a mistake on this page</summary><ReportForm action={report} caseId={id} /></details>}
       </div>
     </article>
   );

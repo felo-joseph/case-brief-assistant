@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { CheckResult, CheckStatus } from '@/lib/check';
+import { SignUpWall } from './sign-up-wall';
 import { batches, type FoundCite } from '@/lib/cite-parse';
 
 const LOOK: Record<CheckStatus, { stamp: string; color: string }> = {
@@ -16,10 +17,11 @@ export async function runCheck(cites: FoundCite[]): Promise<CheckResult[]> {
     const j = await r.json().catch(() => null);
     if (!r.ok || !j?.results) throw new Error(j?.error ?? 'The check did not finish. Try again.');
     out.push(...j.results);
+    if (j.preview) break; // the free preview covers the first few only
   }
   return out;
 }
-export function CheckResults({ results }: { results: CheckResult[] }) {
+export function CheckResults({ results, total, next }: { results: CheckResult[]; total: number; next: string }) {
   const n = (s: CheckStatus) => results.filter((r) => r.status === s).length;
   const parts = (['found', 'mismatch', 'notfound', 'unchecked'] as const).filter((s) => n(s)).map((s) => `${n(s)} ${{ found: 'found', mismatch: "didn't match", notfound: 'not found', unchecked: 'could not be checked' }[s]}`);
   return (
@@ -39,6 +41,7 @@ export function CheckResults({ results }: { results: CheckResult[] }) {
           </li>
         ))}
       </ul>
+      {total > results.length && <div className="mt-8"><SignUpWall title={`${total - results.length} more not checked yet`} next={next}>We looked up the first {results.length} of {total}. A free account checks up to 80 at a time.</SignUpWall></div>}
     </div>
   );
 }

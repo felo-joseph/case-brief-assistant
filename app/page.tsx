@@ -4,15 +4,20 @@ import { CheckedQuote } from '@/components/checked-quote';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icons';
 import { CaseLine, SearchBox, Steps, toolVars } from '@/components/ui';
+import { PREVIEW_CITES } from '@/lib/access';
+import { AUTH_ON } from '@/lib/auth-config';
 import { countCases, countCites, getMany } from '@/lib/db';
 import { COLLECTIONS } from '@/lib/collections';
 import { BOTH_SIDES, FLIP } from '@/lib/samples';
 import { TOOLS, tool, type ToolId } from '@/lib/tools';
+import report from '@/data/check.json';
 
 const QUESTIONS = [
-  ['Is it really free?', 'Yes. There is nothing to buy and you do not need an account.'],
+  ['Is it really free?', 'Yes. There is nothing to buy and we never ask for a card.'],
+  ['Do I need an account?', AUTH_ON ? `Not to look around. Without one you can search every case, read the opening of each, see both samples in full and check ${PREVIEW_CITES} citations at a time. A free account opens everything.` : 'No. Every tool is open right now. We plan to add free accounts, which will open the full version of each tool.'],
+  ['How do you know the cases are right?', `We compared all ${report.cases} cases in the library with the Supreme Court Database, a separate record kept by scholars. We fixed what did not match. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
   ['Who is it for?', 'Undergraduates thinking about law school, and law students. If a class asks you to read cases, it should help.'],
-  ['Does it use AI?', 'Not right now. Both sides and Flip the facts show samples written by hand. If we add AI, its answers will be labeled and every quote will be checked against the case first.'],
+  ['Does it use AI?', 'Not while you use it. The samples in Both sides and Flip the facts were drafted with help from an AI tool, and their quotes are matched word for word to our copy of the case. If we add live AI answers, they will be labeled and every quote will be checked against the case first.'],
   ['What happens to my PDF or paper?', 'It is read in your browser and is not uploaded or saved. When you check citations, only the case names and citations are sent.'],
   ['Can I trust a case marked Found?', 'Found means a case with that name starts at that page. It does not mean the case supports your point, so open it and read. It also does not mean the case is still good law.'],
   ['Will my professor be okay with this?', 'Rules differ by school and by class. Check your academic integrity policy, and ask your professor if you are not sure.'],
@@ -111,12 +116,12 @@ export default function Home() {
       </section>
 
       <section id="questions" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
-        <div><h2 className="text-4xl font-extrabold sm:text-5xl">Common questions</h2><p className="mt-3 text-lg text-soft">More detail on our <Link className="link" href="/about">sources, privacy and limits</Link> page.</p></div>
+        <div><h2 className="text-4xl font-extrabold sm:text-5xl">Common questions</h2><p className="mt-3 text-lg text-soft">More detail on our <Link className="link" href="/about">sources and accuracy</Link> and <Link className="link" href="/privacy">privacy</Link> pages.</p></div>
         <div className="border-t-2 border-ink">{QUESTIONS.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-xl font-bold [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full bg-tint text-2xl text-brand transition-transform group-open:rotate-45">+</span></summary><p className="max-w-[62ch] pb-5 text-lg">{a}</p></details>)}</div>
       </section>
 
       <section className="bg-coral">
-        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-12"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-ink"><Link className="btn" href="/cases">Find a case</Link><Link className="btn-quiet border-white!" href="/check">Check a citation</Link></p></div>
+        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-12"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-ink"><Link className="btn" href="/cases">Find a case</Link>{AUTH_ON ? <Link prefetch={false} className="btn-quiet border-white!" href="/signup">Sign up free</Link> : <Link className="btn-quiet border-white!" href="/check">Check a citation</Link>}</p></div>
       </section>
     </div>
   );

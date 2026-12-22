@@ -9,7 +9,7 @@ export default function Page() {
     <>
       <PageHead id="both" title="Both sides">Ask a legal question and get the best case for each side, with the exact words that support it.</PageHead>
       <div className="wrap">
-        <div className="max-w-3xl"><SampleNote>We wrote this answer by hand to show how it will look. You cannot ask your own question yet. The quotes are real and were checked against each case.</SampleNote></div>
+        <div className="max-w-3xl"><SampleNote>This shows how an answer will look. You cannot ask your own question yet. We drafted it with help from an AI tool, and a lawyer has not reviewed it. The quotes are matched word for word to our copy of each case.</SampleNote></div>
         <h2 className="mt-10 max-w-[26ch] text-3xl font-semibold">{S.question}</h2>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {S.sides.map((s, i) => (

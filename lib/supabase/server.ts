@@ -1,0 +1,15 @@
+import 'server-only';
+import { cookies } from 'next/headers';
+import { createServerClient } from '@supabase/ssr';
+import { SUPABASE } from '@/lib/auth-config';
+
+/** One client per request. Never share it, because it carries one person's session. */
+export async function supabase() {
+  const jar = await cookies();
+  return createServerClient(SUPABASE.url, SUPABASE.key, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (list) => { try { for (const { name, value, options } of list) jar.set(name, value, options); } catch { /* Pages cannot set cookies. proxy.ts already refreshed them. */ } },
+    },
+  });
+}
