@@ -58,11 +58,33 @@ try {
     const r = await submit('/cases/us-410-113', 'name="message"', { message: 'Page 115 has a scanning error.' }); assert.match(await r.text(), /Thank you/); assert.equal(state.reports[0].case_id, 'us-410-113');
     await submit('/account', 'wants_email', { role: 'law', wants_email: 'on' }); assert.equal([...state.profiles.values()][0].wants_email, true);
   });
+  const keep = (body, headers = {}) => go('/api/history', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  await step('history saves cases, checks and readings, without extra text', async () => {
+    assert.deepEqual(await (await keep({ kind: 'case', id: 'us-410-113' })).json(), { saved: true }); await keep({ kind: 'case', id: 'us-410-113' });
+    const cites = [{ cite: '393 U.S. 503', name: 'Tinker', status: 'found', actual: 'Tinker v. Des Moines, 393 U.S. 503 (1969)', caseId: 'us-393-503', text: 'SECRET' }];
+    assert.equal((await keep({ kind: 'check', cites })).status, 200); assert.equal((await keep({ kind: 'reading', name: 'essay.pdf', words: 900, pages: 3, total: 1, cites, text: 'SECRET' })).status, 200);
+    assert.equal(state.history.length, 3); assert.doesNotMatch(JSON.stringify(state.history), /SECRET/);
+    const h = await html('/history'); assert.match(h, /href="\/cases\/us-410-113"/); assert.match(h, /essay\.pdf/); assert.match(h, />Overruled</); assert.match(h, /href="\/cases\/us-393-503"/);
+    assert.equal((await keep({ kind: 'case', id: 'nope' })).status, 400); assert.equal((await keep({ kind: 'case', id: 'us-410-113' }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  });
+  await step('notes are saved, shown again and removed', async () => {
+    assert.match(await (await submit('/cases/us-410-113', 'name="note"', { note: 'Ask about viability\r\nin class' })).text(), /Saved\./); assert.equal(state.notes[0].body, 'Ask about viability\nin class');
+    assert.match(await html('/cases/us-410-113'), /Ask about viability/); assert.match(await html('/history'), /Ask about viability/);
+    await submit('/history', 'name="case"', {}); assert.equal(state.notes.length, 0);
+  });
+  await step('history can be paused, trimmed and cleared', async () => {
+    await submit('/history', 'Pause history', {}); assert.deepEqual(await (await keep({ kind: 'case', id: 'us-393-503' })).json(), { saved: false }); assert.match(await html('/history'), /History is paused/);
+    await submit('/history', 'Turn history back on', {}); await submit('/history', 'aria-label="Remove essay.pdf"', {}); assert.equal(state.history.length, 2);
+    await submit('/history', 'Yes, clear it', {}); assert.equal(state.history.length, 0);
+  });
+  await step('cases still open if history is not working', async () => {
+    state.broken = true; const h = await html('/cases/us-410-113'); assert.match(h, /could not load your notes/); assert.match(h, /Report a mistake/); assert.match(await html('/history'), /could not load your history/); assert.equal((await keep({ kind: 'case', id: 'us-410-113' })).status, 502); state.broken = false;
+  });
   await step('an old session is renewed on its own', async () => {
     const k = [...jar.keys()].find((x) => x.endsWith('auth-token')); const s = JSON.parse(Buffer.from(jar.get(k).slice(7), 'base64url')); s.expires_at = 1; jar.set(k, `base64-${Buffer.from(JSON.stringify(s)).toString('base64url')}`);
     const r = await go('/cases/us-410-113'); assert.doesNotMatch(await r.text(), /Read the rest free/); assert(r.headers.getSetCookie().length); assert.match(r.headers.get('cache-control') ?? '', /no-store|private/);
   });
-  await step('logging out locks things again', async () => { const r = await submit('/account', 'Log out', {}); assert.equal(to(r), '/'); assert.match(await html('/cases/us-410-113'), /Read the rest free/); assert.equal(to(await go('/account')), '/login?next=/account'); });
+  await step('logging out locks things again', async () => { const r = await submit('/account', 'Log out', {}); assert.equal(to(r), '/'); assert.match(await html('/cases/us-410-113'), /Read the rest free/); assert.equal(to(await go('/account')), '/login?next=/account'); assert.equal(to(await go('/history')), '/login?next=/history'); assert.equal((await go('/api/history', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401); });
   await step('email sign-up, confirmation and log-in', async () => {
     assert.match(await (await submit('/signup', 'type="email"', { email: 'pat@school.test', password: 'short' })).text(), /at least 10/i);
     assert.match(await (await submit('/signup', 'type="email"', { email: 'pat@school.test', password: 'a long password' })).text(), /Check .*pat@school\.test/);

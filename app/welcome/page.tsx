@@ -10,5 +10,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const { user } = await viewer();
   if (!user) redirect('/login');
   const p = await profile(user.id);
-  return <AuthPage title="You're in. One quick question." lead="It helps us decide what to build next."><ProfileForm action={saveProfile} next={safePath((await searchParams).next, '/cases')} email={user.email} value={p ?? { name: null, role: null, school: null, wants_email: false }} /></AuthPage>;
+  return <AuthPage title="You're in. One quick question." lead="It helps us decide what to build next. From now on, cases you open and citations you check are saved to My history. You can pause that there."><ProfileForm action={saveProfile} next={safePath((await searchParams).next, '/cases')} email={user.email} value={p ?? { name: null, role: null, school: null, wants_email: false }} /></AuthPage>;
 }

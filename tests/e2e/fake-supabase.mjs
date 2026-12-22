@@ -4,13 +4,13 @@ import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], ttl: 3600 };
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], broken: false, ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
 export function start(port) {
   const jwt = (u) => { const now = Math.floor(Date.now() / 1000); const h = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', iss: `${base(port)}/auth/v1`, iat: now, exp: now + state.ttl, is_anonymous: false })}`; return `${h}.${sign('sha256', Buffer.from(h), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
   const session = (u) => { const r = randomUUID(); state.refresh.set(r, u.id); return { access_token: jwt(u), token_type: 'bearer', expires_in: state.ttl, expires_at: Math.floor(Date.now() / 1000) + state.ttl, refresh_token: r, user: pub(u) }; };
   const pub = (u) => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, identities: [], created_at: new Date().toISOString() });
-  const make = (email, password, ok) => { const u = { id: randomUUID(), email, password, ok }; state.users.set(u.id, u); state.profiles.set(u.id, { id: u.id, email, name: null, role: null, school: null, wants_email: false, created_at: new Date().toISOString() }); return u; };
+  const make = (email, password, ok) => { const u = { id: randomUUID(), email, password, ok }; state.users.set(u.id, u); state.profiles.set(u.id, { id: u.id, email, name: null, role: null, school: null, wants_email: false, save_history: true, created_at: new Date().toISOString() }); return u; };
   const by = (email) => [...state.users.values()].find((u) => u.email === email);
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, base(port)); let raw = ''; for await (const c of req) raw += c; const body = raw ? JSON.parse(raw) : {};
@@ -33,6 +33,19 @@ export function start(port) {
     const me = who(); if (!me) return send(401, { message: 'no' });
     if (p === '/rest/v1/profiles') { const row = state.profiles.get(u.searchParams.get('id')?.slice(3)); if (!row || row.id !== me.id) return send(200, []); if (req.method === 'PATCH') Object.assign(row, body); return send(200, [row]); }
     if (p === '/rest/v1/reports') { state.reports.push(body); return send(201); }
+    if (state.broken && /history|notes|remember|save_note/.test(p)) return send(404, { code: 'PGRST205', message: 'no such table' });
+    if (p === '/rest/v1/rpc/remember') {
+      if (body.p_kind !== 'reading' && !state.profiles.get(me.id).save_history) return send(200, false);
+      const old = body.p_ref && state.history.find((x) => x.user_id === me.id && x.ref === body.p_ref);
+      if (old) old.seen_at = new Date().toISOString(); else state.history.push({ id: state.history.length + 1, user_id: me.id, kind: body.p_kind, ref: body.p_ref, title: body.p_title, data: body.p_data, seen_at: new Date().toISOString() });
+      return send(200, true);
+    }
+    if (p === '/rest/v1/rpc/save_note') { state.notes = state.notes.filter((n) => n.user_id !== me.id || n.case_id !== body.p_case); if (body.p_body) state.notes.push({ user_id: me.id, case_id: body.p_case, body: body.p_body, updated_at: new Date().toISOString() }); return send(204); }
+    if (p === '/rest/v1/history' || p === '/rest/v1/notes') {
+      const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k));
+      if (req.method === 'DELETE') { state[t] = state[t].filter((x) => !hit(x)); return send(204); }
+      return send(200, state[t].filter(hit));
+    }
     if (p === '/rest/v1/rpc/delete_my_account') { state.users.delete(me.id); state.profiles.delete(me.id); return send(204); }
     send(404, { message: p });
   }).listen(port, '127.0.0.1');

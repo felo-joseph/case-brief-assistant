@@ -83,3 +83,64 @@ end $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 revoke execute on function public.on_new_user(), public.on_email_change(), public.limit_reports() from public, anon, authenticated;
+
+-- Saved history and notes. People reach these only through the functions below,
+-- apart from reading and deleting their own rows.
+alter table public.profiles add column if not exists save_history boolean not null default true;
+grant update (save_history) on public.profiles to authenticated;
+
+create table if not exists public.history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('case', 'check', 'reading')),
+  ref text check (char_length(ref) <= 30),
+  title text not null check (char_length(title) between 1 and 300),
+  data jsonb check (octet_length(data::text) <= 200000),
+  seen_at timestamptz not null default now(),
+  unique (user_id, ref)
+);
+create index if not exists history_user_seen on public.history (user_id, seen_at desc);
+create table if not exists public.notes (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  case_id text not null check (char_length(case_id) <= 30),
+  body text not null check (char_length(body) between 1 and 10000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, case_id)
+);
+alter table public.history enable row level security;
+alter table public.notes enable row level security;
+revoke all on public.history, public.notes from anon, authenticated;
+grant select, delete on public.history, public.notes to authenticated;
+drop policy if exists "read own history" on public.history;
+create policy "read own history" on public.history for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "delete own history" on public.history;
+create policy "delete own history" on public.history for delete to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "read own notes" on public.notes;
+create policy "read own notes" on public.notes for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "delete own notes" on public.notes;
+create policy "delete own notes" on public.notes for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Adds one item for the person asking and keeps their newest 300. Cases and
+-- checks are skipped while history is paused. A reading is saved by a button,
+-- so it always counts. Returns whether it was saved.
+create or replace function public.remember(p_kind text, p_title text, p_ref text default null, p_data jsonb default null) returns boolean language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if p_kind <> 'reading' and not coalesce((select save_history from public.profiles where id = me), false) then return false; end if;
+  insert into public.history (user_id, kind, ref, title, data) values (me, p_kind, p_ref, p_title, p_data)
+  on conflict (user_id, ref) do update set seen_at = now(), title = excluded.title;
+  delete from public.history where id in (select id from public.history where user_id = me order by seen_at desc, id desc offset 300);
+  return true;
+end $$;
+create or replace function public.save_note(p_case text, p_body text) returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if btrim(p_body) = '' then delete from public.notes where user_id = me and case_id = p_case; return; end if;
+  if (select count(*) from public.notes where user_id = me and case_id <> p_case) >= 500 then raise exception 'too many notes'; end if;
+  insert into public.notes (user_id, case_id, body) values (me, p_case, p_body)
+  on conflict (user_id, case_id) do update set body = excluded.body, updated_at = now();
+end $$;
+revoke execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) from public, anon;
+grant execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) to authenticated;

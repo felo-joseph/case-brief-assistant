@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { CheckResults, runCheck } from '@/components/check-results';
+import { SaveReading, forSaving } from '@/components/remember';
 import { findCites } from '@/lib/cite-parse';
 import { PdfProblem, countWords, readPdf, type PdfDoc } from '@/lib/pdf';
 import type { CheckResult } from '@/lib/check';
@@ -61,6 +62,7 @@ export function Reader() {
       {cites.length > 0 && <section className="mt-6 max-w-3xl"><h3 className="text-xl font-semibold">{cites.length} {cites.length === 1 ? 'case' : 'cases'} cited in this reading</h3>
         {results ? <div className="mt-3"><CheckResults results={results} total={Math.min(cites.length, 80)} next="/read" /></div> : <><p className="mt-1 text-soft">Only the names and citations are sent, not your document.</p><button className="btn mt-3" disabled={checking} onClick={check}>{checking ? 'Checking…' : cites.length > 80 ? 'Check the first 80' : 'Check that they are real'}</button></>}
         {error && <p role="alert" className="mt-3 rounded-lg border-2 border-other bg-[#ffe9e4] p-4">{error}</p>}</section>}
+      <div className="mt-6"><SaveReading key={results ? 'checked' : 'plain'} body={{ name: doc.name, words: doc.words, pages: doc.pages.length, total: cites.length, cites: results ? forSaving(results) : [] }} /></div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         {doc.pages.length > 1 && <nav aria-label="Pages" className="min-w-0 self-start lg:sticky lg:top-24 lg:max-h-[88vh] lg:overflow-y-auto"><ol className="flex gap-2 overflow-x-auto pb-2 lg:block">{doc.pages.map((p) => <li key={p.n} className="flex-none"><a href={`#page-${p.n}`} className="flex min-h-11 items-center justify-between gap-3 rounded px-3 hover:bg-tint"><span className="font-semibold">Page {p.n}</span><span className="text-sm text-soft">{p.words.toLocaleString('en-US')} words</span></a></li>)}</ol></nav>}
         <div className="grid max-w-[44rem] gap-10">{doc.pages.map((p) => <section key={p.n} id={`page-${p.n}`} aria-label={`Page ${p.n}`}><p className="border-b border-line pb-1 text-sm font-semibold text-soft">Page {p.n}, {p.words.toLocaleString('en-US')} words</p><div className="reading mt-3 grid gap-4 [overflow-wrap:anywhere]">{p.text ? p.text.split(/\n\s*\n/).map((t, i) => <p key={i}>{t}</p>) : <p className="text-soft">No text on this page.</p>}</div></section>)}</div>

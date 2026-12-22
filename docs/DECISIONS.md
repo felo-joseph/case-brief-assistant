@@ -95,3 +95,11 @@ See `ACCURACY.md`. We do not claim to be 100% accurate, because scanned text has
 ## 2026-12-22: Say that the samples were drafted with AI
 
 The site used to say they were written by hand. That was wrong, so it was changed.
+
+## 2026-12-22: Accounts keep a history and notes
+
+- Felo asked for a reason to have an account: saved history or saved responses.
+- Cases opened and citation checks are saved automatically, and people can pause that. Results from a PDF are saved only when someone presses the button.
+- We save the results of a reading, never the PDF or its text. The site promises documents stay on the reader's device.
+- We added private notes on each case, because there are no question-and-answer tools yet. Answers can go in the same history once Both Sides and Flip the Facts are live.
+- Each person keeps their newest 300 items and notes on up to 500 cases. Everything goes when the account is deleted.

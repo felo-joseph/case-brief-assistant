@@ -5,7 +5,10 @@ import { OpinionTag, VERB } from '@/components/ui';
 import { CopyButton } from '@/components/copy-button';
 import { ReportForm } from '@/components/auth-forms';
 import { SignUpWall } from '@/components/sign-up-wall';
-import { report } from '@/app/auth/actions';
+import { report, saveNote } from '@/app/auth/actions';
+import { NoteForm } from '@/components/history-parts';
+import { RememberCase } from '@/components/remember';
+import { noteFor } from '@/lib/history';
 import { opening } from '@/lib/access';
 import { viewer } from '@/lib/auth';
 import { getInfo, getMeta, getOpinions } from '@/lib/db';
@@ -38,6 +41,7 @@ export default async function CasePage({ params }: P) {
   if (!c || !all) notFound();
   const who = await viewer();
   const { ops, locked } = who.full ? { ops: all, locked: false } : opening(id, all);
+  const note = who.user ? await noteFor(id, who.user.id) : null;
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
@@ -56,6 +60,9 @@ export default async function CasePage({ params }: P) {
         </div>
       ))}
       {!c.later.length && <p className="mt-6 max-w-3xl rounded-lg bg-tint px-4 py-3 text-[15px]"><strong>We have not checked everything that happened after this case.</strong> No warning here does not mean it is still good law. Confirm with Westlaw, Lexis or your library.</p>}
+
+      {who.user && <RememberCase id={id} />}
+      {who.user && (note === null ? <p className="mt-6 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details id="notes" open={note !== ''} className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>)}
 
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
 

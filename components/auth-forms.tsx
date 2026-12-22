@@ -35,7 +35,7 @@ export function PasswordForm({ action }: { action: Action }) {
   const [s, go, busy] = useActionState(action, {});
   return <form action={go} className="grid gap-4"><div><Label id="password">New password</Label><input id="password" name="password" type="password" autoComplete="new-password" minLength={10} required className="field" /></div><button className="btn" disabled={busy}>Save password</button><Note s={s} />{s.done && <p><Link className="link" href="/account">Back to your account</Link></p>}</form>;
 }
-const ROLES = [['undergrad', 'Undergraduate'], ['law', 'Law student'], ['teacher', 'Teacher or professor'], ['other', 'Something else']];
+const ROLES = [['undergrad', 'Undergraduate'], ['law', 'Law student'], ['teacher', 'Professor/Teacher'], ['other', 'Other']];
 export function ProfileForm({ action, next, value, email }: { action: Action; next?: string; email: string; value: { name: string | null; role: string | null; school: string | null; wants_email: boolean } }) {
   const [s, go, busy] = useActionState(action, {});
   return (

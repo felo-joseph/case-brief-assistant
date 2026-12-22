@@ -1,4 +1,5 @@
 'use server';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { AUTH_ON, EMAIL_ON, safePath } from '@/lib/auth-config';
 import { origin, viewer } from '@/lib/auth';
@@ -69,6 +70,7 @@ export async function saveProfile(_: FormState, f: FormData): Promise<FormState>
   const { data, error } = await (await supabase()).from('profiles').update({ name: text(f, 'name', 80) || null, role, school: text(f, 'school', 120) || null, wants_email: f.get('wants_email') === 'on' }).eq('id', user.id).select('id');
   if (error || !data?.length) return { error: 'We could not save that. Try again in a moment.' };
   if (f.has('next')) redirect(safePath(f.get('next')));
+  revalidatePath('/account');
   return { done: 'Saved.' };
 }
 export async function logOut() {
@@ -92,4 +94,38 @@ export async function report(_: FormState, f: FormData): Promise<FormState> {
   if (message.length < 10) return { error: 'Tell us a little more, such as the page and the words that look wrong.' };
   const { error } = await (await supabase()).from('reports').insert({ user_id: user.id, case_id: getInfo(page)?.id ?? null, message });
   return error ? { error: error.code === 'P0001' ? 'You have sent a lot today. Try again tomorrow.' : 'We could not send that. Try again in a moment.' } : { done: 'Thank you. We will check it against the original.' };
+}
+
+export async function saveNote(_: FormState, f: FormData): Promise<FormState> {
+  if (!(await viewer()).user) return { error: 'Log in again to save your notes. Copy them first so you do not lose them.' };
+  const id = getInfo(text(f, 'case', 30))?.id;
+  // Browsers send line breaks as two characters, but count them as one.
+  const body = String(f.get('note') ?? '').replace(/\r\n/g, '\n').trim();
+  if (!id) return { error: 'We could not tell which case this is for.' };
+  if (body.length > 10_000) return { error: 'That is over 10,000 characters. Shorten it and save again.' };
+  const { error } = await (await supabase()).rpc('save_note', { p_case: id, p_body: body });
+  if (error) return { error: error.code === 'P0001' ? 'You have notes on 500 cases, which is the most we can keep.' : 'We could not save your notes. Try again in a moment.' };
+  revalidatePath(`/cases/${id}`);
+  return { done: body ? 'Saved.' : 'Notes removed.' };
+}
+export async function removeItem(f: FormData) {
+  const { user } = await viewer();
+  if (!user) redirect('/login?next=/history');
+  const sb = await supabase();
+  const id = Number(f.get('id'));
+  const r = f.has('case') ? await sb.from('notes').delete().eq('user_id', user.id).eq('case_id', text(f, 'case', 30)) : Number.isSafeInteger(id) && id > 0 ? await sb.from('history').delete().eq('user_id', user.id).eq('id', id) : { error: true };
+  if (r.error) redirect('/history?problem=1');
+  revalidatePath('/history');
+}
+export async function clearHistory() {
+  const { user } = await viewer();
+  if (!user) redirect('/login?next=/history');
+  const { error } = await (await supabase()).from('history').delete().eq('user_id', user.id);
+  redirect(error ? '/history?problem=1' : '/history');
+}
+export async function switchHistory(f: FormData) {
+  const { user } = await viewer();
+  if (!user) redirect('/login?next=/history');
+  const { data, error } = await (await supabase()).from('profiles').update({ save_history: f.get('on') === '1' }).eq('id', user.id).select('id');
+  redirect(error || !data?.length ? '/history?problem=1' : '/history');
 }

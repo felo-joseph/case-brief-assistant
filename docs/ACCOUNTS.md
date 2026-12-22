@@ -53,4 +53,6 @@ Every marketing email needs a way to opt out. Point people to the Account page a
 
 ## Good to know
 - Free Supabase projects are paused after about a week with little activity. Supabase emails first, and you can restore the project from its dashboard. While it is paused, nobody can sign in.
-- `npm run test:sign-in` tests all of this against a stand-in on your computer. It has not been tested against a real Supabase project yet.
+- `npm run test:sign-in` tests all of this against a stand-in on your computer. Google sign-in has also worked on the real project.
+- When `supabase/schema.sql` changes, run the whole file again in the SQL Editor. It keeps everyone's data. Supabase warns about "destructive operations" because the file replaces its own rules and triggers.
+- History and notes are private to each person in the app, but anyone with access to your Supabase project can open those tables. The privacy page says you will look only to fix a problem or if the law requires it. Please keep to that.

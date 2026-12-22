@@ -38,10 +38,40 @@ describe('account database', () => {
     await expect(as(A, `insert into public.reports (user_id, message) values ('${A}', 'page 6 has a typo')`)).rejects.toThrow(/too many/);
     await expect(as(A, 'select * from public.reports')).rejects.toThrow(/permission denied/);
   });
+  it('keeps history and notes private to each person', async () => {
+    const save = (who: string | null, ref: string) => as(who, `select public.remember('case', 'Case ${ref}', '${ref}') ok`);
+    expect((await save(A, 'us-1-1')).rows).toEqual([{ ok: true }]); await save(A, 'us-1-1'); await save(B, 'us-2-2');
+    await as(A, "select public.save_note('us-1-1', 'first')"); await as(A, "select public.save_note('us-1-1', 'second')"); await as(B, "select public.save_note('us-1-1', 'mine')");
+    expect((await as(A, 'select ref from public.history')).rows).toEqual([{ ref: 'us-1-1' }]);
+    expect((await as(A, 'select body from public.notes')).rows).toEqual([{ body: 'second' }]);
+    expect((await as(A, `delete from public.history where user_id = '${B}'`)).affectedRows).toBe(0);
+    expect((await as(A, `delete from public.notes where user_id = '${B}'`)).affectedRows).toBe(0);
+    for (const q of ['select * from public.history', 'select * from public.notes', "select public.save_note('us-1-1', 'x')"]) await expect(as(null, q)).rejects.toThrow(/permission denied/);
+    await expect(save(null, 'us-3-3')).rejects.toThrow(/permission denied/);
+    await expect(as(A, `insert into public.history (user_id, kind, title) values ('${A}', 'case', 'x')`)).rejects.toThrow(/permission denied/);
+    await expect(as(A, "update public.notes set body = 'x'")).rejects.toThrow(/permission denied/);
+    await as(B, "select public.save_note('us-1-1', '  ')"); expect((await as(B, 'select * from public.notes')).rows).toEqual([]);
+    await as(B, "select public.save_note('us-1-1', 'mine')");
+  });
+  it('skips cases and checks while paused, but keeps what people save themselves', async () => {
+    await as(A, 'update public.profiles set save_history = false');
+    expect((await as(A, "select public.remember('check', 'A check') ok")).rows).toEqual([{ ok: false }]);
+    expect((await as(A, "select public.remember('reading', 'essay.pdf') ok")).rows).toEqual([{ ok: true }]);
+    await as(A, 'update public.profiles set save_history = true');
+  });
+  it('keeps the newest 300 items and rejects oversized ones', async () => {
+    await as(A, "select public.remember('check', 'Check ' || n) from generate_series(1, 310) n");
+    expect((await as(A, 'select count(*)::int n from public.history')).rows).toEqual([{ n: 300 }]);
+    expect((await as(A, "select title from public.history where title in ('Check 310', 'Check 1')")).rows).toEqual([{ title: 'Check 310' }]);
+    expect((await as(B, 'select ref from public.history')).rows).toEqual([{ ref: 'us-2-2' }]);
+    await expect(as(A, "select public.remember('reading', 'big', null, to_jsonb(repeat('x', 200001)))")).rejects.toThrow(/check constraint/);
+    await expect(as(A, "select public.save_note('us-1-1', repeat('x', 10001))")).rejects.toThrow(/check constraint/);
+  });
   it('deletes only the person who asked, and everything tied to them', async () => {
     await as(A, 'select public.delete_my_account()');
     expect((await db.query('select id from auth.users')).rows).toEqual([{ id: B }]);
     expect((await db.query('select id from public.profiles')).rows).toEqual([{ id: B }]);
     expect((await db.query('select count(*)::int n from public.reports')).rows).toEqual([{ n: 0 }]);
+    for (const t of ['history', 'notes']) expect((await db.query(`select distinct user_id from public.${t}`)).rows).toEqual([{ user_id: B }]);
   });
 });
