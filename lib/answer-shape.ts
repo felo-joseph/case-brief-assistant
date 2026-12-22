@@ -2,8 +2,9 @@
 export type Source = { title: string; url: string; quote: string };
 export type Answer = { paras: { text: string; refs: number[] }[]; sources: Source[]; live: boolean };
 
-/** Sites an answer may rest on: courts, Congress, agencies, and two long-standing free law references. */
-export const TRUSTED = ['uscourts.gov', 'supremecourt.gov', 'congress.gov', 'house.gov', 'senate.gov', 'usa.gov', 'justice.gov', 'archives.gov', 'loc.gov', 'govinfo.gov', 'ftc.gov', 'eeoc.gov', 'dol.gov', 'uscis.gov', 'copyright.gov', 'uspto.gov', 'ed.gov', 'lsc.gov', 'law.cornell.edu', 'oyez.org'];
+/** Sites an answer may rest on: courts, Congress, agencies, and two long-standing free law references.
+ *  Some list one part of a site on purpose, because other parts hold public petitions or pages by single members of Congress. */
+export const TRUSTED = ['uscourts.gov', 'supremecourt.gov', 'congress.gov', 'www.house.gov', 'history.house.gov', 'uscode.house.gov', 'www.senate.gov', 'usa.gov', 'justice.gov', 'www.archives.gov', 'www.loc.gov', 'guides.loc.gov', 'govinfo.gov', 'ftc.gov', 'eeoc.gov', 'dol.gov', 'uscis.gov', 'copyright.gov', 'uspto.gov', 'ed.gov', 'lsc.gov', 'law.cornell.edu', 'oyez.org'];
 /** The Supreme Court also hosts papers filed by lawyers in open cases. Those argue one side, so search skips them. */
 export const SEARCH_IN = TRUSTED.flatMap((d) => (d === 'supremecourt.gov' ? [`${d}/opinions`, `${d}/about`] : [d]));
 export function trusted(url: string) {

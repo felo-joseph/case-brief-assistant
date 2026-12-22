@@ -100,7 +100,7 @@ The site used to say they were written by hand. That was wrong, so it was change
 
 - Asked for by Felo: any legal question, simple or complex, with sources students can open.
 - Common questions have prepared answers in `lib/answers.ts`. They are free to show and open to everyone. `npm run answers:check` opens each source and confirms the exact quote is still there. Run it now and then.
-- Other questions are looked up live by Claude Haiku 5.5 with web search, limited to the official and reference sites in `lib/answer-shape.ts`. Links and quotes come from the search result. With no trusted link, the reader gets no answer. In testing, one answer called a lawyer's filing "one court", so papers filed on supremecourt.gov are now left out and the AI is told to check who wrote each source.
+- Other questions are looked up live by Claude Haiku 5.5 with web search, limited to the official and reference sites in `lib/answer-shape.ts`. Links and quotes come from the search result. With no trusted link, the reader gets no answer. In testing, one answer called a lawyer's filing "one court", so papers filed on supremecourt.gov are now left out and the AI is told to check who wrote each source. Another answer cited a public petition kept by the National Archives, so archives.gov, house.gov, senate.gov and loc.gov are limited to their main sites.
 - A lookup costs about 2 to 3 cents, almost all of it for searching. Limits: 8 a day per person and 160 a month for the whole site, which is about $5, half of the $10 cap. A failed lookup still counts. The database counts before anything is spent, and never stores the question there.
 - Lookups are off unless accounts and `ANTHROPIC_API_KEY` are both set.
 
