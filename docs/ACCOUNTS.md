@@ -14,10 +14,9 @@ Never paste a secret key into the code, an email or a chat.
 2. In https://console.cloud.google.com, make a project called Future Jurist and open **Google Auth Platform**.
 3. Fill in the app name and your email. For audience choose **External**. Use only the basic scopes: `openid`, `email` and `profile`.
 4. Under **Clients**, create a **Web application**:
-   - Authorized JavaScript origins: your website address and `http://localhost:3000`
-   - Authorized redirect URIs: the Callback URL from step 1
+   - Authorized redirect URIs: the Callback URL from step 1. Leave JavaScript origins empty; this site does not use them.
 5. Copy the client ID and client secret into the Supabase page, turn Google on and save.
-6. Under **Audience**, publish the app. While it is in testing, only people you list can sign in.
+6. Under **Audience**, add each tester's Google address to **Test users**. While the app is in testing, only those people can sign in. To open it to everyone, finish the **Branding** page and choose **Publish app**.
 
 ## 3. Tell Supabase where the site lives
 In **Authentication > URL Configuration**:
@@ -27,7 +26,7 @@ In **Authentication > URL Configuration**:
 ## 4. Add the two settings
 In Supabase, open **Project Settings > API Keys** and find the project URL and the **publishable** key. Do not use the secret key. This site never needs it.
 
-On your computer, copy `.env.example` to `.env.local` and fill in the first two lines. Restart `npm run dev`. In Vercel, add the same two under **Settings > Environment Variables**, then redeploy.
+On your computer, copy `.env.example` to `.env.local` and fill in the first two lines. Restart `npm run dev`. In Vercel, add the same two under **Settings > Environment Variables**, for Preview, Production or both. The next upload to GitHub uses them.
 
 ## 5. Try it
 Sign up with Google, open a full case, then delete the account from the Account page.
