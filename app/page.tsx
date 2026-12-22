@@ -1,5 +1,7 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Flips } from './flip/flips';
+import { AskForm } from '@/components/ask-form';
 import { CheckedQuote } from '@/components/checked-quote';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icons';
@@ -12,17 +14,20 @@ import { BOTH_SIDES, FLIP } from '@/lib/samples';
 import { TOOLS, tool, type ToolId } from '@/lib/tools';
 import report from '@/data/check.json';
 
-const QUESTIONS = [
+const FAQS = [
   ['Is it really free?', 'Yes. There is nothing to buy and we never ask for a card.'],
-  ['Do I need an account?', AUTH_ON ? `Not to look around. Without one you can search every case, read the opening of each, see both samples in full and check ${PREVIEW_CITES} citations at a time. A free account opens everything.` : 'No. Every tool is open right now. We plan to add free accounts, which will open the full version of each tool.'],
+  ['Do I need an account?', AUTH_ON ? `Not to look around. Without one you can search every case, read the opening of each, open every prepared answer and check ${PREVIEW_CITES} citations at a time. A free account opens the rest and keeps your history.` : 'No. The tools are open right now. We plan to add free accounts, which will open the full version of each one.'],
+  ['I have never taken a law class. Can I use this?', 'Yes. Start with Ask a question for basic ideas like what a jury is, then open a famous case such as Miranda v. Arizona and read the opening.'],
+  ['How do I read a Supreme Court case?', "Find what happened, the question the Court had to answer, what it decided and why. Read the Court's opinion first. Then read the dissent to see the best argument against it."],
+  ['What is the difference between a majority opinion and a dissent?', "The majority opinion is the Court's decision, and lower courts must follow it. A dissent explains why some Justices disagreed. It is not the law, but it can shape later cases."],
+  ['Where do the legal answers come from?', 'From court, Congress and government websites, plus free law references such as Cornell Law School. Prepared answers have quotes we checked. New questions are answered by AI from those sites, and every answer links to its sources so you can read them yourself.'],
   ['How do you know the cases are right?', `We compared all ${report.cases} cases in the library with the Supreme Court Database, a separate record kept by scholars. We fixed what did not match. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
-  ['Who is it for?', 'Undergraduates thinking about law school, and law students. If a class asks you to read cases, it should help.'],
-  ['Does it use AI?', 'Not while you use it. The samples in Both sides and Flip the facts were drafted with help from an AI tool, and their quotes are matched word for word to our copy of the case. If we add live AI answers, they will be labeled and every quote will be checked against the case first.'],
-  ['What happens to my PDF or paper?', 'It is read in your browser and is not uploaded or saved. When you check citations, only the case names and citations are sent.'],
   ['Can I trust a case marked Found?', 'Found means a case with that name starts at that page. It does not mean the case supports your point, so open it and read. It also does not mean the case is still good law.'],
-  ['Will my professor be okay with this?', 'Rules differ by school and by class. Check your academic integrity policy, and ask your professor if you are not sure.'],
-];
-const COLORS = [['#00796b', '#d9f3ee'], ['#1d5fd0', '#dfeaff'], ['#bf3420', '#ffe3dc'], ['#8a5a00', '#fff0c2'], ['#7a3fb0', '#efe2fb'], ['#00796b', '#d9f3ee']];
+  ['What major should I pick for law school?', 'There is no required major. Law schools take students from every field, so pick one you like and will do well in, with plenty of reading and writing.'],
+  ['What happens to my PDF or paper?', 'It is read in your browser and is not uploaded or saved. When you check citations, only the case names and citations are sent.'],
+  ['Can you help with my own legal problem?', <>No. This site is for learning and is not legal advice. <a className="link" href="https://www.usa.gov/legal-aid">USA.gov lists free and low-cost legal help</a>.</>],
+] as const;
+const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
 
 function Side({ label, color, quote, where }: { label: string; color: string; quote: string; where: string }) {
   return <figure className="flex flex-1 flex-col"><p className="self-start rounded-lg px-3 py-1 font-bold text-white" style={{ background: color }}>{label}</p><blockquote className="my-4 font-body text-lg leading-relaxed sm:text-xl">“{quote}”</blockquote><figcaption className="mt-auto text-[15px] text-soft"><Link className="link" href="/cases/us-594-180">Mahanoy v. B. L.</Link>, {where}</figcaption></figure>;
@@ -58,8 +63,8 @@ export default function Home() {
   return (
     <div className="flush">
       <Hero
-        court={<Side label="The Court said" color="#00796b" quote="Third, the school itself has an interest in protecting a student's unpopular expression, especially when the expression takes place off campus." where="page 190" />}
-        other={<Side label="The dissent said" color="#bf3420" quote="it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment." where="page 212" />}
+        court={<Side label="The Court said" color="#1c3768" quote="Third, the school itself has an interest in protecting a student's unpopular expression, especially when the expression takes place off campus." where="page 190" />}
+        other={<Side label="The dissent said" color="#8f1d2c" quote="it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment." where="page 212" />}
       >
         <h1 className="text-[2.6rem] font-extrabold sm:text-6xl">Every case has two sides. Know both before class.</h1>
         <p className="mt-5 max-w-[46ch] text-xl">Read real Supreme Court cases, catch fake citations and practice your arguments. Free for pre-law and law students.</p>
@@ -69,10 +74,10 @@ export default function Home() {
 
       <section className="wrap py-14 sm:py-20">
         <h2 className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          {TOOLS.map((t, i) => (
-            <li key={t.id} className={i < 2 ? 'lg:col-span-3' : `lg:col-span-2 ${i === 4 ? 'sm:col-span-2' : ''}`} style={toolVars(t)}>
-              <Link href={t.href} className={`group flex h-full flex-col rounded-3xl p-6 transition-transform hover:-translate-y-1 ${t.id === 'read' ? 'bg-sun text-ink' : 'bg-(--c) text-white'}`}>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {TOOLS.map((t) => (
+            <li key={t.id} style={toolVars(t)}>
+              <Link href={t.href} className={`group flex h-full flex-col rounded-3xl p-6 transition-transform hover:-translate-y-1 bg-(--c) text-white`}>
                 <span className="flex items-center justify-between"><Icon name={t.id} size={44} />{t.sample && <span className="rounded-lg bg-white px-2 text-[15px] font-bold text-(--c)">Sample for now</span>}</span>
                 <span className="mt-8 text-2xl font-extrabold">{t.name}</span>
                 <span className="mt-1 mb-5 text-lg leading-snug">{t.what}</span>
@@ -81,6 +86,18 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="ask-title" className="relative isolate overflow-clip bg-[#3b0a10]">
+        <Image src="/photos/curtains.jpg" alt="Red velvet curtains open onto the Supreme Court courtroom, with its bench and marble columns" fill sizes="100vw" className="-z-10 object-cover object-[50%_35%]" />
+        <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 sm:pt-80">
+          <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-10" style={toolVars(tool('ask'))}>
+            <h2 id="ask-title" className="text-4xl sm:text-5xl">Step inside. Ask anything about the law.</h2>
+            <p className="mt-3 mb-6 text-lg">Every answer comes with sources you can open, so you can check it yourself.</p>
+            <AskForm />
+            <p className="mt-5 flex flex-wrap gap-2">{['What is a jury?', 'How does a bill become a law?', 'What is judicial review?'].map((q) => <Link key={q} className="inline-flex min-h-11 items-center rounded-xl bg-(--t) px-4 font-semibold hover:underline" href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</p>
+          </div>
+        </div>
       </section>
 
       <section className="bg-sun">
@@ -99,7 +116,7 @@ export default function Home() {
         <Feature id="read" title="Know how long tonight's reading will take" cta="Open a PDF" swap demo={
           <div><p className="text-xl font-bold">Your reading, page by page</p><p className="text-soft">Example: {PAGES.reduce((a, b) => a + b).toLocaleString('en-US')} words, about {Math.round(PAGES.reduce((a, b) => a + b) / 238)} minutes</p><ol className="mt-5 grid gap-2.5">{PAGES.map((w, i) => <li key={i} className="grid grid-cols-[4rem_minmax(0,1fr)_5.5rem] items-center gap-3"><span className="font-semibold">Page {i + 1}</span><span className="h-6 rounded-md bg-sun" style={{ width: `${(w / 480) * 100}%` }} /><span className="text-right text-soft">{w} words</span></li>)}</ol></div>} />
         <Feature id="both" title="Argue for the side you disagree with" cta="See the full sample" demo={
-          <div><p className="text-xl leading-snug font-bold">{BOTH_SIDES.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{BOTH_SIDES.sides.map((s, i) => <div key={s.title} className={`rounded-xl p-4 ${i ? 'bg-[#ffe3dc]' : 'bg-[#d9f3ee]'}`}><p className={`text-lg font-bold ${i ? 'text-other' : 'text-court'}`}>{s.title}</p><p className="mt-1">{s.lead}</p></div>)}</div></div>} />
+          <div><p className="text-xl leading-snug font-bold">{BOTH_SIDES.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{BOTH_SIDES.sides.map((s, i) => <div key={s.title} className={`rounded-xl p-4 ${i ? 'bg-[#f7e4e4]' : 'bg-[#e6ecf7]'}`}><p className={`text-lg font-bold ${i ? 'text-other' : 'text-court'}`}>{s.title}</p><p className="mt-1">{s.lead}</p></div>)}</div></div>} />
         <Feature id="flip" title="Get used to “what if” questions" cta="See the full sample" swap demo={
           <div><p className="text-lg"><strong>Riley v. California.</strong> {FLIP.facts} {FLIP.base.answer}</p><div className="lg:mt-6"><Flips compact items={FLIP.flips.map((f) => ({ label: f.label, verdict: f.verdict, why: f.why, quote: <CheckedQuote q={f.quote} /> }))} /></div></div>} />
       </section>
@@ -115,13 +132,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="questions" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
-        <div><h2 className="text-4xl font-extrabold sm:text-5xl">Common questions</h2><p className="mt-3 text-lg text-soft">More detail on our <Link className="link" href="/about">sources and accuracy</Link> and <Link className="link" href="/privacy">privacy</Link> pages.</p></div>
-        <div className="border-t-2 border-ink">{QUESTIONS.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-xl font-bold [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full bg-tint text-2xl text-brand transition-transform group-open:rotate-45">+</span></summary><p className="max-w-[62ch] pb-5 text-lg">{a}</p></details>)}</div>
+      <section id="faqs" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
+        <div><h2 className="text-4xl font-extrabold sm:text-5xl">FAQs</h2><p className="mt-3 text-lg text-soft">More detail on our <Link className="link" href="/about">sources and accuracy</Link> and <Link className="link" href="/privacy">privacy</Link> pages.</p></div>
+        <div className="border-t-2 border-ink">{FAQS.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-xl font-bold [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full bg-tint text-2xl text-brand transition-transform group-open:rotate-45">+</span></summary><p className="max-w-[62ch] pb-5 text-lg">{a}</p></details>)}</div>
       </section>
 
-      <section className="bg-coral">
-        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-12"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-ink"><Link className="btn" href="/cases">Find a case</Link>{AUTH_ON ? <Link prefetch={false} className="btn-quiet border-white!" href="/signup">Sign up free</Link> : <Link className="btn-quiet border-white!" href="/check">Check a citation</Link>}</p></div>
+      <section className="relative isolate overflow-clip bg-[#0b1733] text-white">
+        <Image src="/photos/courtroom.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-35" />
+        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-24"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-sun [&_.btn]:text-ink"><Link className="btn" href="/cases">Find a case</Link>{AUTH_ON ? <Link prefetch={false} className="btn-quiet text-ink border-white!" href="/signup">Sign up free</Link> : <Link className="btn-quiet text-ink border-white!" href="/check">Check a citation</Link>}</p></div>
       </section>
     </div>
   );

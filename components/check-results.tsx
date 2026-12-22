@@ -8,7 +8,7 @@ const LOOK: Record<CheckStatus, { stamp: string; color: string }> = {
   found: { stamp: 'Found', color: '#0b7a43' },
   mismatch: { stamp: "Doesn't match", color: '#9a5b00' },
   notfound: { stamp: 'Not found', color: '#a02a24' },
-  unchecked: { stamp: 'Could not check', color: '#4b615e' },
+  unchecked: { stamp: 'Could not check', color: '#4c5870' },
 };
 export async function runCheck(cites: FoundCite[]): Promise<CheckResult[]> {
   const out: CheckResult[] = [];

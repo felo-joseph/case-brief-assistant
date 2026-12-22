@@ -6,7 +6,7 @@ import type { FormState } from '@/app/auth/actions';
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 const Note = ({ s }: { s: FormState }) => (
   <div aria-live="polite">
-    {s.error && <p role="alert" className="mt-4 rounded-lg border-2 border-other bg-[#ffe9e4] px-4 py-3">{s.error}</p>}
+    {s.error && <p role="alert" className="mt-4 rounded-lg border-2 border-other bg-[#fbe9e9] px-4 py-3">{s.error}</p>}
     {s.done && <p className="mt-4 rounded-lg border-2 border-brand bg-tint px-4 py-3">{s.done}</p>}
   </div>
 );

@@ -41,7 +41,7 @@ export function Checker({ example = false }: { example?: boolean }) {
       </form>
       <div aria-live="polite" className="mt-8">
         {busy && <p className="text-soft">Looking through the case books. Lower court cases can take up to 20 seconds.</p>}
-        {error && <p role="alert" className="rounded-lg border-2 border-other bg-[#ffe9e4] p-4">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}
         {results && saved && <p className="mb-3 text-soft">Saved to <Link className="link" prefetch={false} href="/history">your history</Link>.</p>}
         {results && <CheckResults results={results} total={total} next="/check" />}
         {!busy && others.length > 0 && <p className="mt-5 text-[15px] text-soft">Not checked, because this tool only covers cases: {others.slice(0, 12).map((o) => `${o.raw} (${WHY[o.why]})`).join(', ')}{others.length > 12 ? ` and ${others.length - 12} more` : ''}.</p>}

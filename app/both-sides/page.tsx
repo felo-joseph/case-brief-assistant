@@ -13,7 +13,7 @@ export default function Page() {
         <h2 className="mt-10 max-w-[26ch] text-3xl font-semibold">{S.question}</h2>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {S.sides.map((s, i) => (
-            <section key={s.title} className={`rounded-xl p-6 ${i ? 'bg-[#ffe3dc]' : 'bg-[#d9f3ee]'}`}>
+            <section key={s.title} className={`rounded-xl p-6 ${i ? 'bg-[#f7e4e4]' : 'bg-[#e6ecf7]'}`}>
               <h3 className="text-2xl font-semibold">{s.title}</h3>
               <p className="mt-2 text-lg">{s.lead}</p>
               <ol className="mt-5 grid gap-6">{s.points.map((p) => <li key={p.say} className="border-t border-ink/20 pt-4"><p className="font-semibold">{p.say}</p><CheckedQuote q={p.quote} /></li>)}</ol>

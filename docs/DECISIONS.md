@@ -96,6 +96,21 @@ See `ACCURACY.md`. We do not claim to be 100% accurate, because scanned text has
 
 The site used to say they were written by hand. That was wrong, so it was changed.
 
+## 2026-12-22: Ask a legal question, with sources
+
+- Asked for by Felo: any legal question, simple or complex, with sources students can open.
+- Common questions have prepared answers in `lib/answers.ts`. They are free to show and open to everyone. `npm run answers:check` opens each source and confirms the exact quote is still there. Run it now and then.
+- Other questions are looked up live by Claude Haiku 5.5 with web search, limited to the official and reference sites in `lib/answer-shape.ts`. Links and quotes come from the search result. With no trusted link, the reader gets no answer.
+- A lookup costs about 2 to 3 cents, almost all of it for searching. Limits: 8 a day per person and 160 a month for the whole site, which is about $5, half of the $10 cap. A failed lookup still counts. The database counts before anything is spent, and never stores the question there.
+- Lookups are off unless accounts and `ANTHROPIC_API_KEY` are both set.
+
+## 2026-12-22: Navy, burgundy and brass, with real courtrooms
+
+- Felo wanted the site to feel like entering the law. Navy now means the Court and burgundy the other side. The teal and coral are gone.
+- The logo is a white F with a brass J, in `components/icons.tsx` and `app/icon.svg`.
+- Photos are by Carol M. Highsmith, Library of Congress, public domain, from Wikimedia Commons. They are credited on the About page.
+- The top bar has two rows on wide screens so nothing is crowded. Only the tools stay in view while scrolling.
+
 ## 2026-12-22: Accounts keep a history and notes
 
 - Felo asked for a reason to have an account: saved history or saved responses.

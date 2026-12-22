@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { start, state } from './fake-supabase.mjs';
+import { calls, startClaude } from './fake-claude.mjs';
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
-const fake = start(54399);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { stdio: ['ignore', 'pipe', 'inherit'] });
+const fake = start(54399), claude = startClaude(54398);
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -34,6 +35,11 @@ try {
     assert.match(h, /Read the rest free/); assert.doesNotMatch(h, /I find myself still in fundamental disagreement/); assert(h.length < 90_000, `page is ${h.length}`);
     assert.doesNotMatch(await html('/cases/us-393-503'), /Read the rest free/);
     const r = await check(8); assert.equal(r.results.length, 5); assert.equal(r.preview, true);
+  });
+  const ask = async (question, headers = {}) => { const r = await go('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ question }) }); return { status: r.status, ...(await r.json()) }; };
+  await step('visitors read prepared answers, but cannot spend a lookup', async () => {
+    const h = await html('/ask?q=What%20is%20a%20jury%3F'); assert.match(h, /href="https:\/\/www\.uscourts\.gov\/glossary"/); assert.match(h, /render a verdict on matters of fact/);
+    assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Sign up free/); assert.equal((await ask('Can police search my car?')).status, 401); assert.equal(calls.length, 0);
   });
   await step('a made-up session cookie does not unlock anything', async () => {
     const forged = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: 'x', email: 'x@x.test', exp: 9e9 })).toString('base64url')}.`;
@@ -66,6 +72,19 @@ try {
     assert.equal(state.history.length, 3); assert.doesNotMatch(JSON.stringify(state.history), /SECRET/);
     const h = await html('/history'); assert.match(h, /href="\/cases\/us-410-113"/); assert.match(h, /essay\.pdf/); assert.match(h, />Overruled</); assert.match(h, /href="\/cases\/us-393-503"/);
     assert.equal((await keep({ kind: 'case', id: 'nope' })).status, 400); assert.equal((await keep({ kind: 'case', id: 'us-410-113' }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  });
+  await step('members look up new questions, and only sourced answers come back', async () => {
+    const a = await ask('How are jurors paid?'); assert.equal(a.status, 200); assert.deepEqual(a.answer.paras, [{ text: 'Jurors are picked at random.', refs: [0] }, { text: 'Rules differ by state.', refs: [] }]); assert.equal(a.answer.sources[0].url, 'https://www.uscourts.gov/jury'); assert.equal(a.saved, true);
+    const h = await html('/history'); assert.match(h, /How are jurors paid\?/); assert.match(h, /Jury service &lt;b&gt;/);
+    assert.equal((await ask('a paused question')).status, 200);
+    for (const q of ['an unsourced question', 'a badsite question', 'a recipe question', 'a refused question']) { const r = await ask(q); assert.equal(r.status, 422, q); assert.doesNotMatch(JSON.stringify(r), /UNSOURCED|BADSITE/); }
+    assert.equal((await ask('a broken question')).status, 502);
+    assert.doesNotMatch(JSON.stringify(calls), /school\.test|Sam/);
+  });
+  await step('lookups stop at the limits, before anything is spent', async () => {
+    const n = calls.length, used = state.asks; state.limit = 'day'; assert.match((await ask('one more question')).error, /for today/); state.limit = 'month'; assert.match((await ask('one more question')).error, /this month/); state.limit = 'ok';
+    assert.equal((await ask('x'.repeat(301))).status, 400); assert.equal((await ask('from another site', { 'sec-fetch-site': 'cross-site' })).status, 403);
+    assert.equal(calls.length, n); assert.equal(state.asks, used); state.history = state.history.filter((x) => x.kind !== 'ask');
   });
   await step('notes are saved, shown again and removed', async () => {
     assert.match(await (await submit('/cases/us-410-113', 'name="note"', { note: 'Ask about viability\r\nin class' })).text(), /Saved\./); assert.equal(state.notes[0].body, 'Ask about viability\nin class');
@@ -100,5 +119,5 @@ try {
     assert.equal(to(await submit('/account', 'name="confirm"', { confirm: 'delete' })), '/signup?deleted=1'); assert.equal(state.users.size, n - 1); assert.match(await html('/signup?deleted=1'), /have been deleted/);
   });
 } catch (e) { failed = true; console.error('FAILED', e); }
-next.kill(); fake.close(); fake.closeAllConnections();
+next.kill(); fake.close(); fake.closeAllConnections(); claude.close(); claude.closeAllConnections();
 process.exit(failed ? 1 : 0);

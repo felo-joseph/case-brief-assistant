@@ -1,4 +1,5 @@
 import { viewer } from '@/lib/auth';
+import { asAnswer, ready } from '@/lib/answers';
 import { getInfo } from '@/lib/db';
 import { remember } from '@/lib/history';
 import { checkTitle, cleanCites, readingFrom } from '@/lib/history-shape';
@@ -21,6 +22,9 @@ export async function POST(req: Request) {
   } else if (b?.kind === 'check') {
     const cites = cleanCites(b.cites, isCase);
     if (cites.length) saved = await remember('check', checkTitle(cites), null, { cites });
+  } else if (b?.kind === 'ask') {
+    const r = typeof b.id === 'string' ? ready(b.id) : null;
+    if (r) saved = await remember('ask', r.q, `ask-${r.id}`, { answer: asAnswer(r) });
   } else if (b?.kind === 'reading') {
     const r = readingFrom(b, isCase);
     if (r) saved = await remember('reading', r.title, null, r.data);

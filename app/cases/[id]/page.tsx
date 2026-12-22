@@ -46,7 +46,7 @@ export default async function CasePage({ params }: P) {
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
     <article>
-      <div className="bg-[#d9f3ee]"><div className="wrap py-8 sm:py-10">
+      <div className="bg-[#e6ecf7]"><div className="wrap py-8 sm:py-10">
       <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
       <h1 className="mt-3 max-w-[22ch] text-4xl font-extrabold sm:text-5xl">{c.name}</h1>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold"><span>{c.cite}</span><span>Decided {prettyDate(c.date)}</span><span>{c.words.toLocaleString('en-US')} words, about {Math.max(1, Math.round(c.words / 238 / 5) * 5)} minutes</span><CopyButton text={bluebook} label="Copy citation" /></div>
@@ -54,7 +54,7 @@ export default async function CasePage({ params }: P) {
       <div className="wrap pt-2">
 
       {c.later.map((l) => (
-        <div key={l.by} role="note" className="mt-6 max-w-3xl rounded-lg border-2 border-other bg-[#ffe9e4] p-4">
+        <div key={l.by} role="note" className="mt-6 max-w-3xl rounded-lg border-2 border-other bg-[#fbe9e9] p-4">
           <p className="font-bold text-other">{VERB[l.kind]}{l.source === 'table' ? ', in whole or in part,' : ''} by {l.byId ? <Link className="underline underline-offset-4" href={`/cases/${l.byId}`}>{l.by}</Link> : l.by}</p>
           <p className="mt-1 text-[15px]">{l.note ?? (l.kind === 'overruled' ? 'Do not use it as current law without checking what is left of it.' : 'Check the later case before you rely on it.')}{l.source === 'table' && <> Source: <a className="link" href={getMeta('table')}>Congress&apos;s table of overruled decisions</a>.</>}</p>
         </div>
@@ -78,10 +78,10 @@ export default async function CasePage({ params }: P) {
           {ops.map((o, i) => (
             <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
               {/* Stays in view, so nobody mistakes a dissent for the law. */}
-              <div className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? 'Other Justices' : nice(o.author) || 'Unsigned'}</h2></div>
+              <div className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? 'Other Justices' : nice(o.author) || 'Unsigned'}</h2></div>
               <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
               <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
-                {o.paras.map((p, k) => p.gap ? <p key={k} role="note" className="rounded-lg border-2 border-gold bg-[#fff0c2] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
+                {o.paras.map((p, k) => p.gap ? <p key={k} role="note" className="rounded-lg border-2 border-gold bg-[#fbf0d5] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
               </div>
               {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
             </section>

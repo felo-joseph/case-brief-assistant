@@ -67,6 +67,17 @@ describe('account database', () => {
     await expect(as(A, "select public.remember('reading', 'big', null, to_jsonb(repeat('x', 200001)))")).rejects.toThrow(/check constraint/);
     await expect(as(A, "select public.save_note('us-1-1', repeat('x', 10001))")).rejects.toThrow(/check constraint/);
   });
+  it('counts lookups per person and per month, and hides the count', async () => {
+    const ask = async (who: string | null) => (await as(who, 'select public.start_ask() r')).rows[0].r;
+    for (let i = 0; i < 8; i++) expect(await ask(A)).toBe('ok');
+    expect(await ask(A)).toBe('day'); expect(await ask(B)).toBe('ok');
+    await expect(ask(null)).rejects.toThrow(/permission denied/);
+    for (const q of ['select * from public.ask_log', 'delete from public.ask_log']) await expect(as(A, q)).rejects.toThrow(/permission denied/);
+    await db.exec("insert into public.ask_log (asked_at) select date_trunc('month', now()) from generate_series(1, 151)");
+    expect(await ask(B)).toBe('month');
+    await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await ask(A)).toBe('ok');
+    await as(A, "select public.remember('ask', 'What is a jury?', 'ask-jury')");
+  });
   it('deletes only the person who asked, and everything tied to them', async () => {
     await as(A, 'select public.delete_my_account()');
     expect((await db.query('select id from auth.users')).rows).toEqual([{ id: B }]);

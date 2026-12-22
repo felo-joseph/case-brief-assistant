@@ -144,3 +144,28 @@ begin
 end $$;
 revoke execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) from public, anon;
 grant execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) to authenticated;
+
+-- Questions looked up live. This counts them and never stores the question.
+-- About 3 cents each at most, so 160 a month stays under $5.
+alter table public.history drop constraint if exists history_kind_check;
+alter table public.history add constraint history_kind_check check (kind in ('case', 'check', 'reading', 'ask'));
+create table if not exists public.ask_log (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users (id) on delete set null,
+  asked_at timestamptz not null default now()
+);
+create index if not exists ask_log_when on public.ask_log (asked_at);
+alter table public.ask_log enable row level security;
+revoke all on public.ask_log from anon, authenticated;
+create or replace function public.start_ask() returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  perform pg_advisory_xact_lock(7401);
+  if (select count(*) from public.ask_log where asked_at >= date_trunc('month', now())) >= 160 then return 'month'; end if;
+  if (select count(*) from public.ask_log where user_id = me and asked_at >= date_trunc('day', now())) >= 8 then return 'day'; end if;
+  insert into public.ask_log (user_id) values (me);
+  return 'ok';
+end $$;
+revoke execute on function public.start_ask() from public, anon;
+grant execute on function public.start_ask() to authenticated;

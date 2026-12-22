@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Icon } from './icons';
 import { tool, type ToolId } from '@/lib/tools';
@@ -33,23 +34,25 @@ export function CaseLine({ c }: { c: CaseInfo }) {
   );
 }
 export function SampleNote({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl bg-[#fff0c2] px-5 py-4"><strong>Sample only.</strong> {children}</p>;
+  return <p className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>Sample only.</strong> {children}</p>;
 }
 export const toolVars = (t: { color: string; tint: string }) => ({ '--c': t.color, '--t': t.tint }) as React.CSSProperties;
 export function Steps({ id }: { id: ToolId }) {
   return <ol className="grid gap-3 sm:grid-cols-3">{tool(id).steps.map((s, i) => <li key={s} className="flex items-center gap-3 font-semibold leading-snug"><span className="grid size-9 flex-none place-items-center rounded-full bg-(--c) text-white">{i + 1}</span>{s}</li>)}</ol>;
 }
+const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtains', both: 'courtroom', flip: 'cleveland', check: 'bench', read: 'facade' };
 export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
   const t = id && tool(id);
   return (
-    <div data-tool={id} className="mb-10 bg-(--t)" style={toolVars(t ?? { color: '#00695f', tint: '#d9f3ee' })}>
-      <div className="wrap py-10 sm:py-12">
+    <div data-tool={id} className="relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#1c3768', tint: '#e6ecf7' })}>
+      <div className="fade-left noprint absolute inset-y-0 right-0 hidden w-[38%] lg:block"><Image src={`/photos/${(id && PHOTO[id]) ?? 'columns'}.jpg`} alt="" fill sizes="40vw" className="object-cover" /></div>
+      <div className="wrap relative py-10 sm:py-14"><div className="lg:max-w-[64%]">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           {id && <span className="grid size-16 flex-none place-items-center rounded-2xl bg-(--c) text-white"><Icon name={id} size={34} /></span>}
           <div><h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1><p className="mt-3 max-w-[62ch] text-lg">{children}</p></div>
         </div>
         {id && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
-      </div>
+      </div></div>
     </div>
   );
 }

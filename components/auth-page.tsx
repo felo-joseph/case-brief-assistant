@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { Logo } from './icons';
 import { withGoogle } from '@/app/auth/actions';
 import { EMAIL_ON } from '@/lib/auth-config';
@@ -5,9 +6,9 @@ import { EMAIL_ON } from '@/lib/auth-config';
 export function AuthPage({ title, lead, children }: { title: string; lead: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flush grid min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[1fr_1.1fr]">
-      <div className="hidden flex-col justify-center bg-brand px-12 text-white lg:flex"><div className="max-w-md">
+      <div className="relative isolate hidden flex-col justify-end bg-[#12264f] px-12 py-16 text-white lg:flex"><Image src="/photos/steps.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover object-top" /><div className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1733] from-30% to-transparent to-75%" /><div className="max-w-md">
         <h2 className="text-5xl font-extrabold">Walk into class knowing both sides.</h2>
-        <ul className="mt-8 grid gap-4 text-xl">{['Read every opinion in full, dissents included', 'Check up to 80 citations at a time', 'Keep your notes and history in one place', 'Free, with nothing to buy'].map((t) => <li key={t} className="border-l-4 border-sun pl-4">{t}</li>)}</ul>
+        <ul className="mt-8 grid gap-4 text-xl">{['Read every opinion in full, dissents included', 'Check up to 80 citations at a time', 'Look up any legal question, with sources', 'Keep your notes and history in one place', 'Free, with nothing to buy'].map((t) => <li key={t} className="border-l-4 border-sun pl-4">{t}</li>)}</ul>
       </div></div>
       <div className="flex justify-center px-5 py-10 sm:py-16"><div className="w-full max-w-md self-center"><Logo size={52} /><h1 className="mt-5 text-4xl font-extrabold">{title}</h1><div className="mt-2 mb-7 text-lg text-soft">{lead}</div>{children}</div></div>
     </div>
@@ -25,4 +26,4 @@ export function GoogleButton({ next }: { next: string }) {
     </form>
   );
 }
-export const NotYet = () => <p className="rounded-xl bg-[#fff0c2] px-5 py-4"><strong>Accounts are not switched on yet.</strong> Until they are, every tool is open to everyone and you do not need to sign up.</p>;
+export const NotYet = () => <p className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>Accounts are not switched on yet.</strong> Until they are, every tool is open to everyone and you do not need to sign up.</p>;

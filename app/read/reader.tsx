@@ -41,10 +41,10 @@ export function Reader() {
         <p className="font-display text-3xl font-extrabold">Drop a PDF here</p>
         <p className="mt-1 text-soft">Up to 150 pages. It is read on your device and never uploaded.</p>
         <input ref={input} id="file" type="file" accept="application/pdf,.pdf" className="sr-only peer" onChange={(e) => open(e.target.files?.[0])} />
-        <label htmlFor="file" className="btn mt-5 cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ffb703]">Choose a PDF</label>
+        <label htmlFor="file" className="btn mt-5 cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d99a1c]">Choose a PDF</label>
       </div>
       <p aria-live="polite" className="mt-3 min-h-6 text-soft">{status}</p>
-      {error && <p role="alert" className="rounded-lg border-2 border-other bg-[#ffe9e4] p-4">{error}</p>}</div>
+      {error && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}</div>
       <form onSubmit={(e) => { e.preventDefault(); const w = countWords(pasted); setResults(null); setDoc({ name: 'Pasted text', pages: [{ n: 1, text: pasted, words: w }], words: w, scanned: [] }); }}>
         <label htmlFor="paste" className="font-semibold">Or paste the text</label>
         <textarea id="paste" rows={8} maxLength={600000} value={pasted} onChange={(e) => setPasted(e.target.value)} className="field mt-2 font-body text-[17px]" />
@@ -61,7 +61,7 @@ export function Reader() {
       {doc.scanned.length > 0 && <p role="note" className="mt-5 max-w-3xl rounded-lg border-2 border-gold bg-tint p-4">{doc.scanned.length === doc.pages.length ? 'This PDF is made of pictures, so there is no text to read. Try another copy from your library.' : `We found almost no text on ${doc.scanned.length === 1 ? 'page' : 'pages'} ${doc.scanned.slice(0, 15).join(', ')}${doc.scanned.length > 15 ? ' and others' : ''}. They may be scans or blank.`} Reading scanned pages is not available yet.</p>}
       {cites.length > 0 && <section className="mt-6 max-w-3xl"><h3 className="text-xl font-semibold">{cites.length} {cites.length === 1 ? 'case' : 'cases'} cited in this reading</h3>
         {results ? <div className="mt-3"><CheckResults results={results} total={Math.min(cites.length, 80)} next="/read" /></div> : <><p className="mt-1 text-soft">Only the names and citations are sent, not your document.</p><button className="btn mt-3" disabled={checking} onClick={check}>{checking ? 'Checking…' : cites.length > 80 ? 'Check the first 80' : 'Check that they are real'}</button></>}
-        {error && <p role="alert" className="mt-3 rounded-lg border-2 border-other bg-[#ffe9e4] p-4">{error}</p>}</section>}
+        {error && <p role="alert" className="mt-3 rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}</section>}
       <div className="mt-6"><SaveReading key={results ? 'checked' : 'plain'} body={{ name: doc.name, words: doc.words, pages: doc.pages.length, total: cites.length, cites: results ? forSaving(results) : [] }} /></div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         {doc.pages.length > 1 && <nav aria-label="Pages" className="min-w-0 self-start lg:sticky lg:top-24 lg:max-h-[88vh] lg:overflow-y-auto"><ol className="flex gap-2 overflow-x-auto pb-2 lg:block">{doc.pages.map((p) => <li key={p.n} className="flex-none"><a href={`#page-${p.n}`} className="flex min-h-11 items-center justify-between gap-3 rounded px-3 hover:bg-tint"><span className="font-semibold">Page {p.n}</span><span className="text-sm text-soft">{p.words.toLocaleString('en-US')} words</span></a></li>)}</ol></nav>}

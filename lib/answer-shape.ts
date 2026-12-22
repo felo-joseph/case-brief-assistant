@@ -1,0 +1,37 @@
+// One shape for every answer, whether we prepared it or it was looked up live.
+export type Source = { title: string; url: string; quote: string };
+export type Answer = { paras: { text: string; refs: number[] }[]; sources: Source[]; live: boolean };
+
+/** Sites an answer may rest on: courts, Congress, agencies, and two long-standing free law references. */
+export const TRUSTED = ['uscourts.gov', 'supremecourt.gov', 'congress.gov', 'house.gov', 'senate.gov', 'usa.gov', 'justice.gov', 'archives.gov', 'loc.gov', 'govinfo.gov', 'ftc.gov', 'eeoc.gov', 'dol.gov', 'uscis.gov', 'copyright.gov', 'uspto.gov', 'ed.gov', 'lsc.gov', 'law.cornell.edu', 'oyez.org'];
+export function trusted(url: string) {
+  try { const u = new URL(url); return u.protocol === 'https:' && TRUSTED.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)); } catch { return false; }
+}
+export const site = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+
+type Block = { type: string; text?: string; citations?: { type: string; url?: string; title?: string | null; cited_text?: string }[] | null };
+/** Keeps the words written after the last search, and only links that came back from a trusted site. */
+export function shape(blocks: Block[]): Answer | null {
+  const last = blocks.findLastIndex((b) => b.type === 'web_search_tool_result');
+  if (last < 0) return null;
+  const sources: Source[] = [];
+  const paras: Answer['paras'] = [{ text: '', refs: [] }];
+  for (const b of blocks.slice(last + 1)) {
+    if (b.type !== 'text' || !b.text) continue;
+    const refs: number[] = [];
+    for (const c of b.citations ?? []) {
+      if (c.type !== 'web_search_result_location' || !c.url || !trusted(c.url)) continue;
+      let i = sources.findIndex((s) => s.url === c.url);
+      if (i < 0) i = sources.push({ title: (c.title || site(c.url)).slice(0, 200), url: c.url, quote: (c.cited_text ?? '').trim().slice(0, 300) }) - 1;
+      if (!refs.includes(i)) refs.push(i);
+    }
+    b.text.split(/\n\s*\n/).forEach((t, k) => {
+      if (k) paras.push({ text: '', refs: [] });
+      const p = paras[paras.length - 1];
+      p.text += t;
+      if (t.trim()) for (const r of refs) if (!p.refs.includes(r)) p.refs.push(r);
+    });
+  }
+  const kept = paras.map((p) => ({ text: p.text.replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[-*]\s+/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
+  return kept.length && sources.length ? { paras: kept, sources, live: true } : null;
+}
