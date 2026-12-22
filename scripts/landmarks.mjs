@@ -220,18 +220,19 @@ export const LANDMARKS = `
 567 U.S. 460|Miller
 567 U.S. 519|Independent Business
 567 U.S. 709|Alvarez
-569 U.S. 1|Jardines
-570 U.S. 529|Shelby
-570 U.S. 744|Windsor
-571 U.S. 117|Daimler
-572 U.S. 185|Cutcheon
-572 U.S. 291|Schuette
-572 U.S. 565|Greece
 `.trim().split('\n').map((l) => { const [cite, must] = l.split('|'); return { cite, must }; });
 
-// Decided after Harvard's collection ends (June 2014). Text comes from the
+// From 2013 on, Harvard's copies carry another book's page numbers or stop
+// (June 2014), so these come from the Court. Text comes from the
 // Supreme Court's own volumes. Short names are checked against the page headers.
 export const RECENT = `
+569 U.S. 1|Florida v. Jardines
+570 U.S. 529|Shelby County v. Holder
+570 U.S. 744|United States v. Windsor
+571 U.S. 117|Daimler AG v. Bauman
+572 U.S. 185|McCutcheon v. Federal Election Comm'n
+572 U.S. 291|Schuette v. Coalition to Defend Affirmative Action
+572 U.S. 565|Town of Greece v. Galloway
 573 U.S. 373|Riley v. California
 573 U.S. 464|McCullen v. Coakley
 573 U.S. 513|NLRB v. Noel Canning
@@ -319,3 +320,16 @@ export const NAMES = {
   '60 U.S. 393': 'Dred Scott v. Sandford',
   '83 U.S. 36': 'Slaughter-House Cases',
 };
+
+// Harvard's copy starts partway through the Court's opinion, so we leave it out.
+export const INCOMPLETE = ['403 U.S. 388'];
+// Pages missing from Harvard's scan. The text is split where they belong.
+export const LOST_PAGES = {
+  '403 U.S. 713': { first: 751, last: 752, author: 'Justice Harlan', type: 'dissent' },
+};
+// All nine Justices signed this one by name.
+export const SIGNED = { '358 U.S. 1': 'All nine Justices, by name' };
+// Names the scanner garbled so badly that the builder cannot read them.
+export const SCAN_FIXES = { '60 U.S. 393': [['Mr. Justice C ATROhT.', 'Mr. Justice CATRON.']] };
+// Each of these agrees with one part of the judgment and not the other.
+export const LABELS = { '438 U.S. 265': { 'Justice White': 'mixed', 'Justice Marshall': 'mixed', 'Justice Blackmun': 'mixed' } };

@@ -6,6 +6,7 @@ export const OPINION: Record<OpinionType, { label: string; note: string; color: 
   concurrence: { label: 'Concurrence', note: 'Agrees with the result. Not the rule of the case.', color: '#1d5fd0' },
   dissent: { label: 'Dissent', note: 'Disagrees with the Court. Not the law.', color: '#bf3420' },
   mixed: { label: 'Separate opinion', note: 'Agrees in part or speaks for some Justices. Not the rule of the case.', color: '#7a3fb0' },
+  votes: { label: 'Notes on the vote', note: "Short notes printed after the Court's opinion. Not part of it.", color: '#4b615e' },
   other: { label: 'Other text', note: 'Not the rule of the case.', color: '#4b615e' },
 };
 export const nice = (author: string) => (/^[^a-z]+$/.test(author) ? author.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()) : author).replace(/^Mr\. /, '');

@@ -1,5 +1,5 @@
 // Turns a Harvard Caselaw Access Project page into opinions with page markers.
-import { pageMark, noteMark, plain } from '../../lib/marks.mjs';
+import { pageMark, noteMark, pictureNote, plain } from '../../lib/marks.mjs';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export const decode = (s) =>
@@ -20,29 +20,45 @@ function inline(html) {
 }
 
 const block = /<(p|blockquote|h[1-6])\b([^>]*)>([\s\S]*?)<\/\1>/g;
-const lastPage = (s) => [...s.matchAll(/\uE000([^\uE001]*)\uE001/g)].at(-1)?.[1];
+const labels = (s) => [...s.matchAll(/\uE000([^\uE001]*)\uE001/g)].map((x) => +x[1]).filter(Number.isInteger);
 
-export function parseCap(html, firstPage) {
-  let page = String(firstPage);
+export function parseCap(html, firstPage, last = Infinity) {
   const start = html.indexOf('<article');
-  page = [...html.slice(0, start).matchAll(/data-label="(\d+)"[^>]*class="page-label"/g)].at(-1)?.[1] ?? page;
+  const parts = [...html.slice(start).matchAll(/<article\b[^>]*data-type="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g)].map((m) => ({ type: TYPES[m[1]] ?? 'other', html: m[2] }));
+  // In a few files the main opinion was left in the front matter.
+  if (parts.length && !/majority|plurality/.test(parts[0].type)) {
+    const head = html.slice(0, start);
+    const from = [...head.matchAll(/<p\b[^>]*>/g)].find((m) => /^\W*M\w\.? (?:Chief )?Justice \w+ (?:announced|delivered)/.test(inline(head.slice(m.index, m.index + 900))))?.index;
+    if (from) parts.unshift({ type: 'majority', html: head.slice(from), author: true });
+  }
+  let page = firstPage;
   const opinions = [];
-  for (const m of html.slice(start).matchAll(/<article\b[^>]*data-type="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g)) {
-    const op = { type: TYPES[m[1]] ?? 'other', author: '', paras: [], notes: [] };
-    const body = m[2].replace(/<aside\b[^>]*data-label="([^"]*)"[^>]*>([\s\S]*?)<\/aside>/g, (_, label, inner) => {
+  for (const part of parts) {
+    const op = { type: part.type, author: '', paras: [], notes: [] };
+    const body = part.html.replace(/<aside\b[^>]*data-label="([^"]*)"[^>]*>([\s\S]*?)<\/aside>/g, (_, label, inner) => {
       const text = [...inner.matchAll(block)].map((b) => inline(b[3])).filter(Boolean).join('\n');
-      const pages = [...text.matchAll(/\uE000([^\uE001]*)\uE001/g)].map((x) => pageMark(x[1])).join('');
       op.notes.push({ label, text: plain(text.replace(/\n/g, ' ')) });
-      return pages ? `<p>${pages}</p>` : '';
+      return '';
     });
-    for (const b of body.matchAll(block)) {
-      const t = inline(b[3]);
-      if (!t) continue;
+    const blocks = [...body.matchAll(block)].map((b) => ({ b, t: inline(b[3]), picture: /<img\b/.test(b[3]) })).filter((x) => x.t || x.picture);
+    // Words before the first page marker sit on the page just before it. The
+    // running count can lag, because lawyers' arguments come in between.
+    const firstMark = labels(blocks.map((x) => x.t).join(' ')).find((n) => n >= page && n <= last);
+    if (firstMark && !/^\uE000/.test(blocks[0].t)) page = Math.max(page, firstMark - 1);
+    for (const { b, t: raw, picture } of blocks) {
+      // Drop markers that go backwards or fall outside the case.
+      let now = page;
+      const t = raw.replace(/\uE000([^\uE001]*)\uE001/g, (m, n) => { if (Number.isInteger(+n) && +n >= now && +n <= last) { now = +n; return m; } return ' '; }).replace(/ {2,}/g, ' ').trim();
       if (/class="author"/.test(b[2]) && !op.author) op.author = plain(t).replace(/[,.:]+$/, '');
-      const text = plain(t);
-      if (text) op.paras.push({ page, text: t, ...(b[1] === 'blockquote' ? { quote: true } : {}) });
-      page = lastPage(t) ?? page;
+      if (plain(t)) op.paras.push({ page: String(/^\uE000/.test(t) ? labels(t)[0] : page), text: t, ...(b[1] === 'blockquote' ? { quote: true } : {}) });
+      else if (picture) {
+        const prev = op.paras.at(-1);
+        if (prev?.gap && prev.to >= now - 1) { prev.to = now; prev.text = pictureNote(+prev.page, now); } else op.paras.push({ page: String(now), to: now, gap: true, text: pictureNote(now) });
+      }
+      page = now;
     }
+    if (part.author) op.author = plain(op.paras[0].text).match(/^.*?Justice \w+/)[0];
+    for (const p of op.paras) delete p.to;
     if (op.paras.length) opinions.push(op);
   }
   return opinions;

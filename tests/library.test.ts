@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANDMARKS, RECENT } from '../scripts/landmarks.mjs';
 import { allCases, countCases, findQuote, getInfo, getOpinions, search } from '@/lib/db';
 import { plain } from '@/lib/marks.mjs';
+import report from '@/data/check.json';
 import { BOTH_SIDES, FLIP } from '@/lib/samples';
 
 const id = (c: string) => `us-${c.replace(' U.S. ', '-')}`;
@@ -19,7 +20,7 @@ describe('library', () => {
       if (c.words < 300) bad.push(`${c.cite} only ${c.words} words`);
       if (c.source === 'court') {
         if (!/majority|plurality/.test(ops[0].type)) bad.push(`${c.cite} first opinion is ${ops[0].type}`);
-        if (ops.some((o) => !o.author)) bad.push(`${c.cite} unnamed`);
+        if (ops.some((o) => !o.author && o.type !== 'votes')) bad.push(`${c.cite} unnamed`);
       }
     }
     expect(bad).toEqual([]);
@@ -51,5 +52,44 @@ describe('quotes', () => {
     for (const q of all) expect(findQuote(q.id, q.text), q.text).not.toBeNull();
     const last = BOTH_SIDES.sides[1].points[2].quote;
     expect(findQuote(last.id, last.text)!.type).toBe('dissent');
+  });
+});
+describe('accuracy', () => {
+  const ops = (c: string) => getOpinions(id(c))!;
+  const has = (c: string, author: string, type: string) => expect(ops(c).filter((o) => o.type !== 'votes').map((o) => `${o.author}: ${o.type}`), c).toContain(`${author}: ${type}`);
+  it('matched an outside record with nothing left open', () => {
+    expect(report).toMatchObject({ cases: countCases(), open: 0 });
+    expect(report.opinions).toBe(allCases().flatMap((c) => getOpinions(c.id)!).filter((o) => o.type !== 'votes').length);
+  });
+  it('gives every case a full date and pages inside the case', () => {
+    const bad: string[] = [];
+    for (const c of allCases()) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(c.date) || c.year !== +c.date.slice(0, 4)) bad.push(`${c.cite} ${c.date}`);
+      let at = 0;
+      for (const p of getOpinions(c.id)!.flatMap((o) => o.paras)) { const n = +p.page; if (!(n >= c.page && n <= c.last && n >= at)) bad.push(`${c.cite} page ${p.page}`); at = n; }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('names every writer and starts every case with the lead opinion', () => {
+    const bad: string[] = [];
+    for (const c of allCases()) for (const [i, o] of getOpinions(c.id)!.entries()) {
+      if (i === 0 && !/majority|plurality/.test(o.type)) bad.push(`${c.cite} opens with ${o.type}`);
+      if (o.type !== 'votes' && !/^(Per Curiam|All nine Justices, by name|(Chief )?Justice .+|Justices .+)$/.test(o.author)) bad.push(`${c.cite} "${o.author}"`);
+    }
+    expect(bad).toEqual([]);
+  });
+  // Each of these was once hidden inside, or mistaken for, another opinion.
+  it.each([
+    ['384 U.S. 436', 'Justice Harlan', 'dissent'], ['268 U.S. 652', 'Justice Holmes', 'dissent'], ['300 U.S. 379', 'Justice Sutherland', 'dissent'],
+    ['351 U.S. 12', 'Justice Black', 'plurality'], ['60 U.S. 393', 'Justice Catron', 'concurrence'], ['83 U.S. 36', 'Justice Bradley', 'dissent'],
+    ['418 U.S. 323', 'Justice Brennan', 'dissent'], ['554 U.S. 570', 'Justice Breyer', 'dissent'], ['438 U.S. 265', 'Justice Marshall', 'mixed'],
+    ['588 U.S. 558', 'Justice Gorsuch', 'concurrence'], ['579 U.S. 365', 'Justice Thomas', 'dissent'], ['403 U.S. 713', 'Justice Harlan', 'dissent'],
+    ['572 U.S. 291', 'Justice Kennedy', 'plurality'], ['543 U.S. 220', 'Justice Breyer', 'majority'],
+  ])('%s has %s as %s', (c, a, t) => has(c, a, t));
+  it('does not call part of the Gertz opinion a dissent', () => expect(ops('418 U.S. 323').some((o) => o.author === 'Justice Marshall')).toBe(false));
+  it('uses the year a case was decided, not the year its term began', () => expect(getInfo(id('60 U.S. 393'))!.date).toBe('1857-03-06'));
+  it('says so where pages are missing or are pictures', () => {
+    expect(ops('403 U.S. 713').flatMap((o) => o.paras).filter((p) => p.gap)).toHaveLength(2);
+    expect(findQuote('us-403-713', 'are missing from Harvard')).toBeNull();
   });
 });

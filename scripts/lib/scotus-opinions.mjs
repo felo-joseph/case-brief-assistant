@@ -1,6 +1,6 @@
 // Turns pages of the Supreme Court's own PDFs into opinions with page markers.
 import { readPage } from './scotus-pdf.mjs';
-import { pageMark } from '../../lib/marks.mjs';
+import { pageMark, pictureNote } from '../../lib/marks.mjs';
 
 const HEADER_NO = /^(?:(\d{1,4})\s+\S.*|(?:Cite as:.*?\(\d{4}\)\s*(\d{1,4}))|(\d{1,4})\s*Cite as:.*|OCTOBER TERM.*?(\d{1,4}))$/;
 export function headerPage(line) {
@@ -41,8 +41,17 @@ export async function parseOpinions(doc, firstPdfPage, usStart) {
   const pages = [];
   for (let n = firstPdfPage; n <= doc.pdf.numPages; n++) {
     const p = await pageLines(doc, n);
-    const us = headerPage(p.lines[0]?.text) ?? (n === firstPdfPage ? usStart : null);
-    if (us === null || us !== usStart + pages.length) break;
+    const want = usStart + pages.length;
+    let us = headerPage(p.lines[0]?.text) ?? (n === firstPdfPage ? usStart : null);
+    if (us === null && n < doc.pdf.numPages) {
+      const after = headerPage((await pageLines(doc, n + 1)).lines[0]?.text);
+      if (after === want) continue; // a picture page that the book does not count
+      if (after === want + 1) {
+        us = want;
+        if (/^\d{1,4}$/.test(p.lines[0]?.text.trim())) p.lines.shift(); // the number sits on its own line
+      }
+    }
+    if (us !== want) break;
     if (pages.length && /OCTOBER TERM/.test(p.lines[0].text)) break;
     // Long case names wrap, which pushes the section label down a line.
     let at = 1;
@@ -84,6 +93,12 @@ export async function parseOpinions(doc, firstPdfPage, usStart) {
     if (noteOpen && tail.length) noteAt = 0;
     const main = noteAt < 0 ? p.lines : p.lines.slice(0, cut + noteAt);
     const notes = noteAt < 0 ? [] : tail.slice(noteAt);
+    if (op && !main.some((l) => l.text.trim()) && !notes.length) {
+      const prev = op.paras.at(-1);
+      if (prev?.gap && prev.to === p.us - 1) { prev.to = p.us; prev.text = pictureNote(+prev.page, p.us); }
+      else op.paras.push({ page: String(p.us), to: p.us, gap: true, text: pictureNote(p.us) });
+      continue;
+    }
     let mark = true;
     for (const [k, l] of main.entries()) {
       const text = l.text.trim();
@@ -106,7 +121,7 @@ export async function parseOpinions(doc, firstPdfPage, usStart) {
       const prev = op.paras.at(-1);
       const indent = l.x - margin;
       const centered = indent > 40 && text.length < 60 && !small;
-      const fresh = !prev || centered || prev.centered || (small !== !!prev.quote) || (!small ? indent > 6 : indent > (prev.lastIndent ?? indent) + 5 || /^“/.test(text) && prev.done);
+      const fresh = !prev || prev.gap || centered || prev.centered || (small !== !!prev.quote) || (!small ? indent > 6 : indent > (prev.lastIndent ?? indent) + 5 || /^“/.test(text) && prev.done);
       const m = mark ? pageMark(p.us) : '';
       if (fresh) op.paras.push({ page: String(p.us), text: m + text, ...(small ? { quote: true } : {}), ...(centered ? { centered: true } : {}) });
       else prev.text = m ? join(prev.text, '').replace(/ $/, '') && joinMarked(prev.text, m, text, join) : join(prev.text, text);
@@ -127,7 +142,7 @@ export async function parseOpinions(doc, firstPdfPage, usStart) {
   const want = new Set(pages.map((p) => labelInfo(p.label)).filter(Boolean).map((c) => c.key ?? 'COURT'));
   const missing = [...want].filter((k) => !opinions.some((o) => (k === 'COURT' ? /majority|plurality/.test(o.type) : o.author.includes(k))));
   const unknown = [...new Set(pages.map((p) => p.label))].filter((l) => l && !labelInfo(l) && !PLAIN_LABEL.test(l));
-  for (const o of opinions) for (const x of o.paras) { delete x.lastIndent; delete x.done; }
+  for (const o of opinions) for (const x of o.paras) { delete x.lastIndent; delete x.done; delete x.to; }
   return { opinions, missing, unknown, pages: pages.length, misaligned: pages.reduce((a, p) => a + p.misaligned, 0), last: pages.at(-1)?.us, labels: [...new Set(pages.map((p) => p.label))] };
 }
 
@@ -144,7 +159,7 @@ function joinMarked(prev, m, text, join) {
 export async function findStart(doc, us) {
   const last = doc.pdf.numPages;
   const at = async (n) => (n >= 1 && n <= last ? headerPage((await pageLines(doc, n)).lines[0]?.text) : null);
-  for (let n = 1, tries = 0; n <= last && tries < 160; tries++) {
+  for (let n = 1, tries = 0; n <= last && tries < 400; tries++) {
     const h = await at(n);
     if (h === us) return n;
     if (h !== null) {

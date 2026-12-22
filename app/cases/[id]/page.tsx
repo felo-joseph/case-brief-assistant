@@ -66,10 +66,10 @@ export default async function CasePage({ params }: P) {
           {ops.map((o, i) => (
             <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
               {/* Stays in view, so nobody mistakes a dissent for the law. */}
-              <div className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{nice(o.author) || 'Unsigned'}</h2></div>
+              <div className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? 'Other Justices' : nice(o.author) || 'Unsigned'}</h2></div>
               <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
               <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
-                {o.paras.map((p, k) => p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
+                {o.paras.map((p, k) => p.gap ? <p key={k} role="note" className="rounded-lg border-2 border-gold bg-[#fff0c2] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
               </div>
               {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
             </section>

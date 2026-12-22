@@ -3,8 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { brotliDecompressSync } from 'node:zlib';
 import { plain } from './marks.mjs';
 
-export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'other';
-export type Para = { page: string; text: string; quote?: boolean; centered?: boolean };
+export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'votes' | 'other';
+export type Para = { page: string; text: string; quote?: boolean; centered?: boolean; gap?: boolean };
 export type Opinion = { type: OpinionType; author: string; words: number; paras: Para[]; notes: { label: string; text: string }[] };
 export type Later = { kind: 'overruled' | 'limited' | 'replaced'; by: string; byId?: string; note?: string; source: 'checked' | 'table' };
 export type CaseInfo = { id: string; cite: string; name: string; full: string; date: string; year: number; page: number; last: number; source: 'harvard' | 'court'; url: string; words: number; summary: string | null; later: Later[] };
@@ -85,6 +85,7 @@ export function findQuote(id: string, quote: string): { page: string; type: Opin
   if (want.length < 12) return null;
   const ops = getOpinions(id) ?? [];
   for (const [o, op] of ops.entries()) for (const [i, p] of op.paras.entries()) {
+    if (p.gap) continue;
     const at = norm(p.text).indexOf(want);
     if (at < 0) continue;
     let page = p.page;
