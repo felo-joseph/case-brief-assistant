@@ -62,10 +62,9 @@ export default async function CasePage({ params }: P) {
         <div className="grid max-w-[44rem] gap-16">
           {ops.map((o, i) => (
             <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
-              <div className="border-t-4 pt-4" style={{ borderColor: OPINION[o.type].color }}>
-                <div className="flex flex-wrap items-center gap-3"><OpinionTag type={o.type} /><h2 className="text-2xl font-semibold">{nice(o.author) || 'Unsigned'}</h2></div>
-                <p className="mt-1 text-[15px] text-soft">{OPINION[o.type].note}</p>
-              </div>
+              {/* Stays in view, so nobody mistakes a dissent for the law. */}
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{nice(o.author) || 'Unsigned'}</h2></div>
+              <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
               <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
                 {o.paras.map((p, k) => p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
               </div>

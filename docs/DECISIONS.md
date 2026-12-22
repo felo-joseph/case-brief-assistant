@@ -44,3 +44,27 @@
 **Status:** Decided by Felo.
 **What:** The cap covers student use and our own testing. Use free hosting and database plans, about 500 cases to start, and a first test with 10 students.
 **Why:** This is a free student project. Any increase needs Felo's approval.
+
+## 2026-12-22: Ship the case library as a file, not in Supabase
+**Status:** Built. Changes spec.md, sections 2 and 6.
+**Why:** `data/library.db` (SQLite with full-text search, about 48 MB) needs no account, costs nothing and never pauses. Supabase is now only for sign-in and usage limits, which are not built yet.
+**Consequences:** Updating cases means running `npm run library:build` and committing a new 48 MB file, so do it a few times a year, not weekly. GitHub refuses files over 100 MB. Search matches words, not meaning.
+
+## 2026-12-22: Check other courts against Harvard's public files
+**Status:** Built.
+**Why:** The checker can cover federal and state court books without CourtListener. Only a reporter and volume number are sent to Harvard.
+**Consequences:** Works only while Harvard's site is up. If it is down the answer is "Could not check", never "Not found".
+
+## 2026-12-22: Later-history warnings must have a source
+**Status:** Built.
+**What:** Warnings come from Congress's table (to 2016) or from a hand-checked list where the builder must find the exact words in the later case. Every other case says it has not been fully checked.
+
+## 2026-12-22: Label sample screens and keep AI out for now
+**Status:** Built. Both Sides and Flip the Facts show hand-written samples. There is no AI code or key in the new app.
+
+## Known gaps
+- Buckley v. Valeo, 424 U.S. 1, is missing from Harvard's files.
+- Harvard's text is scanned, so it has some letter errors. Text from Supreme Court PDFs can have small line-break errors.
+- Volume 573 and later: a wrong page is reported as "Could not check" unless a case starts there.
+- The request limit is per server, held in memory. Real limits need sign-in.
+- Not yet tested on Vercel.

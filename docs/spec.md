@@ -1,5 +1,7 @@
 # Phase 2 spec: first version
 
+> Update, 22 December 2026: the case library is now a file inside the app, not a Supabase table. See "Ship the case library as a file" in DECISIONS.md.
+
 Written 22 December 2026. Status: waiting for Felo's approval. Background is in [research.md](research.md).
 
 ## 1. What we are building

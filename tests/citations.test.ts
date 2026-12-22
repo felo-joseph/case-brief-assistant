@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareNames, findCites, type FoundCite } from '@/lib/cite-parse';
+import { batches, compareNames, findCites, type FoundCite } from '@/lib/cite-parse';
 import { checkAll, judge } from '@/lib/check';
 
 const one = async (text: string) => { const f = findCites(text).cites; expect(f, text).toHaveLength(1); return (await checkAll(f))[0]; };
@@ -20,6 +20,11 @@ describe('finding citations', () => {
     expect(r.cites).toEqual([]);
     expect(r.others.map((o) => o.why).sort()).toEqual(['article', 'database', 'statute']);
   });
+  it('is not fooled by short forms, page headings or lead-in words', () => {
+    expect(findCites('964 F. 3d, at 189').cites).toEqual([]);
+    expect(findCites('Relying on Tinker v. Des Moines, 393 U. S. 503').cites[0].name).toBe('Tinker v. Des Moines');
+    expect(findCites('182 MAHANOY AREA SCHOOL DIST. v. B. L.\n\nSyllabus\n\n964 F. 3d 170, affirmed.').cites[0]).toMatchObject({ raw: '964 F.3d 170', name: null });
+  });
   it('lists a repeated citation once', () => expect(findCites('410 U.S. 113. Roe v. Wade, 410 U.S. 113 (1973)').cites).toHaveLength(1));
   it('stays quick on hostile text', () => { const t = performance.now(); findCites('A v. '.repeat(8000) + 'Aa '.repeat(8000) + '1 U.S. 1'); expect(performance.now() - t).toBeLessThan(1500); });
 });
@@ -30,6 +35,7 @@ describe('comparing names', () => {
     ['NLRB v. Jones & Laughlin Steel', 'National Labor Relations Board v. Jones & Laughlin Steel Corp.', 'both'],
     ['INS v. Chadha', 'Immigration & Naturalization Service v. Chadha', 'both'],
     ['Tinker v. Des Moines', 'Tinker v. Des Moines Independent Community School District', 'both'],
+    ['Wisniewski v. Board of Ed.', 'Wisniewski ex rel. Wisniewski v. Board of Education', 'both'],
     ['Smith v. Jones', 'Brown v. Board of Education', 'none'],
     ['Brown v. Texas', 'Brown v. Board of Education', 'one'],
     ['United States v. Lopez', 'United States v. Morrison', 'none'],
@@ -62,4 +68,11 @@ describe('checking citations', () => {
     expect(judge(cite({}), 'missing').status).toBe('unchecked');
     expect(judge(cite({}), 'error').status).toBe('unchecked');
   });
+});
+
+it('splits long lists into small requests without losing any', () => {
+  const list = Array.from({ length: 90 }, (_, i) => cite({ vol: i % 3 ? 400 : i + 1, reporter: i % 3 ? 'U.S.' : 'F.3d' }));
+  const b = batches(list);
+  expect(b.flat()).toEqual(list);
+  for (const p of b) { expect(p.length).toBeLessThanOrEqual(40); expect(new Set(p.filter((c) => c.reporter !== 'U.S.').map((c) => c.vol)).size).toBeLessThanOrEqual(6); }
 });

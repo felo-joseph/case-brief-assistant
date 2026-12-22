@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { CheckResult, CheckStatus } from '@/lib/check';
-import type { FoundCite } from '@/lib/cite-parse';
+import { batches, type FoundCite } from '@/lib/cite-parse';
 
 const LOOK: Record<CheckStatus, { stamp: string; color: string }> = {
   found: { stamp: 'Found', color: '#2f6b3f' },
@@ -11,8 +11,8 @@ const LOOK: Record<CheckStatus, { stamp: string; color: string }> = {
 };
 export async function runCheck(cites: FoundCite[]): Promise<CheckResult[]> {
   const out: CheckResult[] = [];
-  for (let i = 0; i < cites.length; i += 40) {
-    const r = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cites: cites.slice(i, i + 40) }) });
+  for (const part of batches(cites)) {
+    const r = await fetch('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cites: part }) });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j?.results) throw new Error(j?.error ?? 'The check did not finish. Try again.');
     out.push(...j.results);
