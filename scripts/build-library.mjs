@@ -242,7 +242,16 @@ const add = (id, t) => { const l = treatments.get(id) ?? []; if (t.source === 'c
 const byId = new Map(cases.map((c) => [slug(c.v, c.page), c]));
 for (const t of TREATMENTS) {
   const [v, , p] = t.cite.split(' ');
-  const by = byId.get(slug(...t.by.split(' U.S. ')));
+  const [bv, bp] = t.by.split(' U.S. ');
+  if (t.name) {
+    const html = fs.readFileSync(await cached(`later/${bv}-${bp}.html`, `${CAP}/${bv}/html/${bp.padStart(4, '0')}-01.html`), 'utf8');
+    const said = decode(html.replace(/<[^>]+>/g, ' ')).replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+    const year = index.find((r) => r.v === +bv && r.page === +bp)?.year;
+    if (!said.includes(t.proof) || !year) { problems.push(`Later-history proof not found: ${t.cite} by ${t.by}: "${t.proof}"`); continue; }
+    add(slug(v, p), { kind: t.kind, note: t.note, by: `${t.name}, ${t.by} (${year})`, source: 'checked' });
+    continue;
+  }
+  const by = byId.get(slug(bv, bp));
   const text = by?.opinions.filter((o) => /majority|plurality/.test(o.type)).flatMap((o) => o.paras).map((x) => plain(x.text)).join(' ').replace(/[’‘]/g, "'");
   if (!text?.includes(t.proof)) { problems.push(`Later-history proof not found: ${t.cite} by ${t.by}: "${t.proof}"`); continue; }
   add(slug(v, p), { kind: t.kind, ...(t.note ? { note: t.note } : {}), by: `${by.name}, ${t.by} (${by.date.slice(0, 4)})`, byId: slug(by.v, by.page), source: 'checked' });

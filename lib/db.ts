@@ -6,7 +6,7 @@ import { plain } from './marks.mjs';
 export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'votes' | 'other';
 export type Para = { page: string; text: string; quote?: boolean; centered?: boolean; gap?: boolean };
 export type Opinion = { type: OpinionType; author: string; words: number; paras: Para[]; notes: { label: string; text: string }[] };
-export type Later = { kind: 'overruled' | 'limited' | 'replaced'; by: string; byId?: string; note?: string; source: 'checked' | 'table' };
+export type Later = { kind: 'overruled' | 'partly' | 'limited' | 'replaced'; by: string; byId?: string; note?: string; source: 'checked' | 'table' };
 export type CaseInfo = { id: string; cite: string; name: string; full: string; date: string; year: number; page: number; last: number; source: 'harvard' | 'court'; url: string; words: number; summary: string | null; later: Later[] };
 export type Hit = { info: CaseInfo; passage: { text: string; page: string; type: OpinionType; author: string } | null };
 

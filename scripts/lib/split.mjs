@@ -151,6 +151,16 @@ export function splitOpinions(ops, bench = [], source = 'harvard') {
       else if (vote === 2 && o.type === 'concurrence') out.type = 'dissent';
       else if ((vote === 3 || vote === 4) && o.type === 'dissent') out.type = 'mixed';
     }
+    // Repair the names in the heading line, and nothing after it.
+    const top = plain(o.paras[0].text);
+    if (source === 'harvard' && who?.length && top.length < 160) {
+      let line = o.paras[0].text;
+      for (const m of top.matchAll(/Justices?\s+((?:Mc|O[’'])?[A-Z][A-Za-zé]+)/g)) {
+        const b = readNames(`Justice ${m[1]}`, bench)?.[0];
+        if (b && b.who.replace(/[^a-z]/gi, '').toLowerCase() !== m[1].replace(/[^a-z]/gi, '').toLowerCase() && !b.who.includes(' ')) line = line.replace(m[1], b.who);
+      }
+      if (line !== o.paras[0].text) out.paras = [{ ...o.paras[0], text: line }, ...o.paras.slice(1)];
+    }
     // Three Justices can announce a result without speaking for the Court.
     if (out.type === 'majority' && who?.[0]?.vote === 5) out.type = 'plurality';
     return out;

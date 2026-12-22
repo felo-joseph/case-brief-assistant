@@ -16,7 +16,9 @@ function inline(html) {
       .replace(/<a\b[^>]*data-label="([^"]*)"[^>]*class="page-label"[^>]*>[\s\S]*?<\/a>/g, (_, n) => pageMark(n))
       .replace(/<a\b[^>]*class="footnotemark"[^>]*>([\s\S]*?)<\/a>/g, (_, t) => noteMark(t.replace(/<[^>]+>/g, '').trim()))
       .replace(/<[^>]+>/g, ''),
-  ).replace(/\s+/g, ' ').trim();
+  ).replace(/\s+/g, ' ')
+    // The scanner often reads the small capitals in "Mr. Justice" as Me. or Mb.
+    .replace(/\bM[eb]\. (?=(?:Chief )?Justice\b)/g, 'Mr. ').replace(/\bPee Curiam\b/g, 'Per Curiam').trim();
 }
 
 const block = /<(p|blockquote|h[1-6])\b([^>]*)>([\s\S]*?)<\/\1>/g;

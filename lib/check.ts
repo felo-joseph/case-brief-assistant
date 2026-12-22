@@ -69,7 +69,7 @@ export function judge(c: FoundCite, v: Volume): CheckResult {
     const { a, s } = scored[0];
     if (s === 2) {
       const later = a.later;
-      const verb = later && { overruled: 'overruled', limited: 'limited', replaced: 'replaced' }[later.kind];
+      const verb = later && { overruled: 'overruled', partly: 'overruled in part', limited: 'limited', replaced: 'replaced' }[later.kind];
       const wrongYear = c.year && Math.abs(c.year - a.year) > 1 ? ` The year looks wrong: our source says ${a.year}, not ${c.year}.` : '';
       return { ...base, status: 'found', message: `The name and citation match a real case.${wrongYear}`, actual: strip(a), ...(later ? { warning: `Real, but later ${verb}${later.source === 'table' ? ' in whole or in part' : ''} by ${later.by}.` } : {}) };
     }

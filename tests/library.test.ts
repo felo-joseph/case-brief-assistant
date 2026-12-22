@@ -28,6 +28,9 @@ describe('library', () => {
   it('credits the joint Dobbs dissent to its authors', () => expect(getOpinions('us-597-215')!.at(-1)).toMatchObject({ type: 'dissent', author: 'Justices Breyer, Sotomayor and Kagan' }));
   it('flags cases that are no longer good law', () => {
     for (const c of ['410 U.S. 113', '505 U.S. 833', '467 U.S. 837', '163 U.S. 537', '295 U.S. 602', '478 U.S. 186']) expect(getInfo(id(c))!.later[0]?.kind, c).toBe('overruled');
+    for (const c of ['365 U.S. 167', '395 U.S. 711', '451 U.S. 527', '533 U.S. 194']) expect(getInfo(id(c))!.later[0], c).toMatchObject({ kind: 'partly', note: expect.any(String) });
+    expect(getInfo('us-386-18')!.later[0].kind).toBe('limited');
+    expect(getInfo('us-407-67')!.later[0].by).toContain('(1974)');
     expect(getInfo('us-393-503')!.later).toEqual([]);
   });
   it('keeps page markers out of the words', () => { for (const o of getOpinions('us-576-644')!) for (const p of o.paras) expect(plain(p.text)).not.toMatch(/[\uE000-\uE003]/); });

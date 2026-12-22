@@ -19,7 +19,7 @@ export function SearchBox({ q = '', courtOnly = false, big = false }: { q?: stri
 export function OpinionTag({ type }: { type: OpinionType }) {
   return <span className="inline-block rounded px-2 py-0.5 text-sm font-semibold text-white" style={{ background: OPINION[type].color }}>{OPINION[type].label}</span>;
 }
-export const VERB: Record<Later['kind'], string> = { overruled: 'Overruled', limited: 'Limited', replaced: 'Replaced' };
+export const VERB: Record<Later['kind'], string> = { overruled: 'Overruled', partly: 'Overruled in part', limited: 'Limited', replaced: 'Replaced' };
 export function LaterTag({ later }: { later: Later[] }) {
   if (!later.length) return null;
   return <span className="inline-block rounded border-2 border-other px-2 text-sm font-bold text-other">{VERB[later[0].kind]}{later[0].source === 'table' ? ' in whole or part' : ''}</span>;

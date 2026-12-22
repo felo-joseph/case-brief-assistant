@@ -17,6 +17,7 @@ const key = (s) => s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(
 export function loadScdb(dir = '.cache/scdb') {
   const cases = new Map();
   for (const d of ['modern', 'legacy']) {
+    if (!fs.existsSync(`${dir}/${d}`)) throw new Error(`Put the "Justice centered, by citation" CSV from https://scdb.la.psu.edu/data/ (${d === 'modern' ? '1946 to now' : 'legacy, 1791 to 1945'}) in ${dir}/${d}/ and run this again.`);
     const file = fs.readdirSync(`${dir}/${d}`).find((f) => f.endsWith('.csv'));
     const lines = fs.readFileSync(`${dir}/${d}/${file}`, 'latin1').split(/\r?\n/);
     const at = Object.fromEntries(split(lines[0]).map((h, i) => [h, i]));
