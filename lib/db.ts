@@ -1,0 +1,94 @@
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { brotliDecompressSync } from 'node:zlib';
+import { plain } from './marks.mjs';
+
+export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'other';
+export type Para = { page: string; text: string; quote?: boolean; centered?: boolean };
+export type Opinion = { type: OpinionType; author: string; words: number; paras: Para[]; notes: { label: string; text: string }[] };
+export type Later = { kind: 'overruled' | 'limited' | 'replaced'; by: string; byId?: string; note?: string; source: 'checked' | 'table' };
+export type CaseInfo = { id: string; cite: string; name: string; full: string; date: string; year: number; page: number; last: number; source: 'harvard' | 'court'; url: string; words: number; summary: string | null; later: Later[] };
+export type Hit = { info: CaseInfo; passage: { text: string; page: string; type: OpinionType; author: string } | null };
+
+let handle: DatabaseSync | null = null;
+export const db = () => (handle ??= new DatabaseSync(path.join(process.cwd(), 'data', 'library.db'), { readOnly: true }));
+
+const COLS = 'id, cite, name, full, date, year, page, last, source, url, words, summary, later';
+const info = (r: Record<string, unknown>) => ({ ...r, later: JSON.parse(r.later as string) }) as CaseInfo;
+
+export function getInfo(id: string): CaseInfo | null {
+  const r = db().prepare(`SELECT ${COLS} FROM cases WHERE id = ?`).get(id);
+  return r ? info(r) : null;
+}
+export function getMany(ids: string[]): CaseInfo[] {
+  return ids.map(getInfo).filter((c): c is CaseInfo => c !== null);
+}
+export function getOpinions(id: string): Opinion[] | null {
+  const r = db().prepare('SELECT body FROM cases WHERE id = ?').get(id);
+  return r ? JSON.parse(brotliDecompressSync(r.body as Uint8Array).toString('utf8')) : null;
+}
+export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
+export const countCases = () => db().prepare('SELECT count(*) n FROM cases').get()!.n as number;
+export function allCases(): CaseInfo[] {
+  return db().prepare(`SELECT ${COLS} FROM cases ORDER BY name COLLATE NOCASE`).all().map(info);
+}
+
+const tokens = (q: string) => q.replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}]+/gu)?.slice(0, 24) ?? [];
+const STOP = new Set('a an and are as at be by can do does for from how if in is it of on or that the their this to v was were what when where which who why with you your about case cases law court'.split(' '));
+
+export function search(q: string, courtOnly = false, limit = 15): Hit[] {
+  const phrases = [...q.matchAll(/["“]([^"”]+)["”]/g)].map((m) => tokens(m[1]).join(' ')).filter(Boolean);
+  const loose = tokens(q.replace(/["“][^"”]+["”]/g, ' ')).filter((t) => !STOP.has(t.toLowerCase()));
+  const terms = [...phrases, ...loose].map((t) => `"${t}"`);
+  const names = tokens(q).filter((t) => !/^v$/i.test(t)).map((t) => `"${t}"*`);
+  if (!names.length) return [];
+
+  const found = new Map<string, Hit>();
+  const cite = q.match(/(\d{1,3})\s*U\.?\s?S\.?\s*(\d{1,4})/i);
+  if (cite) {
+    const hit = getInfo(`us-${+cite[1]}-${+cite[2]}`);
+    if (hit) found.set(hit.id, { info: hit, passage: null });
+  }
+  if (names.length <= 8) {
+    for (const r of db().prepare('SELECT f.id FROM name_fts f JOIN cases c ON c.id = f.id WHERE name_fts MATCH ? ORDER BY c.rank DESC, c.year DESC LIMIT 8').all(names.join(' '))) {
+      const c = getInfo(r.id as string);
+      if (c && !found.has(c.id)) found.set(c.id, { info: c, passage: null });
+    }
+  }
+  if (terms.length) {
+    const run = (match: string) => db().prepare('SELECT p.case_id, p.op, p.a, p.b, bm25(passage_fts) s FROM passage_fts JOIN passages p ON p.id = passage_fts.rowid WHERE passage_fts MATCH ? ORDER BY s LIMIT 240').all(match);
+    let rows = run(terms.join(' AND '));
+    if (rows.length < 5 && terms.length > 1 && !phrases.length) rows = [...rows, ...run(terms.join(' OR '))];
+    const bodies = new Map<string, Opinion[]>();
+    for (const r of rows) {
+      if (found.size >= limit && !found.has(r.case_id as string)) continue;
+      const id = r.case_id as string;
+      if (found.get(id)?.passage) continue;
+      if (!bodies.has(id)) bodies.set(id, getOpinions(id)!);
+      const op = bodies.get(id)![r.op as number];
+      if (courtOnly && op.type !== 'majority' && op.type !== 'plurality') continue;
+      const paras = op.paras.slice(r.a as number, (r.b as number) + 1);
+      const passage = { text: plain(paras.map((p) => p.text).join(' ')), page: paras[0].page, type: op.type, author: op.author };
+      const c = found.get(id)?.info ?? getInfo(id)!;
+      found.set(id, { info: c, passage });
+    }
+  }
+  return [...found.values()].slice(0, limit);
+}
+
+const norm = (s: string) => plain(s).replace(/[\u2018\u2019`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
+
+/** Finds an exact quote (spacing and quote-mark style aside) and says whose words they are. */
+export function findQuote(id: string, quote: string): { page: string; type: OpinionType; author: string; op: number; para: number } | null {
+  const want = norm(quote);
+  if (want.length < 12) return null;
+  const ops = getOpinions(id) ?? [];
+  for (const [o, op] of ops.entries()) for (const [i, p] of op.paras.entries()) {
+    const at = norm(p.text).indexOf(want);
+    if (at < 0) continue;
+    let page = p.page;
+    for (const m of p.text.matchAll(/\uE000([^\uE001]*)\uE001/g)) if (norm(p.text.slice(0, m.index)).length <= at) page = m[1];
+    return { page, type: op.type, author: op.author, op: o, para: i };
+  }
+  return null;
+}

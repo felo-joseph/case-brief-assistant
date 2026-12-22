@@ -6,7 +6,7 @@ import path from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { LANDMARKS, RECENT } from './landmarks.mjs';
+import { LANDMARKS, NAMES, RECENT } from './landmarks.mjs';
 import { TREATMENTS } from './treatments.mjs';
 import { parseCap, decode } from './lib/cap-html.mjs';
 import { openPdf, readPage } from './lib/scotus-pdf.mjs';
@@ -49,6 +49,8 @@ const cite = (v, p) => `${v} U.S. ${p}`;
 const slug = (v, p) => `us-${v}-${p}`;
 const tidy = (s) => s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const problems = [];
+// Lets people search for NLRB, FCC, NAACP and so on.
+const acronyms = (name) => name.split(' v. ').map((p) => p.split(/[ -]/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('')).filter((a) => a.length > 2).join(' ');
 // Running heads are in capitals, so rebuild ordinary case for display.
 const SMALL = new Set(['v.', 'of', 'the', 'and', 'for', 'in', 'on', 'ex', 'rel.', 'to', 'et', 'al.']);
 const titleCase = (s) => s.replace(/\bM c /g, 'MC').split(' ').map((w, i) => {
@@ -98,7 +100,7 @@ await pool([...chosen.values()], 8, async (c) => {
   const url = `${CAP}/${c.v}/html/${c.file}.html`;
   const opinions = parseCap(fs.readFileSync(await cached(`cap/${c.v}-${c.file}.html`, url), 'utf8'), c.page);
   if (!opinions.length) { problems.push(`No opinion text: ${cite(c.v, c.page)} ${c.name}`); return; }
-  cases.push({ v: c.v, page: c.page, last: c.last, name: c.name, full: c.full, date: c.date, source: 'harvard', url, rank: c.rank, opinions });
+  cases.push({ v: c.v, page: c.page, last: c.last, name: NAMES[cite(c.v, c.page)] ?? c.name, full: c.full, date: c.date, source: 'harvard', url, rank: c.rank, opinions });
 });
 console.timeEnd('harvard');
 
@@ -246,7 +248,7 @@ for (const c of cases) {
     });
   });
   insCase.run(id, cite(c.v, c.page), c.v, c.page, c.last, c.name, c.full, c.date, +c.date.slice(0, 4), c.source, c.url, words, c.rank, c.summary ?? null, JSON.stringify(treatments.get(id) ?? []), brotliCompressSync(JSON.stringify(c.opinions), { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 22 } }));
-  insName.run(id, `${c.name} ${c.full === c.name ? '' : c.full}`);
+  insName.run(id, `${c.name} ${c.full === c.name ? '' : c.full} ${acronyms(c.name)}`);
 }
 const insUs = db.prepare('INSERT INTO us VALUES(?,?,?,?,?,?,?)');
 const seq = {};

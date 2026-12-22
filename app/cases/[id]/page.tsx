@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { OpinionTag, VERB } from '@/components/ui';
+import { CopyButton } from '@/components/copy-button';
+import { getInfo, getMeta, getOpinions } from '@/lib/db';
+import { OPINION, nice, prettyDate } from '@/lib/marks-view';
+
+export const dynamicParams = true;
+export const generateStaticParams = () => [];
+
+type P = { params: Promise<{ id: string }> };
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const c = getInfo((await params).id);
+  return c ? { title: `${c.name}, ${c.cite}` } : {};
+}
+
+function Marked({ text, op, seen }: { text: string; op: number; seen: Set<string> }) {
+  return <>{text.split(/(\uE000[^\uE001]*\uE001|\uE002[^\uE003]*\uE003)/).map((t, i) => {
+    if (t[0] === '\uE000') {
+      const n = t.slice(1, -1);
+      const id = seen.has(n) ? undefined : `p${n}`;
+      seen.add(n);
+      return <span key={i} id={id} className="mx-1 rounded bg-tint px-1.5 font-ui text-xs font-semibold text-soft select-none" title={`Page ${n}`}><span className="sr-only">Page </span>{n}</span>;
+    }
+    if (t[0] === '\uE002') { const n = t.slice(1, -1); return <sup key={i} className="font-ui text-xs select-none"><a className="link px-0.5" href={`#n${op}-${n}`} aria-label={`Note ${n}`}>{n}</a></sup>; }
+    return t;
+  })}</>;
+}
+
+export default async function CasePage({ params }: P) {
+  const { id } = await params;
+  const c = getInfo(id);
+  const ops = c && getOpinions(id);
+  if (!c || !ops) notFound();
+  const seen = new Set<string>();
+  const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
+  return (
+    <article className="wrap pt-8">
+      <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
+      <h1 className="mt-3 max-w-[22ch] text-4xl font-semibold sm:text-5xl">{c.name}</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-soft"><span>{c.cite}</span><span>Decided {prettyDate(c.date)}</span><span>{c.words.toLocaleString('en-US')} words, about {Math.max(1, Math.round(c.words / 238 / 5) * 5)} minutes</span><CopyButton text={bluebook} label="Copy citation" /></div>
+
+      {c.later.map((l) => (
+        <div key={l.by} role="note" className="mt-6 max-w-3xl rounded-lg border-2 border-oxblood bg-[#fbeeec] p-4">
+          <p className="font-bold text-oxblood">{VERB[l.kind]}{l.source === 'table' ? ', in whole or in part,' : ''} by {l.byId ? <Link className="underline underline-offset-4" href={`/cases/${l.byId}`}>{l.by}</Link> : l.by}</p>
+          <p className="mt-1 text-[15px]">{l.note ?? (l.kind === 'overruled' ? 'Do not use it as current law without checking what is left of it.' : 'Check the later case before you rely on it.')}{l.source === 'table' && <> Source: <a className="link" href={getMeta('table')}>Congress&apos;s table of overruled decisions</a>.</>}</p>
+        </div>
+      ))}
+      {!c.later.length && <p className="mt-6 max-w-3xl rounded-lg bg-tint px-4 py-3 text-[15px]"><strong>We have not checked everything that happened after this case.</strong> No warning here does not mean it is still good law. Confirm with Westlaw, Lexis or your library.</p>}
+
+      {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
+
+      <div className="mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-6">
+          <h2 className="text-lg font-semibold">In this case</h2>
+          <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
+            {ops.map((o, i) => <li key={i}><a href={`#op${i}`} className="block border-l-4 py-1.5 pl-3 hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
+          </ol>
+          <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
+        </nav>
+        <div className="grid max-w-[44rem] gap-16">
+          {ops.map((o, i) => (
+            <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
+              <div className="border-t-4 pt-4" style={{ borderColor: OPINION[o.type].color }}>
+                <div className="flex flex-wrap items-center gap-3"><OpinionTag type={o.type} /><h2 className="text-2xl font-semibold">{nice(o.author) || 'Unsigned'}</h2></div>
+                <p className="mt-1 text-[15px] text-soft">{OPINION[o.type].note}</p>
+              </div>
+              <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
+                {o.paras.map((p, k) => p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
+              </div>
+              {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
+            </section>
+          ))}
+        </div>
+      </div>
+      <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
+    </article>
+  );
+}

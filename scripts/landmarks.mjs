@@ -313,3 +313,9 @@ export const RECENT = `
 609 U.S. 908|National Republican Senatorial Committee v. Federal Election Comm'n
 609 U.S. 958|West Virginia v. B. P. J.
 `.trim().split('\n').map((l) => { const [cite, name] = l.split('|'); return { cite, name }; });
+
+// Names readers know better than the official ones.
+export const NAMES = {
+  '60 U.S. 393': 'Dred Scott v. Sandford',
+  '83 U.S. 36': 'Slaughter-House Cases',
+};
