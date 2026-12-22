@@ -22,7 +22,7 @@ export function shape(blocks: Block[]): Answer | null {
     for (const c of b.citations ?? []) {
       if (c.type !== 'web_search_result_location' || !c.url || !trusted(c.url)) continue;
       let i = sources.findIndex((s) => s.url === c.url);
-      if (i < 0) i = sources.push({ title: (c.title || site(c.url)).slice(0, 200), url: c.url, quote: (c.cited_text ?? '').trim().slice(0, 300) }) - 1;
+      if (i < 0) i = sources.push({ title: (c.title || site(c.url)).slice(0, 200), url: c.url, quote: (c.cited_text ?? '').replace(/\*+/g, '').replace(/\s+/g, ' ').trim().slice(0, 300) }) - 1;
       if (!refs.includes(i)) refs.push(i);
     }
     b.text.split(/\n\s*\n/).forEach((t, k) => {
@@ -32,6 +32,6 @@ export function shape(blocks: Block[]): Answer | null {
       if (t.trim()) for (const r of refs) if (!p.refs.includes(r)) p.refs.push(r);
     });
   }
-  const kept = paras.map((p) => ({ text: p.text.replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[-*]\s+/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
+  const kept = paras.map((p) => ({ text: p.text.replace(/^\s*[-*]\s+/gm, '').replace(/\*+|__|^#+\s*/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
   return kept.length && sources.length ? { paras: kept, sources, live: true } : null;
 }
