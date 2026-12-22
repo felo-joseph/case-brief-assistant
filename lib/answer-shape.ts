@@ -4,8 +4,10 @@ export type Answer = { paras: { text: string; refs: number[] }[]; sources: Sourc
 
 /** Sites an answer may rest on: courts, Congress, agencies, and two long-standing free law references. */
 export const TRUSTED = ['uscourts.gov', 'supremecourt.gov', 'congress.gov', 'house.gov', 'senate.gov', 'usa.gov', 'justice.gov', 'archives.gov', 'loc.gov', 'govinfo.gov', 'ftc.gov', 'eeoc.gov', 'dol.gov', 'uscis.gov', 'copyright.gov', 'uspto.gov', 'ed.gov', 'lsc.gov', 'law.cornell.edu', 'oyez.org'];
+/** The Supreme Court also hosts papers filed by lawyers in open cases. Those argue one side, so search skips them. */
+export const SEARCH_IN = TRUSTED.flatMap((d) => (d === 'supremecourt.gov' ? [`${d}/opinions`, `${d}/about`] : [d]));
 export function trusted(url: string) {
-  try { const u = new URL(url); return u.protocol === 'https:' && TRUSTED.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)); } catch { return false; }
+  try { const u = new URL(url); return u.protocol === 'https:' && !/\/docketpdf\//i.test(u.pathname) && TRUSTED.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)); } catch { return false; }
 }
 export const site = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 

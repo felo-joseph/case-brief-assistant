@@ -18,7 +18,7 @@ it('does not pretend to answer something else', () => {
 });
 it('trusts only the listed sites', () => {
   for (const u of ['https://www.uscourts.gov/x', 'https://law.cornell.edu/wex']) expect(trusted(u)).toBe(true);
-  for (const u of ['http://uscourts.gov', 'https://notuscourts.gov', 'https://uscourts.gov.evil.test', 'javascript:alert(1)', 'https://evil.test/uscourts.gov', 'https://uscourts.gov@evil.test']) expect(trusted(u), u).toBe(false);
+  for (const u of ['http://uscourts.gov', 'https://notuscourts.gov', 'https://uscourts.gov.evil.test', 'javascript:alert(1)', 'https://evil.test/uscourts.gov', 'https://uscourts.gov@evil.test', 'https://www.supremecourt.gov/DocketPDF/25/25-1/1/brief.pdf']) expect(trusted(u), u).toBe(false);
 });
 it('cleans up formatting marks', () => {
   const r = shape([{ type: 'web_search_tool_result' }, { type: 'text', text: '* In *Riley v. California*, **yes**.', citations: [{ type: 'web_search_result_location', url: 'https://www.uscourts.gov/x', title: 'T', cited_text: 'held in *Riley*\n\nthat' }] }])!;
