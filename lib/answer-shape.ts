@@ -1,6 +1,8 @@
 // One shape for every answer, whether we prepared it or it was looked up live.
 export type Source = { title: string; url: string; quote: string };
-export type Answer = { paras: { text: string; refs: number[] }[]; sources: Source[]; live: boolean };
+export type Para = { text: string; refs: number[] };
+/** `paras` is the short answer. `more` is the fuller explanation, shown on request. */
+export type Answer = { paras: Para[]; more?: Para[]; sources: Source[]; live: boolean };
 
 /** Sites an answer may rest on: courts, Congress, agencies, and two long-standing free law references.
  *  Some list one part of a site on purpose, because other parts hold public petitions or pages by single members of Congress. */
@@ -35,6 +37,10 @@ export function shape(blocks: Block[]): Answer | null {
       if (t.trim()) for (const r of refs) if (!p.refs.includes(r)) p.refs.push(r);
     });
   }
-  const kept = paras.map((p) => ({ text: p.text.replace(/^\s*[-*]\s+/gm, '').replace(/\*+|__|^#+\s*/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
-  return kept.length && sources.length ? { paras: kept, sources, live: true } : null;
+  const clean = paras.map((p) => ({ text: p.text.replace(/^\s*[-*]\s+/gm, '').replace(/\*+|__|^#+\s*/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
+  // The model writes MORE on its own line between the short answer and the detail.
+  const at = clean.findIndex((p) => /^MORE\b:?(?:\s*\n|$)/.test(p.text));
+  const kept = at < 0 ? clean : clean.slice(0, at);
+  const more = at < 0 ? [] : clean.slice(at).map((p, i) => (i ? p : { ...p, text: p.text.replace(/^MORE\b:?\s*/, '') })).filter((p) => p.text);
+  return kept.length && sources.length ? { paras: kept, ...(more.length ? { more } : {}), sources, live: true } : null;
 }

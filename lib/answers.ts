@@ -25,6 +25,7 @@ export const READY: Ready[] = [
     ['A trial jury comes later. It hears both sides in open court and gives the verdict.', 1],
   ], [gloss('A body of 16-23 citizens who listen to evidence of criminal allegations presented by the prosecutors and determine whether there is probable cause to believe an individual committed an offense.'), juries('Petit juries render a verdict')]),
   make('bill', 'How does a bill become a law?', 'bill become becomes law congress made make pass laws legislation veto', [
+    ['The House and the Senate both have to pass the same version of the bill. Then it goes to the president, who can sign it or veto it.', 0, 1],
     ['A member of the House or Senate introduces a bill. It goes to a committee, which studies it and can change it. If the committee sends it on, that chamber debates and votes.', 0],
     ['If it passes, the other chamber goes through a similar process. The two chambers then have to agree on one identical version and both pass it.', 0],
     ['The bill goes to the president, who can sign it into law or veto it. Congress can override most vetoes with a two-thirds vote in each chamber. If the president takes no action and Congress is no longer in session, the bill dies. That is called a pocket veto.', 0, 1],
@@ -108,7 +109,9 @@ export const READY: Ready[] = [
   ], [{ title: 'About filibusters and cloture, U.S. Senate', url: 'https://www.senate.gov/about/powers-procedures/filibusters-cloture.htm', quote: 'action designed to prolong debate and delay or prevent a vote' }]),
 ];
 export const ready = (id: string) => READY.find((r) => r.id === id);
-export const asAnswer = (r: Ready): Answer => ({ paras: r.paras, sources: r.sources, live: false });
+// These need both paragraphs to answer the question. The rest are complete after the first.
+const TWO = new Set(['grand-jury', 'civil-criminal', 'lawyer']);
+export const asAnswer = (r: Ready): Answer => { const n = TWO.has(r.id) ? 2 : 1, more = r.paras.slice(n); return { paras: r.paras.slice(0, n), ...(more.length ? { more } : {}), sources: r.sources, live: false }; };
 
 const SKIP = new Set('a an the is are was were be do does did what whats how why who when where which can could would should in of to for and or on at by with from it its this that i me my you your if about explain tell mean means meaning define definition work works between there get someone law legal'.split(' '));
 const words = (t: string) => t.toLowerCase().replace(/[’']/g, '').match(/[a-z]+/g)?.filter((w) => !SKIP.has(w)) ?? [];
