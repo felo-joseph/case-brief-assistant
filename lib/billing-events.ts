@@ -1,7 +1,7 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { CONTACT } from './auth-config';
-import { TEST, admin, idOf, stripe, syncSubscription } from './billing';
+import { TEST, admin, givePack, idOf, stripe, syncSubscription, takePack } from './billing';
 import { billingMail, longDay, money, planName, type MailFacts } from './billing-mail';
 import { MAIL_ON, sendMail } from './mail';
 
@@ -19,6 +19,7 @@ async function noteFor(event: Stripe.Event, sub: Stripe.Subscription | null): Pr
   const plan = every(sub);
   if (event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
     const i = await stripe().invoices.retrieve(event.data.object.id!), first = i.billing_reason === 'subscription_create';
+    if (i.metadata?.pack === '1') return event.type === 'invoice.paid' ? { customer: idOf(i.customer), facts: { kind: 'extra', amount: money(i.amount_paid, i.currency), date: longDay(i.status_transitions.paid_at ?? event.created), receipt: i.hosted_invoice_url } } : null;
     const base = { plan, period: period(i), receipt: i.hosted_invoice_url }, customer = idOf(i.customer);
     // A card refused on the payment page is shown there and then, and no plan has started.
     if (event.type === 'invoice.payment_failed') return first ? null : { customer, facts: { ...base, kind: 'failed', amount: money(i.amount_due, i.currency), date: longDay(event.created), retry: i.next_payment_attempt ? longDay(i.next_payment_attempt) : undefined } };
@@ -36,7 +37,8 @@ async function noteFor(event: Stripe.Event, sub: Stripe.Subscription | null): Pr
   }
   if (event.type === 'refund.created') {
     const r = event.data.object, id = idOf(r.charge); if (!id) return null;
-    const c = await stripe().charges.retrieve(id);
+    const c = await stripe().charges.retrieve(id), payment = idOf(c.payment_intent);
+    if (c.refunded && payment) await takePack(payment);
     return { customer: idOf(c.customer), facts: { kind: 'refunded', amount: money(r.amount, r.currency), date: longDay(r.created), receipt: c.receipt_url } };
   }
   if (event.type === 'customer.subscription.deleted') return { customer: idOf(event.data.object.customer), facts: { kind: 'ended', plan, date: longDay(event.created) } };
@@ -55,6 +57,7 @@ export async function handleEvent(event: Stripe.Event, site: string) {
   const o = event.data.object;
   const id = o.object === 'subscription' ? o.id : o.object === 'checkout.session' ? idOf(o.subscription) : o.object === 'invoice' ? subOf(o) : null;
   const sub = id ? await syncSubscription(id) : null;
+  if (o.object === 'checkout.session' && o.mode === 'payment') await givePack(o.id);
   const note = await noteFor(event, sub);
   if (!note?.customer) return;
   if (!MAIL_ON) { console.warn(`billing email not sent, no mail service: ${note.facts.kind}`); return; }

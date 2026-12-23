@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PageHead } from '@/components/ui';
 import { CONTACT } from '@/lib/auth-config';
 import { BRAND } from '@/lib/brand';
-import { LIMITS, MOST_CITES, PAPERS, PRICE, USE_NAME, type Use } from '@/lib/plans';
+import { LIMITS, MOST_CITES, PACK_PRICE, PAPERS, PRICE, USE_NAME, type Use } from '@/lib/plans';
 export const metadata: Metadata = { title: 'Terms of Service' };
 export const dynamic = 'force-static';
 
@@ -45,6 +45,7 @@ export default function Page() {
     ['paying', 'Paying for Pro', <><p>Pro costs ${PRICE.month} a month or ${PRICE.year} a year, plus any tax we must collect. You see the total before you pay. Stripe handles the payment, and we never see your full card number.</p><ul>
       <li><strong>It renews on its own.</strong> We charge the same card at the start of each month or year until you cancel.{MAIL_ON && ' About a month before a yearly plan renews, we email you a reminder.'}</li>
       <li><strong>Canceling.</strong> Cancel anytime on <L href="/account/billing">your billing page</L>. You do not need to write or call. You keep Pro until the end of the time you paid for, and we show you that date.</li>
+      <li><strong>Extra packs.</strong> A Pro member who runs out can buy a pack for ${PACK_PRICE}. It is one payment and does not renew. It works after your monthly numbers are used, stays until you use it, and only works while you have Pro. If we refund a pack, its extras go away.</li>
       <li><strong>Refunds.</strong> Canceling does not refund time already paid for, unless the law where you live says otherwise. If you were charged by mistake, or could not use Pro because of a problem on our side, tell us and we will make it right.</li>
       <li><strong>Failed payments.</strong> If a card fails, Stripe tries again and we ask you to update it. Pro stops if the payment does not go through.</li>
       <li><strong>Price changes.</strong> We will email you before a new price applies to you, so you can cancel first.</li></ul><p>If the pricing page says test mode, nothing is for sale yet and no real money moves.</p></>],

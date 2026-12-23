@@ -2,7 +2,7 @@ import 'server-only';
 import Stripe from 'stripe';
 import { AUTH_ON } from './auth-config';
 import { ADMIN_KEY, admin } from './supabase/admin';
-import { PRICE } from './plans';
+import { PACK_PRICE, PRICE } from './plans';
 
 const env = process.env;
 const KEYS = { secret: env.STRIPE_SECRET_KEY ?? '', hook: env.STRIPE_WEBHOOK_SECRET ?? '', db: ADMIN_KEY };
@@ -15,6 +15,7 @@ export const priceFor = (every: unknown) => {
   const by = every === 'year' ? 'year' : 'month';
   return { currency: 'usd', unit_amount: PRICE[by] * 100, recurring: { interval: by }, product_data: { name: 'Future Jurist Pro' } } as const;
 };
+export const packPrice = () => ({ currency: 'usd', unit_amount: PACK_PRICE * 100, product_data: { name: 'Future Jurist Pro, extra pack' } });
 export function stripe() {
   const at = env.STRIPE_TEST_URL ? new URL(env.STRIPE_TEST_URL) : null; // only used by our own tests
   return new Stripe(KEYS.secret, { maxNetworkRetries: 1, timeout: 15_000, ...(at ? { host: at.hostname, port: at.port, protocol: 'http' as const } : {}) });
@@ -48,10 +49,23 @@ export async function syncSubscription(id: string): Promise<Stripe.Subscription>
   if (error && error.code !== '23503') throw new Error('could not save the plan');
   return s;
 }
+/** Adds a pack once Stripe says it is paid. Running this twice for one purchase changes nothing. */
+export async function givePack(session: string, onlyFor?: string) {
+  const s = await stripe().checkout.sessions.retrieve(session), user = s.client_reference_id;
+  if (s.mode !== 'payment' || s.metadata?.pack !== '1' || s.payment_status !== 'paid' || !user || (onlyFor && user !== onlyFor)) return;
+  const { error } = await admin().from('packs').insert({ session: s.id, user_id: user, payment: idOf(s.payment_intent), test: TEST });
+  if (error && error.code !== '23505' && error.code !== '23503') throw new Error('could not save the pack');
+}
+/** Takes a pack back after a full refund. */
+export async function takePack(payment: string) {
+  const { error } = await admin().from('packs').update({ refunded: true }).eq('payment', payment);
+  if (error) throw new Error('could not update the pack');
+}
 /** Checks with Stripe when someone comes back from paying or from Stripe's own pages, so the plan is right at once. */
-export async function catchUp(userId: string, session?: string) {
+export async function catchUp(userId: string, session?: string, pack = false) {
   if (!PRO_ON) return;
   try {
+    if (session && pack) return await givePack(session, userId);
     let id: string | null | undefined;
     if (session) { const s = await stripe().checkout.sessions.retrieve(session); id = s.client_reference_id === userId ? idOf(s.subscription) : null; }
     else id = (await billingRow(userId))?.subscription;

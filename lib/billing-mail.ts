@@ -1,6 +1,6 @@
 import { BRAND } from './brand';
 
-export type MailKind = 'started' | 'receipt' | 'renewed' | 'changed' | 'failed' | 'canceled' | 'resumed' | 'ended' | 'refunded' | 'renewing';
+export type MailKind = 'started' | 'receipt' | 'renewed' | 'changed' | 'failed' | 'canceled' | 'resumed' | 'ended' | 'refunded' | 'renewing' | 'extra';
 export type MailFacts = { kind: MailKind; site: string; test: boolean; plan?: string; amount?: string; date?: string; period?: string; until?: string; retry?: string; receipt?: string | null; contact?: string };
 export type Mail = { subject: string; html: string; text: string };
 
@@ -20,6 +20,7 @@ const WORDS: Record<MailKind, (f: MailFacts) => [title: string, body: string]> =
   ended: () => ['Your Pro plan has ended', 'You will not be charged again. If you still have an account, it is on Free now and your notes, briefs and history are still there.'],
   // California asks for this one 15 to 45 days ahead: that it renews, for how long, what it costs, how to stop it and how to reach us.
   renewing: (f) => ['Your yearly plan renews soon', `Your Pro plan renews on its own on ${f.date} for one more year, and we will charge ${f.amount} to your card. It keeps renewing every year until you cancel. If you want to keep it, there is nothing to do. To stop it, open your billing page and cancel before ${f.date}. You will not be charged, and you keep Pro until then.`],
+  extra: () => ['Your extra pack is ready. Here is your receipt.', 'Your payment went through and the extra uses are on your account. This was a one-time payment, so it will not repeat. The extras stay until you use them, as long as you have Pro.'],
   refunded: () => ['Your refund is on its way', 'It goes back to the card you paid with. Banks often take 5 to 10 business days to show it.'],
 };
 /** One layout for every money email: what happened, the facts, and where to manage it. */

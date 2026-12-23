@@ -8,7 +8,7 @@ export const startStripe = (port) => http.createServer(async (req, res) => {
   if (p === '/emails') { if (mailbox.down) return send(500, {}); mail.push({ ...JSON.parse(raw), once: req.headers['idempotency-key'] }); return send(200, { id: 'm1' }); }
   const body = Object.fromEntries(new URLSearchParams(raw)), last = p.split('/').at(-1), list = (m) => send(200, { object: 'list', has_more: false, data: [...m.values()] }); stripeCalls.push({ method: req.method, path: p, body });
   if (p === '/v1/checkout/sessions') return send(200, { id: 'cs_1', object: 'checkout.session', url: 'https://checkout.stripe.test/pay' });
-  if (p.startsWith('/v1/checkout/sessions/')) { const [, who, sub] = last.split('__'); return send(200, { id: 'cs_1', object: 'checkout.session', client_reference_id: who.replaceAll('_', '-'), subscription: sub }); }
+  if (p.startsWith('/v1/checkout/sessions/')) { const [, who, sub] = last.split('__'); if (sub?.startsWith('pack')) return send(200, { id: last, object: 'checkout.session', mode: 'payment', metadata: { pack: '1' }, payment_status: sub === 'packunpaid' ? 'unpaid' : 'paid', payment_intent: `pi_${sub}`, client_reference_id: who.replaceAll('_', '-'), subscription: null }); return send(200, { id: 'cs_1', object: 'checkout.session', client_reference_id: who.replaceAll('_', '-'), subscription: sub }); }
   if (p === '/v1/billing_portal/sessions') return send(200, { id: 'bps_1', object: 'billing_portal.session', url: 'https://billing.stripe.test/me' });
   if (p === '/v1/invoices') return list(invoices);
   if (p === '/v1/charges') return list(charges);

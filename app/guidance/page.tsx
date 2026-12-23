@@ -8,7 +8,7 @@ import { GUIDANCE_ON } from '@/lib/guidance';
 import { SAMPLE_GUIDE } from '@/lib/guidance-sample';
 import { STARTERS } from '@/lib/guidance-limits';
 import { LIMITS } from '@/lib/plans';
-import { left, usage } from '@/lib/usage';
+import { leftNote, usage } from '@/lib/usage';
 import { Desk } from './desk';
 export const metadata: Metadata = { title: 'Legal Guidance' };
 export default async function Page({ searchParams }: { searchParams: Promise<{ start?: string | string[] }> }) {
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <PageHead id="guidance" title="Legal Guidance">Being sued, or got a letter you do not understand? See how situations like it usually work, which deadlines apply, and where to get help.</PageHead>
       <div className="wrap">
         {!GUIDANCE_ON ? <p className="max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Legal Guidance is not switched on yet.</strong> The sample below shows what you will get.</p>
-          : on ? <Desk first={first} note={`${left(plan, 'guidance')} of ${LIMITS.pro.guidance} left this month.`} />
+          : on ? <Desk first={first} note={leftNote(plan, 'guidance')} />
           : member ? <aside aria-label="Pro" className="max-w-4xl aura rounded-3xl p-6 sm:p-8"><h2 className="text-3xl font-extrabold">Legal Guidance is part of Pro</h2><p className="mt-2 max-w-[52ch] text-lg">Pro includes {LIMITS.pro.guidance} a month, plus more searches, briefs and practice rounds. Here is a sample first.</p><p className="mt-5"><Link prefetch={false} className="btn bg-ink!" href="/pricing">See what Pro includes</Link></p></aside>
           : <SignUpWall title="Look up your own situation" next="/guidance">Legal Guidance comes with Pro. Start with a free account, and see a sample below.</SignUpWall>}
         <section className="noprint mt-12 max-w-4xl border-t border-line pt-10">{on ? <details><summary className="min-h-11 cursor-pointer text-xl font-bold">See a sample first</summary><div className="mt-6"><Sample /></div></details> : <Sample />}</section>

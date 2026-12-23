@@ -5,12 +5,14 @@ import { Plans } from '@/components/plans';
 import { viewer } from '@/lib/auth';
 import { PRO_ON, TEST } from '@/lib/billing';
 import { countCases } from '@/lib/db';
+import { PACK_PRICE } from '@/lib/plans';
 import { usage } from '@/lib/usage';
 export const metadata: Metadata = { title: 'Pricing' };
 const QUESTIONS = [
-  ['When do my numbers start over?', 'On the 1st of every month, for both plans. Unused ones do not carry over.'],
+  ['When do my numbers start over?', 'On the 1st of every month, for both plans. Unused monthly ones do not carry over.'],
   ['What counts as one?', 'One precedent search, one new question, one brief you open, one round with the judge or one Legal Guidance lookup. Opening something again from My History costs nothing, and neither do prepared answers.'],
   ['Why does Free have limits?', 'Searches, briefs and answers use AI, and each one costs us money. Reading cases, checking citations and taking notes do not, so those have no monthly limit.'],
+  ['What if I run out on Pro?', `Most people will not. If you do, you can add one pack for $${PACK_PRICE} from your account page. It is about half a month of Pro. You pay once, and the extras stay until you use them, as long as you have Pro.`],
   ['What is Legal Guidance?', 'A Pro tool for real situations, such as being sued or getting a legal notice. It explains how that kind of situation usually works in your state, with deadlines and sources. It is general information and does not replace a lawyer.'],
   ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. You keep Pro until the end of what you paid for, and we show you the exact date. Then you go back to Free. Your notes and history stay.'],
   ['Who sees my card?', 'Stripe, the company that will handle payments. Your card number never reaches this site.'],

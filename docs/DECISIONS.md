@@ -298,3 +298,9 @@ The site used to say they were written by hand. That was wrong, so it was change
 - The site colors come from the logo: indigo buttons, deep navy bars and a warmer gold. The flat gold panels became a soft version of the glow (`.aura` for dark text, `.aura-deep` for white text). Blue still means the Court and burgundy still means the other side.
 - The name in the header is set in Figtree, to match the mark. Headings stay in the serif.
 - The first Stripe logo had dark letters on a clear background, so it vanished on the navy checkout page. The new one is white on its own navy panel, and the Stripe brand color is the same navy (#14174f).
+
+## Silver logo, sign up first, and extra packs
+- **Logo.** Black and silver, at the owner's request. F and J hang from one bar and lean, and the J passes in front of the F. The browser tab uses a heavier drawing so it reads at 16 pixels. Site colors did not change.
+- **Pro box.** Close to the height of Free (698 against 628 pixels on a computer). Details that repeated the numbers were cut. The price, renewal and test notes stay beside the button.
+- **Sign up first.** A PDF dropped or a question typed on the home page now leads to a free account, and what they gave waits in that browser tab. The two guessing games on the home page stay open, because their answers are fixed text and cost nothing.
+- **Extra packs.** $8 once for about half a month of Pro. At most it costs about $3.70 to serve. Offered only to paying Pro members who have run out of something. Used after the monthly numbers, kept until used, and works only with Pro. A full refund takes it back. Needs the new part of `supabase/schema.sql`; until that runs, no pack is offered and everything else works as before.

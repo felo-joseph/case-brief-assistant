@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { LIMITS } from '@/lib/plans';
+import { LIMITS, PACK, PACK_PRICE } from '@/lib/plans';
 
 const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b';
 const db = new PGlite();
@@ -92,6 +92,12 @@ describe('account database', () => {
   const use = async (who: string | null, kind: string, fresh = true) => (await as(who, `select public.start_use('${kind}', ${fresh}) r`)).rows[0].r;
   it('uses the same limits as the site shows', async () => {
     for (const plan of ['free', 'pro'] as const) for (const [k, n] of Object.entries(LIMITS[plan])) expect((await db.query(`select public.plan_limit('${k}', '${plan}') n`)).rows, `${plan} ${k}`).toEqual([{ n }]);
+    for (const [k, n] of Object.entries(PACK)) expect((await db.query(`select public.plan_limit('${k}', 'pack') n`)).rows, `pack ${k}`).toEqual([{ n }]);
+  });
+  it('charges more for a pack than it could ever cost', () => {
+    const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 1, feedback: 1, guidance: 4, sort: 1 };
+    const cost = Object.entries(cents).reduce((a, [k, c]) => a + c * PACK[k as keyof typeof PACK], 0);
+    expect(cost).toBeLessThan((PACK_PRICE * 0.971 - 0.3) * 100); // after Stripe's fee
   });
   it('keeps the free budget under $10 a month', async () => {
     const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 0.5, feedback: 0.2, guidance: 4, sort: 0.2 };
@@ -120,6 +126,21 @@ describe('account database', () => {
     await db.exec(`delete from public.ask_log; delete from public.subscriptions; insert into public.subscriptions (user_id, status, until, test) values ('${A}', 'active', now() + interval '9 days', true); insert into public.ask_log (kind) select 'ask' from generate_series(1, 160)`);
     expect((await as(A, 'select public.my_usage() u')).rows[0].u).toMatchObject({ pro: true }); expect(await use(A, 'ask')).toBe('site');
     await db.exec('delete from public.ask_log; delete from public.subscriptions');
+  });
+  it('uses a pack only after the month runs out, keeps the rest for later, and needs Pro', async () => {
+    const extra = async () => ((await as(A, 'select public.my_usage() u')).rows[0].u as { used: Record<string, number>; extra: Record<string, number> });
+    const pro = (on: boolean) => db.exec(`delete from public.subscriptions; ${on ? `insert into public.subscriptions (user_id, status, until, customer) values ('${A}', 'active', now() + interval '9 days', 'cus_p')` : ''}`);
+    await pro(true); await db.exec(`insert into public.packs (session, user_id) values ('cs_a', '${A}'); insert into public.ask_log (kind, user_id, on_us) select 'guidance', '${A}', false from generate_series(1, 14)`);
+    expect(await use(A, 'guidance')).toBe('ok'); expect(await extra()).toMatchObject({ used: { guidance: 15 }, extra: { guidance: 8, ask: 50 } });
+    for (let i = 0; i < 3; i++) expect(await use(A, 'guidance')).toBe('ok'); expect(await extra()).toMatchObject({ used: { guidance: 15 }, extra: { guidance: 5 } });
+    await db.query(`select public.give_back('${A}', 'guidance')`); expect(await extra()).toMatchObject({ extra: { guidance: 6 } });
+    await pro(false); expect(await use(A, 'guidance')).toBe('mine'); await pro(true);
+    await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await use(A, 'guidance')).toBe('ok'); expect(await extra()).toMatchObject({ used: { guidance: 1 }, extra: { guidance: 6 } });
+    await db.exec(`insert into public.ask_log (kind, user_id, on_us) select 'guidance', '${A}', false from generate_series(1, 14)`);
+    for (let i = 0; i < 6; i++) expect(await use(A, 'guidance')).toBe('ok'); expect(await use(A, 'guidance')).toBe('mine');
+    await db.exec("update public.packs set refunded = true"); expect(await extra()).toMatchObject({ extra: { guidance: 0, ask: 0 } });
+    for (const q of ['select * from public.packs', `insert into public.packs (session, user_id) values ('free', '${A}')`, `select public.pack_left('${A}', 'ask')`]) await expect(as(A, q), q).rejects.toThrow(/permission denied/);
+    await db.exec('delete from public.packs; delete from public.ask_log; delete from public.subscriptions');
   });
   it('remembers who wants to hear about Pro, and forgets on request', async () => {
     const told = async () => ((await as(A, 'select public.my_usage() u')).rows[0].u as { told: boolean }).told;

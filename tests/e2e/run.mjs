@@ -42,7 +42,7 @@ try {
     assert.match(await html('/cases/us-393-503'), /Read this case free/);
     const list = await html('/cases?q=schoolhouse'); assert.match(list, /Sign up free/); assert.doesNotMatch(list, /shed their constitutional rights/); assert.match(list, /next=%2Fcases%3Fq%3Dschoolhouse/);
     for (const p of ['/check', '/ask', '/precedent', '/guidance']) assert.match(await html(p), /Sign up free/, p);
-    assert.match(await html('/precedent'), /Sample\./); assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Ask your own question/);
+    assert.match(await html('/precedent'), /Sample\./); assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Sign up free to get an answer to/); assert.match(await html('/ask'), /Ask your own question/);
     for (const p of ['/api/ask', '/api/precedent', '/api/brief', '/api/practice', '/api/check', '/api/history', '/api/guidance']) assert.equal((await go(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"cites":[],"id":"us-393-503"}' })).status, 401, p);
     assert.equal(calls.length, 0);
   });
@@ -192,6 +192,7 @@ try {
     subs.get('sub_1').cancel_at_period_end = true; subs.get('sub_1').items.data[0].current_period_end = END + 86_400; await sent(null, 'invoice.upcoming', soon, on); subs.set('sub_1', y);
     await sent(/has ended/, 'customer.subscription.deleted', now());
     charges.set('ch_1', { id: 'ch_1', object: 'charge', customer: 'cus_1', amount_refunded: 500, currency: 'usd', created: 1_800_662_400, receipt_url: 'https://pay.stripe.test/ch_1' }); assert.match((await sent(/refund/, 'refund.created', { id: 're_1', object: 'refund', charge: 'ch_1', amount: 500, currency: 'usd', created: 1_800_662_400 })).text, /\$5\.00/);
+    const extra = await sent(/extra pack is ready/, 'invoice.paid', bill('in_pack', { metadata: { pack: '1' }, parent: null, amount_paid: 800, billing_reason: 'manual' })); assert.match(extra.text, /\$8\.00/); assert.match(extra.text, /will not repeat/); assert.doesNotMatch(extra.text, /Pro, monthly/); invoices.delete('in_pack');
     const n = mail.length, again = { top: { id: 'evt_same' } }; await tell('invoice.paid', invoices.get('in_1'), again); await tell('invoice.paid', invoices.get('in_1'), again); assert.equal(mail.length, n + 1);
     mailbox.down = true; assert.equal((await tell('invoice.paid', invoices.get('in_1'), { top: { id: 'evt_retry' } })).status, 500); mailbox.down = false; assert.equal((await tell('invoice.paid', invoices.get('in_1'), { top: { id: 'evt_retry' } })).status, 200); assert.equal(mail.at(-1).once, 'evt_retry');
     assert.equal((await tell('invoice.paid', invoices.get('in_1'), {}, 'whsec_wrong')).status, 400);

@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Paper } from '@/lib/papers';
+import { AUTH_ON } from '@/lib/auth-config';
+import { useSignedIn } from '@/lib/signed-in';
 import { DropBox, PickPdf } from './drop-box';
+import { JoinFirst } from './join-first';
 
 /** On the home page. Finds the citations in a visitor's paper, then hands them to the checker. The reader loads only when someone uses it. */
 export function PaperCheck() {
@@ -17,7 +20,8 @@ export function PaperCheck() {
     } catch (e) { setError((e as { plain?: boolean }).plain ? (e as Error).message : 'Something went wrong while reading that file. Try another copy.'); }
     setStatus('');
   }
-  const n = paper?.cites.length ?? 0;
+  const n = paper?.cites.length ?? 0, member = useSignedIn() || !AUTH_ON;
+  if (paper && !member) return <div className="rounded-3xl bg-white p-6 sm:p-8"><JoinFirst title="Your paper is ready to check" next="/check">We found {n} case {n === 1 ? 'citation' : 'citations'} in {paper.name}. Make a free account to see which ones are real. Your list will be waiting inside.</JoinFirst><button type="button" className="mt-2 min-h-11 font-semibold underline underline-offset-4" onClick={() => setPaper(null)}>Pick another PDF</button></div>;
   return (
     <DropBox onFiles={(f) => void open(f)} className="rounded-3xl p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">

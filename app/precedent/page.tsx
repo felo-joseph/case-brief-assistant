@@ -7,7 +7,7 @@ import { countCases, countCourts } from '@/lib/db';
 import { DOC_CHARS, LIMITS } from '@/lib/plans';
 import { PRECEDENT_ON } from '@/lib/precedent';
 import { samplePrecedent } from '@/lib/samples';
-import { left, usage } from '@/lib/usage';
+import { leftNote, usage } from '@/lib/usage';
 import { Finder } from './finder';
 export const metadata: Metadata = { title: 'Find Precedent' };
 export default async function Page() {
@@ -19,7 +19,7 @@ export default async function Page() {
       <PageHead id="precedent" title="Find Precedent">Precedent means past decisions that guide how a court decides the next case. Add the case you are arguing and see which decisions help you, and which ones the other side could use.</PageHead>
       <div className="wrap">
         {!PRECEDENT_ON ? <p className="max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Searches are not switched on yet.</strong> The sample below shows what you will get.</p>
-          : member ? <Finder max={DOC_CHARS[plan?.pro ? 'pro' : 'free']} pro={plan?.pro ?? false} note={plan ? `${left(plan, 'precedent')} of ${LIMITS[plan.pro ? 'pro' : 'free'].precedent} searches left this month.` : ''} />
+          : member ? <Finder max={DOC_CHARS[plan?.pro ? 'pro' : 'free']} pro={plan?.pro ?? false} note={plan ? leftNote(plan, 'precedent', 'searches') : ''} />
           : <SignUpWall title="Search with your own case" next="/precedent">A free account gives you {LIMITS.free.precedent} searches a month and keeps your results. Here is a sample first.</SignUpWall>}
         <p className="noprint mt-12 max-w-4xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>What it searches.</strong> {countCases().toLocaleString('en-US')} cases: {n.us.toLocaleString('en-US')} from the U.S. Supreme Court, plus {n.fed} well-known ones from other federal courts and {n.state} from state courts. It works best for constitutional questions, such as speech, searches, equal protection and due process. Treat it as a strong start and not the whole search.</p>
         <section className="noprint mt-12 border-t border-line pt-10">

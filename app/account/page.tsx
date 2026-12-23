@@ -6,17 +6,18 @@ import { DeleteForm, ProfileForm } from '@/components/auth-forms';
 import { PageHead } from '@/components/ui';
 import { profile, viewer } from '@/lib/auth';
 import { EMAIL_ON } from '@/lib/auth-config';
+import { ExtraPack } from '@/components/extra-pack';
 import { Meters } from '@/components/meters';
-import { PRO_ON, catchUp } from '@/lib/billing';
-import { usage } from '@/lib/usage';
+import { PRO_ON, TEST, catchUp } from '@/lib/billing';
+import { canAdd, ranOut, usage } from '@/lib/usage';
 
 export const metadata: Metadata = { title: 'Your account' };
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-export default async function Page({ searchParams }: { searchParams: Promise<{ pro?: string; problem?: string; session?: string | string[]; back?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ pro?: string; problem?: string; session?: string | string[]; back?: string; pack?: string }> }) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/account');
   const q = await searchParams;
-  if (typeof q.session === 'string' && /^cs_\w{1,200}$/.test(q.session)) await catchUp(user.id, q.session); else if (q.back) await catchUp(user.id);
+  if (typeof q.session === 'string' && /^cs_\w{1,200}$/.test(q.session)) await catchUp(user.id, q.session, q.pack === '1'); else if (q.back) await catchUp(user.id);
   const [p, u] = await Promise.all([profile(user.id), usage()]);
   return (
     <>
@@ -25,7 +26,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         <section aria-label="Your plan"><h2 className="text-2xl font-semibold">{u ? (u.pro ? 'Your plan: Pro' : 'Your plan: Free') : 'Your plan'}</h2>
           {q.problem && <p role="alert" className="mt-3 rounded-lg border-2 border-other bg-[#fbe9e9] p-4">That page did not open. Try again in a moment.</p>}
           {q.pro && <p role="status" className="mt-3 rounded-lg bg-[#e0f0e7] p-4">{u?.pro ? <strong>Welcome to Pro. Your new limits are ready.</strong> : <><strong>Thank you.</strong> Your payment is being confirmed. Reload this page in a minute.</>}</p>}
+          {q.pack && <p role="status" className="mt-3 rounded-lg bg-[#e0f0e7] p-4"><strong>Thank you.</strong> Your extras show below. If you do not see them yet, reload this page in a minute.</p>}
           {u ? <><p className="mt-2">{u.gift ? 'Given to you by the site. There is nothing to pay.' : u.pro && u.until ? `${u.ending ? 'Ends' : 'Renews'} on ${day(u.until)}.` : 'Your numbers start over on the 1st of each month.'}</p><Meters u={u} />
+            {PRO_ON && canAdd(u) && ranOut(u) && !q.pack && <ExtraPack test={TEST} />}
             <div className="mt-6 flex flex-wrap gap-3">{!u.pro && <Link prefetch={false} className="btn" href="/pricing">See what Pro includes</Link>}{u.billing && PRO_ON && <Link prefetch={false} className="btn-quiet px-5" href="/account/billing">Billing and receipts</Link>}{u.billing && PRO_ON && u.pro && !u.ending && <Link prefetch={false} className="btn-quiet px-5" href="/account/billing?cancel=1">Cancel Pro</Link>}</div></>
             : <p role="alert" className="mt-2">We could not load your plan. Reload the page in a moment.</p>}</section>
         {p ? <ProfileForm action={saveProfile} email={user.email} value={p} /> : <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">We could not load your details. Reload the page in a moment.</p>}

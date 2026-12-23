@@ -1,7 +1,7 @@
 // Ten pretend students use the finished site at the same time. Nothing here reaches the internet. See npm run test:sign-in.
 import assert from 'node:assert/strict';
 import { calls } from './fake-claude.mjs';
-import { subs } from './fake-stripe.mjs';
+import { stripeCalls, subs } from './fake-stripe.mjs';
 import { SITE, DB, Student, db, server, stop, times, up } from './students.mjs';
 const N = 10;
 const all = Array.from({ length: N }, (_, i) => new Student(i)), shopper = all[9];
@@ -81,6 +81,18 @@ try {
     for (const kind of ['guidance', 'sort']) { const r = await (await fetch(`${DB}/rest/v1/rpc/start_use`, { method: 'POST', headers: { authorization: `Bearer ${free.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: kind, p_new: true }) })).json(); assert.equal(r, 'mine', kind); }
     const s = await shopper.post('/api/guidance', { story, place: 'Georgia' }); assert.equal(s.status, 200, JSON.stringify(s)); const g = await shopper.post('/api/guidance', { topic: s.topic, place: 'Georgia', help: [] }); assert.equal(g.status, 200, JSON.stringify(g)); assert.equal(g.saved, true);
     assert.equal(await count("select count(*) n from public.ask_log where kind in ('guidance', 'sort')"), 2); assert.equal((await db.query("select user_id from public.history where kind = 'guidance'")).rows[0].user_id, await id(shopper));
+  });
+  await step('a Pro member who runs out can add one pack, and nobody else can', async () => {
+    const id = (await db.query('select id from public.profiles where email = $1', [shopper.email])).rows[0].id, buy = (s, headers = {}) => s.go('/api/billing/pack', { method: 'POST', body: new URLSearchParams(), headers: { origin: SITE, ...headers } }), where = (r) => r.headers.get('location').replace(SITE, '');
+    const link = (what) => `/account?pack=1&session=cs__${id.replaceAll('-', '_')}__${what}`, ask = () => shopper.post('/api/guidance', { topic: 'Being sued over an old credit card debt', place: 'Georgia', help: [] });
+    assert.equal(where(await buy(shopper)), '/account', 'nothing has run out yet'); assert.doesNotMatch(await shopper.page('/account'), /Add a pack/); assert.equal(where(await buy(all[0])), '/account', 'free members');
+    await db.query("insert into public.ask_log (kind, user_id, on_us) select 'guidance', $1, false from generate_series(1, 14)", [id]);
+    const no = await ask(); assert.equal(no.status, 429); assert.equal(no.pack, true); assert.match(await shopper.page('/account'), /Add a pack for/);
+    assert.equal((await buy(shopper, { origin: 'https://evil.test' })).status, 403); assert.equal(where(await buy(shopper)), 'https://checkout.stripe.test/pay');
+    const b = stripeCalls.at(-1).body; assert.equal(b.mode, 'payment'); assert.equal(b['line_items[0][price_data][unit_amount]'], '800'); assert.equal(b['line_items[0][price_data][recurring][interval]'], undefined); assert.equal(b.client_reference_id, id); assert.match(b['custom_text[submit][message]'], /does not renew/);
+    await shopper.page(link('packunpaid')); await all[0].page(link('pack1')); assert.equal(await count('select count(*) n from public.packs'), 0, 'unpaid, or someone else holding the link');
+    await shopper.page(link('pack1')); const h = await shopper.page(link('pack1')); assert.equal(await count('select count(*) n from public.packs'), 1); assert.match(h, /plus (<!-- -->)?8(<!-- -->)? extra/); assert.doesNotMatch(h, /Add a pack/);
+    assert.equal((await ask()).status, 200); assert.match(await shopper.page('/account'), /plus (<!-- -->)?7(<!-- -->)? extra/); assert.match(await shopper.page('/guidance'), /plus 7 extra/);
   });
   await step('a test purchase cannot push the site past its monthly budget', async () => {
     const before = await count("select count(*) n from public.ask_log where kind = 'ask'"); assert.equal(before, 72);

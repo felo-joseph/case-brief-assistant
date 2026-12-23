@@ -5,7 +5,7 @@ import { MAX_STORY, MIN_STORY, isPlace } from '@/lib/guidance-limits';
 import { cleanHelp, cleanTopic } from '@/lib/guidance-shape';
 import { remember } from '@/lib/history';
 import { overLimit } from '@/lib/plans';
-import { giveBack, left, startUse, usage } from '@/lib/usage';
+import { canAdd, giveBack, left, startUse, usage } from '@/lib/usage';
 
 export const maxDuration = 120;
 const PROBLEM = {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const plan = await usage();
   if (!plan) return say(503, { error: PROBLEM.busy });
   if (!plan.pro) return say(403, { error: 'Legal Guidance is part of Pro.', upgrade: true });
-  if (!left(plan, 'guidance')) return say(429, overLimit('guidance', 'mine', true));
+  if (!left(plan, 'guidance')) return say(429, overLimit('guidance', 'mine', true, canAdd(plan)));
   const b = await json(req, MAX_STORY + 10_000);
   if (!b || !isPlace(b.place)) return say(400, { error: 'Pick a state, or choose Federal or not sure.' });
   if (b.topic !== undefined) {

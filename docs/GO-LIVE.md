@@ -41,6 +41,8 @@ Under **Developers > Webhooks**, in live mode, add `https://your-site/api/billin
 - `invoice.payment_failed`
 - `invoice.upcoming`
 - `refund.created`
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
 
 Without the invoice and refund events there are no receipts, no failed payment emails, no yearly reminders and no refund emails.
 
@@ -48,7 +50,7 @@ Then open **[Settings > Billing > Subscriptions and emails](https://dashboard.st
 
 ## 5. Switch the keys
 - [ ] In Vercel, for **Production** only: `STRIPE_SECRET_KEY` (starts with `sk_live_`), `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY`. Pro stays off until all three are there.
-- [ ] In Supabase's SQL Editor, remove practice purchases: `delete from subscriptions where test;`
+- [ ] In Supabase's SQL Editor, remove practice purchases: `delete from subscriptions where test; delete from packs where test;`
 - [ ] Redeploy.
 
 ## 6. Try it with a small real payment
@@ -59,4 +61,4 @@ Then open **[Settings > Billing > Subscriptions and emails](https://dashboard.st
 - [ ] In Stripe, open the webhook and check that every event got a 200.
 
 ## Trying the emails for free first
-The sandbox works too. Add a webhook in the sandbox with the same six events, pointed at the preview address, and put its signing secret in Vercel for **Preview** as `STRIPE_WEBHOOK_SECRET`. Emails from the sandbox say [Practice] in the subject.
+The sandbox works too. Add a webhook in the sandbox with the same events, pointed at the preview address, and put its signing secret in Vercel for **Preview** as `STRIPE_WEBHOOK_SECRET`. Emails from the sandbox say [Practice] in the subject.

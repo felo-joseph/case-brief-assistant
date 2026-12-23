@@ -211,23 +211,48 @@ create or replace function public.plan_limit(p_kind text, p_plan text) returns i
   select n from (values
     ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 1), ('feedback', 'free', 5), ('guidance', 'free', 0), ('sort', 'free', 0),
     ('ask', 'pro', 100), ('precedent', 'pro', 60), ('brief', 'pro', 60), ('practice', 'pro', 30), ('feedback', 'pro', 150), ('guidance', 'pro', 15), ('sort', 'pro', 45),
+    ('ask', 'pack', 50), ('precedent', 'pack', 30), ('brief', 'pack', 30), ('practice', 'pack', 15), ('feedback', 'pack', 75), ('guidance', 'pack', 8), ('sort', 'pack', 24),
     ('ask', 'site', 160), ('precedent', 'site', 155), ('brief', 'site', 120), ('practice', 'site', 60), ('feedback', 'site', 240), ('guidance', 'site', 15), ('sort', 'site', 45)
   ) t (k, p, n) where k = p_kind and p = p_plan
 $$;
+-- Extra packs a paying Pro member bought. Only the site's billing code writes here.
+-- The key is Stripe's number for the purchase, so one purchase can never count twice.
+create table if not exists public.packs (
+  session text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  payment text,
+  refunded boolean not null default false,
+  test boolean not null default false,
+  bought_at timestamptz not null default now()
+);
+create index if not exists packs_who on public.packs (user_id);
+alter table public.packs enable row level security;
+revoke all on public.packs from anon, authenticated;
+grant select, insert, update, delete on public.packs to service_role;
+-- True when a use came out of a pack. Those do not count toward the month, and packs do not run out on the 1st.
+alter table public.ask_log add column if not exists extra boolean not null default false;
+create or replace function public.pack_left(p_user uuid, p_kind text) returns int language sql stable security definer set search_path = '' as $$
+  select greatest(0, public.plan_limit(p_kind, 'pack') * (select count(*) from public.packs where user_id = p_user and not refunded) - (select count(*) from public.ask_log where user_id = p_user and kind = p_kind and extra and not returned))::int
+$$;
+revoke execute on function public.pack_left(uuid, text) from public, anon, authenticated;
 create or replace function public.start_use(p_kind text, p_new boolean default true) returns text language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := auth.uid();
   pro boolean;
   on_us boolean;
+  more boolean := false;
 begin
   if me is null then raise exception 'not signed in'; end if;
   if public.plan_limit(p_kind, 'free') is null then raise exception 'unknown kind'; end if;
   perform pg_advisory_xact_lock(7401);
   pro := public.is_pro(me);
   on_us := p_new and not (pro and not (select gift or test from public.subscriptions where user_id = me));
-  if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and not l.returned and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then return 'mine'; end if;
+  if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and not l.returned and not l.extra and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then
+    if not pro or public.pack_left(me, p_kind) = 0 then return 'mine'; end if;
+    more := true;
+  end if;
   if on_us and (select count(*) from public.ask_log l where l.kind = p_kind and l.on_us and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, 'site') then return 'site'; end if;
-  insert into public.ask_log (user_id, kind, on_us) values (me, p_kind, on_us);
+  insert into public.ask_log (user_id, kind, on_us, extra) values (me, p_kind, on_us, more);
   return 'ok';
 end $$;
 -- Gives back the newest use after a failure on our side, at most 10 times a month for each person. Only the server may call it.
@@ -249,7 +274,8 @@ begin
   select * into s from public.subscriptions where user_id = me;
   return jsonb_build_object('pro', public.is_pro(me), 'gift', coalesce(s.gift, false), 'until', s.until, 'ending', coalesce(s.ending, false), 'billing', s.customer is not null,
     'told', (select wants_pro_at is not null from public.profiles where id = me),
-    'used', coalesce((select jsonb_object_agg(kind, n) from (select kind, count(*) n from public.ask_log where user_id = me and not returned and asked_at >= date_trunc('month', now(), 'UTC') group by kind) t), '{}'::jsonb));
+    'used', coalesce((select jsonb_object_agg(kind, n) from (select kind, count(*) n from public.ask_log where user_id = me and not returned and not extra and asked_at >= date_trunc('month', now(), 'UTC') group by kind) t), '{}'::jsonb),
+    'extra', (select jsonb_object_agg(k, public.pack_left(me, k)) from unnest(array['ask', 'precedent', 'brief', 'practice', 'feedback', 'guidance', 'sort']) k));
 end $$;
 revoke execute on function public.start_use(text, boolean), public.my_usage(), public.plan_limit(text, text) from public, anon, authenticated;
 grant execute on function public.start_use(text, boolean), public.my_usage() to authenticated;
