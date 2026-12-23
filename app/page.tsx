@@ -13,6 +13,7 @@ import { PRO_ON, TEST } from '@/lib/billing';
 import { ready } from '@/lib/answers';
 import { STUDENT_QUOTES, demos } from '@/lib/demo';
 import { SAMPLE_GUIDE } from '@/lib/guidance-sample';
+import { STARTERS } from '@/lib/guidance-limits';
 import { countCases, countCites, countCourts, getInfo, getMany } from '@/lib/db';
 import { LIMITS, PRICE } from '@/lib/plans';
 import { COLLECTIONS } from '@/lib/collections';
@@ -72,6 +73,7 @@ export default function Home() {
         <h1 className="text-[2.7rem] font-extrabold sm:text-6xl">Walk into class knowing both sides.</h1>
         <p className="mt-5 max-w-[44ch] text-xl">Read real court cases with a clear brief beside them. See the cases for your side and against it. Made for pre-law and law students.</p>
         <p className="mt-7 flex flex-wrap items-center gap-3"><StartButton /><a className="btn min-h-14 border-2 border-white/40 px-6 text-lg lg:hidden" href="#try">Try a case first</a></p>
+        <p className="mt-4 text-white/85">Free to start. No card needed.</p>
       </Hero>
 
       <section aria-label="The library" className="border-b border-line"><dl className="wrap grid gap-x-8 gap-y-4 py-7 sm:grid-cols-3">
@@ -88,6 +90,15 @@ export default function Home() {
         <div className="mt-8" style={toolVars({ ...tool('check'), tint: '#fff' })}><PaperCheck /></div>
       </div></section>
 
+      <section aria-labelledby="letter-title" className="bg-[#2d1b45] text-white"><div className="wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
+        <div><h2 id="letter-title" className="max-w-[18ch] text-4xl sm:text-5xl">Got a legal letter? See how it usually goes.</h2>
+          <p className="mt-4 max-w-[48ch] text-xl">Legal Guidance explains the rules in your state in plain words, and shows the official page behind each deadline. Part of Pro.</p>
+          <p className="mt-7 flex flex-wrap gap-2.5">{STARTERS.map((s) => <Link key={s.id} prefetch={false} href={`/guidance?start=${s.id}`} className="inline-flex min-h-12 items-center rounded-xl bg-white px-5 font-bold text-ink hover:bg-sun">{s.name}</Link>)}</p></div>
+        <div className="rounded-3xl bg-white p-6 text-ink sm:p-8"><p className="font-bold text-[#5f3a86]">From the sample</p><p className="mt-1 text-xl font-bold">{SAMPLE_GUIDE.topic}</p>
+          <p className="mt-4 rounded-2xl bg-[#fbf0d5] p-4"><strong className="block">Deadline</strong>{SAMPLE_GUIDE.deadlines[0].text}</p>
+          <p className="mt-4 text-soft">General information, not legal advice. It does not replace a lawyer.</p><p className="mt-4"><Link className="link font-bold" href="/guidance">Read the full sample</Link></p></div>
+      </div></section>
+
       {STUDENT_QUOTES.length > 0 && <section className="wrap py-14 sm:py-20"><h2 className="text-4xl font-extrabold sm:text-5xl">From students who use it</h2><ul className="mt-8 grid gap-5 md:grid-cols-3">{STUDENT_QUOTES.map((x) => <li key={x.quote} className="rounded-3xl bg-tint p-6"><blockquote className="font-body text-xl leading-snug">“{x.quote}”</blockquote><p className="mt-4 font-bold">{x.name}</p><p className="text-soft">{x.school}</p></li>)}</ul></section>}
 
       <section className="bg-tint py-14 sm:py-20">
@@ -95,7 +106,7 @@ export default function Home() {
           <h2 className="text-4xl font-extrabold sm:text-5xl">Cases you will probably be assigned</h2>
           <p className="mt-3 mb-5 text-lg text-soft">Look one up by name, citation or topic, or open one below.</p><div className="max-w-xl"><SearchBox big /></div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {COLLECTIONS.map((c, i) => <div key={c.title} className={`overflow-hidden rounded-3xl bg-white ${i > 5 ? 'max-sm:hidden' : ''}`}><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.top ?? c.ids.slice(0, 5)).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
+            {COLLECTIONS.slice(0, 6).map((c, i) => <div key={c.title} className={`overflow-hidden rounded-3xl bg-white ${i > 2 ? 'max-sm:hidden' : ''}`}><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.top ?? c.ids.slice(0, 5)).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
           </div>
           <p className="mt-8"><Link className="btn" href="/cases">See all {total} cases<Icon name="arrow" size={20} /></Link></p>
         </div>

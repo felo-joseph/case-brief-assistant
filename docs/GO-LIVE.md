@@ -5,12 +5,19 @@ Stripe is in test mode today. The site can tell from the key: while `STRIPE_SECR
 Do these in order. Never paste a key, password or card number in a chat.
 
 ## 1. Before you charge anyone
+- [ ] Decide who is selling: you as a person (Stripe calls this an individual or sole proprietor) or a company such as an LLC. A lawyer or accountant can say which fits. Put that legal name in the first section of `/terms`, which now says only "the person who runs" the site.
+- [ ] If you are under 18, an adult has to be on the Stripe account with you. Stripe says so in section 1.2 of its [services agreement](https://stripe.com/legal/ssa).
+- [ ] Check with your school if you are on a visa, a scholarship or a program with rules about running a business.
+- [ ] Run the newest `supabase/schema.sql` in Supabase's SQL Editor. Until then, a failed AI answer still counts against a person's month.
 - [ ] Buy a web domain (often $10 to $15 a year). Billing emails can only be sent from a domain you own.
 - [ ] Move Vercel to a paid plan. The free one is for non-commercial use.
 - [ ] Raise the monthly spend limit in the Anthropic console, or paying members will hit it.
 - [ ] Read `/terms`, above all the part about refunds, and have a lawyer check it.
 - [ ] Set `NEXT_PUBLIC_CONTACT_EMAIL` in Vercel to an address buyers can write to. It is shown in public, so do not use a private one.
-- [ ] Ask someone who knows whether you must collect sales tax.
+- [ ] Stripe asks for [more than one way to reach you](https://docs.stripe.com/get-started/checklist/website), such as an email and a phone number, plus clear refund and cancellation rules. The rules are in `/terms`.
+- [ ] Settle sales tax. You can ask an accountant, or look at Stripe's [Managed Payments](https://docs.stripe.com/payments/managed-payments), where Stripe is the seller and handles sales tax for [3.5% more a payment](https://support.stripe.com/questions/managed-payments-pricing). Stripe has to approve the product first, and turning it on needs a small code change.
+- [ ] Ask the lawyer about automatic renewal laws. About 30 states have one. The pricing page shows the renewal terms beside the button and people can cancel online. A reminder email before a yearly plan renews is not built yet, and [California expects one](https://www.orrick.com/zh-CN/Insights/2025/07/Navigating-Federal-and-California-Negative-Option-Rules-Key-Insights-for-Businesses).
+- [ ] Ask the lawyer to read Legal Guidance too. It is the part closest to the line between legal information and legal advice, and states draw that line differently.
 - [ ] Check the Supreme Court Database license for paid use.
 
 ## 2. Activate Stripe

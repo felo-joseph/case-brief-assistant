@@ -258,3 +258,22 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Felo raised the monthly price from $12 to $15, and the yearly price from $120 to $125. A year works out to $10.42 a month and saves $55. This replaces the prices above.
 - If a member used every bit of Pro, about $8 of each $15 would be left after AI and card fees. This is an estimate from our own tests.
 - Nobody has paid yet, so no paying member is affected. Checkout reads `PRICE` in `lib/plans.ts`. A practice plan bought earlier keeps its $12 price in Stripe.
+
+## 2026-12-23: A 50-student test, and what it changed
+
+- `tests/e2e/fifty.mjs` runs 25 free and 25 Pro students against a full copy of the site with stand-ins for the database, Stripe and the AI. `class` is a normal class period. `attack` tries to break things.
+- Fixed: a page of digits froze the server for over 20 seconds. A silent database hung every page, and now requests give up after 5 seconds, then after 1.2 for a while. More than about 60 people could not sign in together from one campus network, so signing in has its own count of 400 a minute. An AI answer had no length limit.
+- A use is given back when the AI fails, up to 10 times a month a person. It still counts toward the site's own budget, so the $10 cap holds. This needs the newest `schema.sql` in Supabase. Until then the site works as before.
+- What this does not prove: the test runs on one computer. Vercel, Supabase and Anthropic have their own limits, and Supabase limits sign-ins too. Check **Authentication > Rate Limits** there before a big launch.
+
+## 2026-12-23: A bolder logo
+
+- The thin script and ring disappeared at the size of a browser tab. The marks of Quimbee, LegalZoom, Harvey, Rocket Lawyer, Clio and Oyez are bold, use one or two colors and have no rings.
+- The logo is still a cursive white F and brass J on navy, now drawn from Lobster (SIL Open Font License) on a rounded tile. The header, the tab and the iPhone icon use the same drawing.
+
+## 2026-12-23: Legal Guidance and terms
+
+- A deadline whose number is not in the words we can quote says "Confirm this number with the court." It is shown, not hidden, because a person is safer knowing that a limit exists.
+- Added: a housing help note, the state's official court site, the date it was looked up, and common situations to start from.
+- `/terms` now says what each tool gives and does not give, with limits read from `lib/plans.ts`. It leaves out who the seller is, which state's law applies and how disputes are settled. A lawyer should decide those.
+- The pricing page shows the renewal terms beside the Pro button.
