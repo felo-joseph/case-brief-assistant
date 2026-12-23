@@ -24,7 +24,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-3 flex items-baseline gap-2"><span className="font-display text-6xl leading-none font-extrabold">$0</span><span className="text-lg">for good</span></p>
         <p className="mt-6 font-bold">Every month</p>
         <div className="-mt-4"><Numbers plan="free" /></div>
-        <ul className="mt-7 grid gap-3"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit</Tick><Tick>Keep your notes and history</Tick></ul>
+        <ul className="mt-7 grid gap-3"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit</Tick><Tick>Highlight briefs, take notes and sort cases by course</Tick></ul>
         <p className="mt-8">{now ? <span className="font-bold">{now.pro ? 'Included in your Pro plan' : 'This is your plan now'}</span> : member ? <Link prefetch={false} className="btn-quiet w-full" href="/account">See what you have used</Link> : <Link prefetch={false} className="btn min-h-14 w-full text-lg" href="/signup">Sign up free</Link>}</p>
       </section>
       <section aria-label="Pro plan" className="relative overflow-clip rounded-3xl bg-sun p-6 shadow-2xl sm:p-9">

@@ -109,7 +109,7 @@ try {
     assert.doesNotMatch(calls[n].system, /Plessy|Roe v\. Wade/); assert.doesNotMatch(calls.slice(n + 1).map((c) => c.messages[0].content).join(), /Plessy|SECRETDOC/); assert.doesNotMatch(JSON.stringify(calls.slice(n)), /school\.test|Sam\b/);
     assert.doesNotMatch(JSON.stringify(state.history), /SECRETDOC/); const h = await html('/history'); assert.match(h, /This is from a dissent/); assert.match(h, /This looks like a state law case/); assert.match(h, /href="\/cases\/us-393-503#p506"/);
     state.history.push({ ...state.history.find((x) => x.kind === 'precedent'), id: 9999, title: 'An older layout', data: { precedent: { for: [] } } }); assert.match(await html('/history'), /An older layout/);
-    assert.match(await html('/precedent'), /This is not a real client/);
+    const f = await html('/precedent'); assert.match(f, /Or paste\/type it\.\.\./); assert.match(f, /Avoid including sensitive personal information/); assert.doesNotMatch(f, /real client/); assert.match(await html('/terms'), /confidential client information/);
   });
   await step('an issue that fails once is tried again, and one that cannot finish is named', async () => {
     assert.match(await html('/history'), /Not covered above[\s\S]*A slowissue here\?/);
@@ -124,7 +124,7 @@ try {
   await step('a brief is made once, keeps only real quotes, and is free to reopen', async () => {
     const n = calls.length; let r = await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.brief.reasoning.length, 1); assert.equal(r.brief.reasoning[0].page, '506'); assert.doesNotMatch(JSON.stringify(r), /FAKEREASON/);
     await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(calls.length, n + 1); assert.deepEqual(state.uses.slice(-2), [{ kind: 'brief', fresh: true }, { kind: 'brief', fresh: false }]);
-    assert.match(await html('/cases/us-393-503'), /Students wore armbands to school/); assert.match(await html('/history'), /See the brief/);
+    assert.match(await html('/cases/us-393-503'), /Students wore armbands to school/); assert.match(await html('/history'), /Brief(<!-- -->)?\. /);
     assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal(calls.length, n + 3); assert.equal((await jpost('/api/brief', { id: 'nope' })).status, 400);
     state.history = state.history.filter((x) => x.kind !== 'brief');
   });
@@ -186,7 +186,7 @@ try {
   await step('notes are saved, shown again and removed', async () => {
     assert.match(await (await submit('/cases/us-410-113', 'name="note"', { note: 'Ask about viability\r\nin class' })).text(), /Saved\./); assert.equal(state.notes[0].body, 'Ask about viability\nin class');
     assert.match(await html('/cases/us-410-113'), /Ask about viability/); assert.match(await html('/history'), /Ask about viability/);
-    await submit('/history', 'name="case"', {}); assert.equal(state.notes.length, 0);
+    await submit('/history', 'Yes, remove it', {}); assert.equal(state.notes.length, 0);
   });
   await step('history can be paused, trimmed and cleared', async () => {
     await submit('/history', 'Pause history', {}); assert.deepEqual(await (await keep({ kind: 'case', id: 'us-393-503' })).json(), { saved: false }); assert.match(await html('/history'), /History is paused/);

@@ -5,12 +5,13 @@ import { OpinionTag, VERB } from '@/components/ui';
 import { CopyButton } from '@/components/copy-button';
 import { ReportForm } from '@/components/auth-forms';
 import { SignUpWall } from '@/components/sign-up-wall';
-import { report, saveNote } from '@/app/auth/actions';
+import { fileCase, report, saveNote } from '@/app/auth/actions';
 import { NoteForm } from '@/components/history-parts';
 import { RememberCase } from '@/components/remember';
 import { BriefBox } from '@/components/brief';
 import { BRIEF_ON } from '@/lib/brief';
-import { briefFor, noteFor } from '@/lib/history';
+import { CourseBox } from '@/components/courses';
+import { briefFor, coursesFor, marksFor, noteFor } from '@/lib/history';
 import { isTop, reach } from '@/lib/courts';
 import { LIMITS } from '@/lib/plans';
 import { left, usage } from '@/lib/usage';
@@ -46,7 +47,7 @@ export default async function CasePage({ params }: P) {
   const who = await viewer();
   // Without an account, none of the opinion text leaves the server.
   const ops = who.full ? all : [];
-  const [note, brief, plan] = who.user ? await Promise.all([noteFor(id, who.user.id), briefFor(id, who.user.id), usage()]) : [null, null, null];
+  const [note, brief, plan, marks, courses] = who.user ? await Promise.all([noteFor(id, who.user.id), briefFor(id, who.user.id), usage(), marksFor(id, who.user.id), coursesFor(id, who.user.id)]) : [null, null, null, null, null];
   const top = isTop(c);
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
@@ -72,8 +73,10 @@ export default async function CasePage({ params }: P) {
 
       {!who.full && <div className="mt-8"><SignUpWall title="Read this case free" next={`/cases/${id}`}>An account opens all {c.words.toLocaleString('en-US')} words, a case brief and a place for your notes. It costs nothing. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
       {who.user && <RememberCase id={id} />}
-      {who.user && <BriefBox key={id} id={id} start={brief} live={BRIEF_ON} note={plan ? `${left(plan, 'brief')} of ${LIMITS[plan.pro ? 'pro' : 'free'].brief} briefs left this month.` : ''} />}
+      {who.user && <BriefBox key={id} id={id} start={brief} marks={marks} live={BRIEF_ON} note={plan ? `${left(plan, 'brief')} of ${LIMITS[plan.pro ? 'pro' : 'free'].brief} briefs left this month.` : ''} />}
       {who.user && (note === null ? <p className="mt-6 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details id="notes" open={note !== ''} className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>)}
+
+      {courses && <section aria-label="Your courses" className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-4"><h2 className="mb-2 text-xl">{courses.here.length ? 'Your courses' : 'Save to a course'}</h2><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></section>}
 
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
 

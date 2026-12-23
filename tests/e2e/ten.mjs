@@ -80,11 +80,23 @@ try {
     const q = judge.questions[0].q, answer = `Because Tinker protects what ${s.mark} said.`; const notes = await Promise.all(Array.from({ length: 6 }, () => s.post('/api/practice', { precedent, question: q, answer }))); assert.deepEqual(tally(notes), { 200: 5, 429: 1 });
     assert.equal((await s.post('/api/history', { kind: 'practice', question: precedent.question, turns: [{ q, answer, feedback: notes.find((n) => n.feedback).feedback }] })).saved, true);
   }));
+  await step('everyone marks up a brief, files it under a course and finds it again', () => each(async (s) => {
+    const id = 'us-393-503', h = await s.page(`/cases/${id}`); assert.match(h, /Your highlights and comments/); assert.match(h, /Save to a course/);
+    const put = (b) => s.post('/api/marks', { case: id, id: null, style: 'yellow', quote: 'the student', start: 3, note: '', ...b });
+    const one = await put({}), two = await put({ style: 'note', note: `Ask ${s.mark} about vests` }); assert.equal(one.status, 200, JSON.stringify(one)); assert.equal((await put({ id: one.id, style: 'pink' })).id, one.id);
+    assert.equal((await put({ case: 'us-410-113' })).status, 409); assert.equal((await put({ style: 'red' })).status, 400); assert.equal((await s.go('/api/marks', { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, body: '{}' })).status, 403);
+    const course = `Con Law ${s.mark}`; assert((await s.form(`/cases/${id}`, 'name="course"', { course })).status < 400); let mine = await s.page('/history'); assert(mine.includes(course)); assert(mine.includes(`Ask ${s.mark} about vests`)); assert.match(mine, /2 highlights and comments/);
+    assert.match(await s.page(`/history?course=${encodeURIComponent(course)}`), /Rename or remove this course/); const found = await s.page('/history?q=vests'); assert.match(found, /In your highlights and comments/); assert.match(await s.page('/history?q=nosuchword'), /Nothing in your briefs/);
+    assert.match(await s.page('/history?q=armband%20student'), /Search my cases/); await s.form('/history', 'Yes, clear it', {}); mine = await s.page('/history'); assert(mine.includes(`Ask ${s.mark} about vests`), 'clearing recent activity kept the marks');
+    assert.equal((await s.post('/api/marks', { remove: one.id })).status, 200); assert.match(await s.page('/history'), /1 highlight or comment/); assert(two.id);
+    if (s === shopper) { await s.form('/history', 'value="us-393-503"/><p>', {}); assert(!(await s.page('/history')).includes(course)); }
+    assert.equal((await s.post('/api/history', { kind: 'practice', question: 'Can a school do this?', turns: [{ q: 'Why does Tinker help you here?', answer: `what ${s.mark} said`, feedback: { mark: 'close', good: 'ok', push: 'Say more about Tinker.', better: '' } }] })).status, 200);
+  }));
   await step('nobody can see anyone else, even by asking the database directly', () => each(async (s) => {
     const h = `${await s.page('/history')}${await s.page('/cases/us-410-113')}${await s.page('/account')}`; assert(h.includes(`Private note ${s.mark}`)); assert(h.includes(`what ${s.mark} said`));
     for (const o of all) if (o !== s) assert(!h.includes(o.mark) && !h.includes(o.email), `${s.email} saw ${o.email}`);
     const raw = async (t) => (await fetch(`${DB}/rest/v1/${t}?select=*`, { headers: { authorization: `Bearer ${s.token()}`, apikey: 'test' } })).text();
-    for (const t of ['history', 'notes', 'profiles']) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
+    for (const t of ['history', 'notes', 'profiles', ...(s === shopper ? [] : ['marks', 'case_courses'])]) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
     for (const t of ['reports', 'subscriptions', 'ask_log']) assert.match(await raw(t), /permission denied/);
   }));
   await step('one student buys Pro in test mode and only they get it', async () => {

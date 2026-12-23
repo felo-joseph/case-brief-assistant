@@ -120,7 +120,8 @@ create policy "read own notes" on public.notes for select to authenticated using
 drop policy if exists "delete own notes" on public.notes;
 create policy "delete own notes" on public.notes for delete to authenticated using ((select auth.uid()) = user_id);
 
--- Adds one item for the person asking and keeps their newest 300. Cases and
+-- Adds one item for the person asking and keeps their newest 300. Briefs do not
+-- count toward the 300, because people highlight and file them. Cases and
 -- checks are skipped while history is paused. A reading is saved by a button,
 -- so it always counts. Returns whether it was saved.
 create or replace function public.remember(p_kind text, p_title text, p_ref text default null, p_data jsonb default null) returns boolean language plpgsql security definer set search_path = '' as $$
@@ -130,7 +131,7 @@ begin
   if p_kind <> 'reading' and not coalesce((select save_history from public.profiles where id = me), false) then return false; end if;
   insert into public.history (user_id, kind, ref, title, data) values (me, p_kind, p_ref, p_title, p_data)
   on conflict (user_id, ref) do update set seen_at = now(), title = excluded.title;
-  delete from public.history where id in (select id from public.history where user_id = me order by seen_at desc, id desc offset 300);
+  delete from public.history where id in (select id from public.history where user_id = me and kind <> 'brief' order by seen_at desc, id desc offset 300);
   return true;
 end $$;
 create or replace function public.save_note(p_case text, p_body text) returns void language plpgsql security definer set search_path = '' as $$
@@ -253,3 +254,120 @@ create table if not exists public.billing_emails (
 alter table public.billing_emails enable row level security;
 revoke all on public.billing_emails from anon, authenticated;
 grant select, insert on public.billing_emails to service_role;
+
+-- Highlights, underlines and comments on a saved brief. They belong to the brief,
+-- so removing the brief removes them.
+create table if not exists public.marks (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  brief_id bigint not null references public.history (id) on delete cascade,
+  case_id text not null check (char_length(case_id) <= 30),
+  style text not null check (style in ('yellow', 'green', 'blue', 'pink', 'underline', 'note')),
+  quote text not null check (char_length(quote) between 1 and 3000),
+  start_at int not null check (start_at >= 0),
+  note text not null default '' check (char_length(note) <= 3000),
+  created_at timestamptz not null default now(),
+  check (style <> 'note' or note <> '')
+);
+create index if not exists marks_brief on public.marks (brief_id);
+create index if not exists marks_user on public.marks (user_id, case_id);
+-- Which courses a case is filed under. A course exists while a case is in it.
+create table if not exists public.case_courses (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  case_id text not null check (char_length(case_id) <= 30),
+  course text not null check (char_length(course) between 1 and 60),
+  added_at timestamptz not null default now(),
+  primary key (user_id, case_id, course)
+);
+alter table public.marks enable row level security;
+alter table public.case_courses enable row level security;
+revoke all on public.marks, public.case_courses from anon, authenticated;
+grant select, delete on public.marks, public.case_courses to authenticated;
+drop policy if exists "read own marks" on public.marks;
+create policy "read own marks" on public.marks for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "delete own marks" on public.marks;
+create policy "delete own marks" on public.marks for delete to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "read own courses" on public.case_courses;
+create policy "read own courses" on public.case_courses for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "delete own courses" on public.case_courses;
+create policy "delete own courses" on public.case_courses for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Adds a mark, or changes the color or comment of one. Returns its number, or
+-- null when there is no saved brief to put it on.
+create or replace function public.save_mark(p_case text, p_id bigint, p_style text, p_quote text, p_start int, p_note text) returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  brief bigint;
+  out_id bigint;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if p_id is not null then
+    update public.marks set style = p_style, note = p_note where id = p_id and user_id = me returning id into out_id;
+    return out_id;
+  end if;
+  select id into brief from public.history where user_id = me and ref = 'brief-' || p_case;
+  if brief is null then return null; end if;
+  if (select count(*) from public.marks where brief_id = brief) >= 500 then raise exception 'too many marks'; end if;
+  insert into public.marks (user_id, brief_id, case_id, style, quote, start_at, note) values (me, brief, p_case, p_style, p_quote, p_start, p_note) returning id into out_id;
+  return out_id;
+end $$;
+-- Files a case under a course. "con law" and "Con Law" are the same course.
+create or replace function public.save_course(p_case text, p_course text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  clean text := regexp_replace(btrim(p_course), '\s+', ' ', 'g');
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  clean := coalesce((select course from public.case_courses where user_id = me and lower(course) = lower(clean) limit 1), clean);
+  if (select count(*) from public.case_courses where user_id = me) >= 5000 then raise exception 'too many courses'; end if;
+  insert into public.case_courses (user_id, case_id, course) values (me, p_case, clean) on conflict do nothing;
+end $$;
+-- Renames a course on every case. An empty new name takes the label off.
+create or replace function public.rename_course(p_from text, p_to text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  clean text := regexp_replace(btrim(p_to), '\s+', ' ', 'g');
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if clean <> '' then
+    clean := coalesce((select course from public.case_courses where user_id = me and lower(course) = lower(clean) and course <> p_from limit 1), clean);
+    if clean = p_from then return; end if;
+    insert into public.case_courses (user_id, case_id, course) select me, case_id, clean from public.case_courses where user_id = me and course = p_from on conflict do nothing;
+  end if;
+  delete from public.case_courses where user_id = me and course = p_from;
+end $$;
+-- Everything someone kept about each case, newest first: brief, notes, courses,
+-- and their latest marks. The brief itself stays out to keep this small.
+create or replace function public.my_cases() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(x) order by x.at desc) from (
+    select c.case_id, h.id as brief, coalesce(left(n.body, 600), '') as note,
+      coalesce((select jsonb_agg(k.course order by lower(k.course)) from public.case_courses k where k.user_id = me and k.case_id = c.case_id), '[]') as courses,
+      (select count(*) from public.marks m where m.user_id = me and m.case_id = c.case_id) as marks,
+      coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'style', m.style, 'quote', left(m.quote, 400), 'note', m.note) order by m.id desc) from (select * from public.marks where user_id = me and case_id = c.case_id order by id desc limit 12) m), '[]') as latest,
+      greatest(h.seen_at, n.updated_at, (select max(added_at) from public.case_courses k where k.user_id = me and k.case_id = c.case_id), (select max(created_at) from public.marks m where m.user_id = me and m.case_id = c.case_id)) as at
+    from (select substr(ref, 7) case_id from public.history where user_id = me and kind = 'brief' and ref like 'brief-%' union select case_id from public.notes where user_id = me union select case_id from public.case_courses where user_id = me) c
+    left join public.history h on h.user_id = me and h.ref = 'brief-' || c.case_id
+    left join public.notes n on n.user_id = me and n.case_id = c.case_id
+  ) x), '[]'::jsonb);
+end $$;
+-- Finds every word someone typed inside their own briefs, marks and notes.
+create or replace function public.search_mine(p_q text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  words text[] := array(select w from unnest(regexp_split_to_array(lower(btrim(left(p_q, 200))), '\s+')) w where w <> '' limit 12);
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if cardinality(words) = 0 then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('case_id', r.case_id, 'kind', r.kind, 'text', substr(r.body, greatest(1, position(words[1] in lower(r.body)) - 80), 260)) order by r.at desc) from (
+    select * from (
+      select substr(h.ref, 7) as case_id, 'brief' as kind, h.title || '. ' || (select string_agg(v #>> '{}', ' ') from jsonb_path_query(h.data, 'strict $.**') v where jsonb_typeof(v) = 'string') as body, h.seen_at as at from public.history h where h.user_id = me and h.kind = 'brief'
+      union all select m.case_id, 'mark', case when m.note = '' then m.quote else m.note || ' (' || m.quote || ')' end, m.created_at from public.marks m where m.user_id = me
+      union all select n.case_id, 'note', n.body, n.updated_at from public.notes n where n.user_id = me
+    ) t where not exists (select 1 from unnest(words) w where position(w in lower(t.body)) = 0) order by t.at desc limit 100
+  ) r), '[]'::jsonb);
+end $$;
+revoke execute on function public.save_mark(text, bigint, text, text, int, text), public.save_course(text, text), public.rename_course(text, text), public.my_cases(), public.search_mine(text) from public, anon;
+grant execute on function public.save_mark(text, bigint, text, text, int, text), public.save_course(text, text), public.rename_course(text, text), public.my_cases(), public.search_mine(text) to authenticated;

@@ -116,14 +116,41 @@ export async function removeItem(f: FormData) {
   if (!user) redirect('/login?next=/history');
   const sb = await supabase();
   const id = Number(f.get('id'));
-  const r = f.has('case') ? await sb.from('notes').delete().eq('user_id', user.id).eq('case_id', text(f, 'case', 30)) : Number.isSafeInteger(id) && id > 0 ? await sb.from('history').delete().eq('user_id', user.id).eq('id', id) : { error: true };
+  const r = Number.isSafeInteger(id) && id > 0 ? await sb.from('history').delete().eq('user_id', user.id).eq('id', id) : { error: true };
   if (r.error) redirect('/history?problem=1');
   revalidatePath('/history');
+}
+/** Takes a case out of My cases: the brief with its marks, the notes and the courses. */
+export async function removeCase(f: FormData) {
+  const { user } = await viewer();
+  if (!user) redirect('/login?next=/history');
+  const sb = await supabase(), id = text(f, 'case', 30);
+  const done = await Promise.all([sb.from('history').delete().eq('user_id', user.id).eq('ref', `brief-${id}`), sb.from('notes').delete().eq('user_id', user.id).eq('case_id', id), sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id)]);
+  if (done.some((r) => r.error)) redirect('/history?problem=1');
+  revalidatePath('/history');
+}
+/** Adds a case to a course, or takes it out when `off` is set. */
+export async function fileCase(_: FormState, f: FormData): Promise<FormState> {
+  const { user } = await viewer();
+  if (!user) return { error: 'Log in again to change this.' };
+  const id = getInfo(text(f, 'case', 30))?.id, off = text(f, 'off', 60), course = text(f, 'course', 60), sb = await supabase();
+  if (!id || (!off && !course)) return { error: 'Type a course name first.' };
+  const { error } = off ? await sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id).eq('course', off) : await sb.rpc('save_course', { p_case: id, p_course: course });
+  if (error) return { error: 'We could not save that. Try again in a moment.' };
+  revalidatePath(`/cases/${id}`); revalidatePath('/history');
+  return {};
+}
+export async function renameCourse(f: FormData) {
+  if (!(await viewer()).user) redirect('/login?next=/history');
+  const to = f.get('drop') === '1' ? '' : text(f, 'to', 60);
+  if (!to && f.get('drop') !== '1') return;
+  const { error } = await (await supabase()).rpc('rename_course', { p_from: text(f, 'from', 60), p_to: to });
+  redirect(error ? '/history?problem=1' : '/history');
 }
 export async function clearHistory() {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/history');
-  const { error } = await (await supabase()).from('history').delete().eq('user_id', user.id);
+  const { error } = await (await supabase()).from('history').delete().eq('user_id', user.id).neq('kind', 'brief');
   redirect(error ? '/history?problem=1' : '/history');
 }
 export async function switchHistory(f: FormData) {

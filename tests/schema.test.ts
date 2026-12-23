@@ -69,6 +69,26 @@ describe('account database', () => {
     await expect(as(A, "select public.remember('reading', 'big', null, to_jsonb(repeat('x', 200001)))")).rejects.toThrow(/check constraint/);
     await expect(as(A, "select public.save_note('us-1-1', repeat('x', 10001))")).rejects.toThrow(/check constraint/);
   });
+  it('keeps marks, courses and saved cases private, and finds words in them', async () => {
+    const brief = JSON.stringify({ brief: { facts: 'A student wore a black armband.', holding: 'Schools need proof of disruption.' } });
+    for (const who of [A, B]) await as(who, `select public.remember('brief', 'Tinker v. Des Moines', 'brief-us-393-503', '${brief}')`);
+    const mark = (who: string, id: string, style: string, note: string, at = 'us-393-503') => as(who, `select public.save_mark('${at}', ${id}, '${style}', 'black armband', 17, '${note}') id`);
+    const id = String((await mark(A, 'null', 'yellow', '')).rows[0].id); expect((await mark(A, 'null', 'yellow', '', 'us-9-9')).rows[0].id).toBeNull();
+    expect((await mark(B, id, 'pink', 'stolen')).rows[0].id).toBeNull(); expect(String((await mark(A, id, 'green', 'ask about vests')).rows[0].id)).toBe(id);
+    expect((await as(A, 'select style, note from public.marks')).rows).toEqual([{ style: 'green', note: 'ask about vests' }]); expect((await as(B, 'select * from public.marks')).rows).toEqual([]);
+    expect((await as(B, 'delete from public.marks')).affectedRows).toBe(0); await expect(as(A, "update public.marks set note = 'x'")).rejects.toThrow(/permission denied/);
+    await expect(mark(A, 'null', 'red', '')).rejects.toThrow(/check constraint/); await expect(mark(A, 'null', 'note', '')).rejects.toThrow(/check constraint/);
+    const file = (who: string, c: string, n: string) => as(who, `select public.save_course('${c}', '${n}')`), courses = async (who: string) => (await as(who, 'select case_id, course from public.case_courses order by case_id, course')).rows;
+    await file(A, 'us-393-503', '  Con   Law '); await file(A, 'us-1-1', 'con law'); await file(A, 'us-393-503', 'Moot'); await file(B, 'us-393-503', 'Torts'); await expect(file(A, 'us-1-1', '  ')).rejects.toThrow(/check constraint/);
+    expect(await courses(A)).toEqual([{ case_id: 'us-1-1', course: 'Con Law' }, { case_id: 'us-393-503', course: 'Con Law' }, { case_id: 'us-393-503', course: 'Moot' }]);
+    await as(A, "select public.rename_course('Moot', 'CON LAW')"); expect((await courses(A)).map((r) => r.course)).toEqual(['Con Law', 'Con Law']); await as(A, "select public.rename_course('Con Law', 'Con Law I')"); expect((await courses(A)).map((r) => r.course)).toEqual(['Con Law I', 'Con Law I']); expect((await courses(B)).map((r) => r.course)).toEqual(['Torts']);
+    const mine = (await as(A, 'select public.my_cases() c')).rows[0].c as Record<string, unknown>[]; expect(mine.map((c) => c.case_id).sort()).toEqual(['us-1-1', 'us-393-503']); expect(mine.find((c) => c.case_id === 'us-393-503')).toMatchObject({ courses: ['Con Law I'], marks: 1, note: '', latest: [{ style: 'green', note: 'ask about vests', quote: 'black armband' }] });
+    const find = async (who: string, q: string) => ((await as(who, `select public.search_mine('${q}') r`)).rows[0].r as { kind: string }[]).map((r) => r.kind).sort();
+    expect(await find(A, 'ARMBAND')).toEqual(['brief', 'mark']); expect(await find(A, 'vests ask')).toEqual(['mark']); expect(await find(B, 'vests')).toEqual([]); expect(await find(A, 'second')).toEqual(['note']); expect(await find(A, 'holding')).toEqual([]); expect(await find(A, '%')).toEqual([]); expect(await find(A, ' ')).toEqual([]);
+    for (const q of ['select public.my_cases()', "select public.search_mine('x')", 'select * from public.marks', 'select * from public.case_courses', 'select * from public.billing_emails']) await expect(as(null, q), q).rejects.toThrow(/permission denied/); await expect(as(A, 'select * from public.billing_emails')).rejects.toThrow(/permission denied/);
+    await as(A, "select public.remember('check', 'More ' || n) from generate_series(1, 310) n"); expect((await as(A, 'select 1 from public.marks')).rows).toHaveLength(1); expect((await as(A, "select count(*)::int n from public.history where kind <> 'brief'")).rows).toEqual([{ n: 300 }]);
+    await as(A, "delete from public.history where kind = 'brief'"); expect((await as(A, 'select 1 from public.marks')).rows).toEqual([]);
+  });
   const use = async (who: string | null, kind: string, fresh = true) => (await as(who, `select public.start_use('${kind}', ${fresh}) r`)).rows[0].r;
   it('uses the same limits as the site shows', async () => {
     for (const plan of ['free', 'pro'] as const) for (const [k, n] of Object.entries(LIMITS[plan])) expect((await db.query(`select public.plan_limit('${k}', '${plan}') n`)).rows, `${plan} ${k}`).toEqual([{ n }]);
@@ -113,6 +133,6 @@ describe('account database', () => {
     expect((await db.query('select id from public.profiles')).rows).toEqual([{ id: B }]);
     expect((await db.query('select count(*)::int n from public.reports')).rows).toEqual([{ n: 0 }]);
     expect((await db.query('select * from public.subscriptions')).rows).toEqual([]);
-    for (const t of ['history', 'notes']) expect((await db.query(`select distinct user_id from public.${t}`)).rows).toEqual([{ user_id: B }]);
+    for (const t of ['history', 'notes', 'case_courses']) expect((await db.query(`select distinct user_id from public.${t}`)).rows).toEqual([{ user_id: B }]);
   });
 });

@@ -182,3 +182,26 @@ The site used to say they were written by hand. That was wrong, so it was change
 - `tests/e2e/ten.mjs` signs up ten students at once on this computer, against the real `supabase/schema.sql` and a stand-in AI. It checks accounts, limits, privacy, a test purchase, the monthly budget and deletion. It cannot judge how good AI answers are.
 - A real search on the preview had two issues and returned one. The other AI call had failed and nothing said so. Each issue now gets a second try, and an issue with no cases is listed under "Not covered above".
 - The failures were time limits: hard issues ran past 32 seconds, and a second, quicker try took about 10. The first try now stops at 25 seconds to leave room.
+
+## 2026-12-23: Billing emails, a billing page and canceling
+
+- Our own emails, sent with Resend, cover every money event: start, renewal, plan change, failed payment, cancellation, undoing one, end, and refund. Stripe's built-in ones do not cover starting or canceling, and Stripe does not send them in test mode.
+- Resend is free up to 100 emails a day but sends to other people only from a domain we own. Until `RESEND_API_KEY` and `BILLING_EMAIL_FROM` are set, nothing is sent and no page says it is.
+- Stripe tells us about each event through the webhook. If the email fails we answer with an error, so Stripe tries again. `billing_emails` records what went out, so nothing is sent twice.
+- The first payment gets one email that is both the welcome and the receipt. A card refused on Stripe's payment page gets no email, because the buyer sees it right there.
+- Canceling is on our own page, with the exact end date. If the last payment failed, there is no paid time left, so it ends right away and Stripe stops trying the card.
+- There is no button to switch between monthly and yearly yet. If someone is switched in Stripe, the email still goes out.
+- The test mode notice follows the Stripe key. It cannot be left on with a live key, or taken off with a test key. Steps to go live are in `docs/GO-LIVE.md`.
+
+## 2026-12-23: A friendlier Find Precedent
+
+- The checkbox about real clients is gone, because it scared people off. A short note asks people to leave out sensitive personal information and says AI reads the text. The rules about confidential files moved to the new Terms of Service.
+- The terms are our own draft. A lawyer has not read them. The refund rule (no refund for time already paid, but we fix mistakes) is Felo's to confirm.
+
+## 2026-12-23: Highlights, comments and courses
+
+- On a brief, people can highlight in four colors, underline, and comment on any words. The browser paints the marks, so the brief itself is never changed. Marks are stored as the words plus their position, so they are found again if the text around them moves.
+- Courses work like tags, not folders: one case can be in Constitutional Law and Moot Court at once. A course exists while a case is in it, so there are no empty ones to clean up.
+- My History now starts with My cases, one row per case with its brief, notes, highlights and courses. Search looks inside all of them.
+- Briefs no longer count toward the 300 item limit, and clearing recent activity keeps them. Removing a case asks first and says what goes.
+- Highlighting works on briefs only for now, not on the full opinions.

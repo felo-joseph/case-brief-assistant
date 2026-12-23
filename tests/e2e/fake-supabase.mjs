@@ -42,7 +42,7 @@ export function start(port, db) {
     const me = who(); if (!me) return send(401, { message: 'no' });
     if (p === '/rest/v1/profiles') { const row = state.profiles.get(u.searchParams.get('id')?.slice(3)); if (!row || row.id !== me.id) return send(200, []); if (req.method === 'PATCH') Object.assign(row, body); return send(200, [row]); }
     if (p === '/rest/v1/reports') { state.reports.push(body); return send(201); }
-    if (state.broken && /history|notes|remember|save_note/.test(p)) return send(404, { code: 'PGRST205', message: 'no such table' });
+    if (state.broken && /history|notes|remember|save_note|my_cases|marks|courses/.test(p)) return send(404, { code: 'PGRST205', message: 'no such table' });
     if (p === '/rest/v1/rpc/remember') {
       if (body.p_kind !== 'reading' && !state.profiles.get(me.id).save_history) return send(200, false);
       const old = body.p_ref && state.history.find((x) => x.user_id === me.id && x.ref === body.p_ref);
@@ -53,10 +53,12 @@ export function start(port, db) {
     if (p === '/rest/v1/rpc/my_usage') { const s = state.subs.get(me.id), used = {}; for (const x of state.uses) used[x.kind] = (used[x.kind] ?? 0) + 1; return send(200, { pro: ['active', 'past_due'].includes(s?.status) && Date.parse(s.until) > Date.now(), gift: false, until: s?.until ?? null, ending: s?.ending ?? false, billing: Boolean(s?.customer), told: Boolean(state.profiles.get(me.id).wants_pro_at), used }); }
     if (p === '/rest/v1/rpc/want_pro') { state.profiles.get(me.id).wants_pro_at = body.p_on ? 'now' : null; return send(204); }
     if (p === '/rest/v1/rpc/save_note') { state.notes = state.notes.filter((n) => n.user_id !== me.id || n.case_id !== body.p_case); if (body.p_body) state.notes.push({ user_id: me.id, case_id: body.p_case, body: body.p_body, updated_at: new Date().toISOString() }); return send(204); }
+    if (p === '/rest/v1/marks' || p === '/rest/v1/case_courses') return send(200, []);
+    if (p === '/rest/v1/rpc/my_cases') { const k = { courses: [], marks: 0, latest: [], note: '', brief: null }; return send(200, [...state.notes.filter((n) => n.user_id === me.id).map((n) => ({ ...k, case_id: n.case_id, note: n.body, at: n.updated_at })), ...state.history.filter((h) => h.user_id === me.id && h.kind === 'brief').map((h) => ({ ...k, case_id: h.ref.slice(6), brief: h.id, at: h.seen_at }))]); }
     if (p === '/rest/v1/history' || p === '/rest/v1/notes') {
       const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id', 'ref'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k));
-      if (req.method === 'DELETE') { state[t] = state[t].filter((x) => !hit(x)); return send(204); }
-      return send(200, state[t].filter(hit));
+      if (req.method === 'DELETE') { state[t] = state[t].filter((x) => !hit(x) || u.searchParams.get('kind') === `neq.${x.kind}`); return send(204); }
+      return send(200, state[t].filter((x) => hit(x) && u.searchParams.get('kind') !== `neq.${x.kind}`));
     }
     if (p === '/rest/v1/rpc/delete_my_account') { state.users.delete(me.id); state.profiles.delete(me.id); return send(204); }
     send(404, { message: p });
