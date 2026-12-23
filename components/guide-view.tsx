@@ -30,7 +30,7 @@ export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: stri
       <div className="mt-7 max-w-3xl rounded-2xl bg-[#fbf0d5] p-5 sm:p-6">
         <Part title="Deadlines" lines={g.deadlines} id={id} />
         {!g.deadlines.length && <><h3 className="text-2xl font-bold">Deadlines</h3><p className="mt-2 text-lg">We could not confirm a time limit for this, so we left it out. There may still be one, and it can be short.</p></>}
-        <p className="mt-4 border-t border-ink/15 pt-4"><strong>The date on the papers comes first.</strong> If the papers give a deadline or a court date, that is the one to follow. The court clerk can confirm it for free.</p>
+        <p className="mt-4 border-t border-ink/15 pt-4"><strong>The date on the papers comes first.</strong> If the papers give a deadline or a court date, that is the one to follow. If you are not sure, ask the court clerk.</p>
       </div>
       <Part title="How it usually goes" lines={g.steps} id={id} ordered className="mt-9" />
       <Part title="What courts look at" lines={g.matters} id={id} className="mt-9" />

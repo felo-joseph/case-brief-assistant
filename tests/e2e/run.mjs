@@ -46,9 +46,9 @@ try {
     for (const p of ['/api/ask', '/api/precedent', '/api/brief', '/api/practice', '/api/check', '/api/history', '/api/guidance']) assert.equal((await go(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"cites":[],"id":"us-393-503"}' })).status, 401, p);
     assert.equal(calls.length, 0);
   });
-  await step('the home page puts Find Precedent first and the plans near the end', async () => {
+  await step('the home page opens with a case to try, and puts the plans near the end', async () => {
     const h = await html('/'); const at = (t) => { const i = h.indexOf(t); assert(i > 0, t); return i; };
-    assert(at('Find the cases on your side') < at('Pick what you need help with')); assert(at('id="ask-title"') < at('id="pricing"')); assert(at('id="pricing"') < at('Start with the case you have due next'));
+    assert(at('You be the judge') < at('Pick what you need help with')); assert(at('Three Iowa students wore black armbands') < at('Pick what you need help with')); assert(h.indexOf('Find Precedent', h.indexOf('id="tab-')) < h.indexOf('id="tab-ask"')); assert.doesNotMatch(h, /From students who use it/); assert(h.length < 200_000, `home is ${h.length}`); assert(at('id="ask-title"') < at('id="pricing"')); assert(at('id="pricing"') < at('Start with the case you have due next'));
     assert.match(h, /not on sale yet/); assert.doesNotMatch(h, /Find precedent/); assert.match(h, /href="\/signup"/);
     for (const [from, want] of [['/both-sides', '/precedent'], ['/flip', '/precedent'], ['/read', '/check']]) assert.equal(to(await go(from)), want);
   });

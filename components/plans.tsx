@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { wantPro } from '@/app/auth/actions';
+import { Icon } from '@/components/icons';
 import { AUTH_ON } from '@/lib/auth-config';
 import { LIMITS, PRICE, type Plan } from '@/lib/plans';
 import { useSignedIn } from '@/lib/signed-in';
@@ -54,4 +55,9 @@ export function LastStep() {
   return member || !AUTH_ON
     ? <><Link className="btn" href="/precedent">Find Precedent</Link><Link className="btn-quiet border-white! text-ink" href="/cases">Read a case</Link></>
     : <><Link prefetch={false} className="btn" href="/signup">Sign up free</Link><Link prefetch={false} className="btn-quiet border-white! text-ink" href="/login">Log in</Link></>;
+}
+/** The main button at the top. Members go to a tool, not to a sign-up form. */
+export function StartButton() {
+  const member = useSignedIn();
+  return member || !AUTH_ON ? <Link className="btn-sun min-h-14 px-7 text-lg" href="/precedent">Find Precedent<Icon name="arrow" size={22} /></Link> : <Link prefetch={false} className="btn-sun min-h-14 px-7 text-lg" href="/signup">Sign up free<Icon name="arrow" size={22} /></Link>;
 }

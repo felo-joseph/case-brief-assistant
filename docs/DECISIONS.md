@@ -218,3 +218,16 @@ The site used to say they were written by hand. That was wrong, so it was change
 ## 2026-12-23: Shorter answers
 
 - Answers start with the short version: one or two sentences for a simple question, up to 100 words when the rule has real exceptions. "Show more detail" opens the rest. Both parts come from one AI call, so the button costs nothing and is instant.
+
+## 2026-12-23: Security pass
+
+- Added a page policy, a hidden session cookie, a per-minute brake on every form and tool, checks for leaked keys, and automatic checks on GitHub. SECURITY.md lists all of it, what is still open, and what Felo does by hand.
+- Scripts written into the page are still allowed, because the strict alternative makes every page slower. It is on the roadmap.
+
+## 2026-12-23: New landing page
+
+- The first screen is now something to do, not only something to read. A visitor gets the facts of a real case, votes, and sees how the court ruled and what the dissent said. No account, and no AI cost, because the three cases are prepared.
+- Quotes and page numbers in those cases come from our library. The page will not build if one does not match.
+- Six long sections became one picker with an example of each tool. Nothing moves by itself, because people skip things that do.
+- There are no reviews, user counts or logos. A section for student quotes is ready in lib/demo.ts and stays hidden until there are real ones.
+- landing-research.md has the evidence.

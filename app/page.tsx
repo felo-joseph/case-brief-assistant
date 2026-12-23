@@ -3,15 +3,20 @@ import Link from 'next/link';
 import { AskForm } from '@/components/ask-form';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icons';
-import { CaseLine, SearchBox, Steps, toolVars } from '@/components/ui';
-import { LastStep, Plans } from '@/components/plans';
+import { Showcase, type Show } from '@/components/showcase';
+import { SpotFake } from '@/components/spot-fake';
+import { CaseLine, SearchBox, toolVars } from '@/components/ui';
+import { LastStep, Plans, StartButton } from '@/components/plans';
 import { AUTH_ON } from '@/lib/auth-config';
 import { PRO_ON, TEST } from '@/lib/billing';
-import { countCases, countCites, countCourts, getMany } from '@/lib/db';
+import { ready } from '@/lib/answers';
+import { STUDENT_QUOTES, demos } from '@/lib/demo';
+import { SAMPLE_GUIDE } from '@/lib/guidance-sample';
+import { countCases, countCites, countCourts, getInfo, getMany } from '@/lib/db';
 import { LIMITS, PRICE } from '@/lib/plans';
 import { COLLECTIONS } from '@/lib/collections';
 import { samplePrecedent } from '@/lib/samples';
-import { TOOLS, tool, type ToolId } from '@/lib/tools';
+import { tool, type ToolId } from '@/lib/tools';
 import report from '@/data/check.json';
 
 const total = countCases().toLocaleString('en-US'), many = countCourts();
@@ -28,91 +33,66 @@ const FAQS = [
 ] as const;
 const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
 
-function Side({ label, color, quote, where }: { label: string; color: string; quote: string; where: string }) {
-  return <figure className="flex flex-1 flex-col"><p className="self-start rounded-lg px-3 py-1 font-bold text-white" style={{ background: color }}>{label}</p><blockquote className="my-4 font-body text-lg leading-relaxed sm:text-xl">“{quote}”</blockquote><figcaption className="mt-auto text-[15px] text-soft"><Link className="link" href="/cases/us-594-180">Mahanoy v. B. L.</Link>, {where}</figcaption></figure>;
+const P = 'part rounded-2xl bg-white p-4 sm:p-5';
+function Example({ title, children, cta, href }: { title: string; children: React.ReactNode; cta: string; href: string }) {
+  return <div className="flex h-full flex-col"><h3 className="text-3xl font-extrabold sm:text-4xl">{title}</h3><div className="mt-5 grid gap-3">{children}</div><p className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6"><Link className="btn" href={href}>{cta}<Icon name="arrow" size={20} /></Link><span className="text-[15px]">This is a sample.</span></p></div>;
 }
-function Feature({ id, name, icon, title, what, when, demo, cta, href, swap, steps = true }: { id: ToolId; name?: string; icon?: 'gavel'; title: string; what?: string; when?: string; demo: React.ReactNode; cta: string; href?: string; swap?: boolean; steps?: boolean }) {
-  const t = tool(id);
-  return (
-    <section className="rounded-3xl bg-(--t) p-6 sm:p-10" style={toolVars(t)} aria-label={name ?? t.name}>
-      <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-        <div className={swap ? 'lg:order-2' : ''}>
-          <p className="flex flex-wrap items-center gap-3 text-lg font-bold text-(--c)"><span className="grid size-12 place-items-center rounded-xl bg-(--c) text-white"><Icon name={icon ?? id} size={28} /></span>{name ?? t.name}</p>
-          <h3 className="mt-5 text-3xl font-extrabold sm:text-4xl">{title}</h3>
-          <p className="mt-3 max-w-[50ch] text-lg">{what ?? t.what}</p>
-          <p className="mt-3 max-w-[50ch]"><strong>Good for when:</strong> {(when ?? t.when)[0].toLowerCase() + (when ?? t.when).slice(1)}</p>
-          <p className="mt-6"><Link className="btn" href={href ?? t.href}>{cta}<Icon name="arrow" size={20} /></Link></p>
-        </div>
-        <div className="rounded-2xl bg-white p-5 sm:p-7">{demo}</div>
-      </div>
-      {steps && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
-    </section>
-  );
+function shows(): Show[] {
+  const issue = samplePrecedent().issues[0], G = SAMPLE_GUIDE;
+  const one = (id: ToolId, name: string, line: string, panel: () => React.ReactNode, more: Partial<Show> = {}): Show => { const t = tool(id); return { id, icon: id, name, line, color: t.color, tint: t.tint, panel: panel(), ...more }; };
+  return [
+    one('precedent', 'Find Precedent', 'Cases for you, and against you', () => <Example title="Know your best cases, and theirs" cta="See the full sample" href="/precedent">
+      <p className={`${P} text-lg font-bold`}>{issue.question}</p>
+      {([['Helps you', issue.for[0], 'text-court'], ['Could be used against you', issue.against[0], 'text-other']] as const).map(([h, x, fg]) => x && <div key={h} className={P}><p className={`font-bold ${fg}`}>{h}</p><p className="mt-1 font-body text-lg font-semibold">{x.name}</p><p>{x.why}</p></div>)}</Example>),
+    one('cases', 'Case briefs', 'Every point backed by a quote', () => <Example title="Read it, then check what you understood" cta="Find your case" href="/cases">
+      {[['What happened', 'The facts, and how the case got to court'], ['What the court decided, and why', 'Each reason with the exact words behind it'], ['What the dissent said', 'Labeled, so you never cite it as the law'], ['What your professor might ask', 'Questions to answer out loud']].map(([x, y]) => <div key={x} className={P}><p className="text-lg font-bold">{x}</p><p className="text-soft">{y}</p></div>)}</Example>),
+    one('precedent', 'Practice with a judge', 'Hard questions about your case', () => <Example title="Hear the hard questions first" cta="Start with a search" href="/precedent">
+      <div className={P}><p className="font-bold text-(--c)">The judge asks</p><p className="mt-1 font-body text-xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p></div>
+      <div className={P}><p className="font-bold text-(--c)">You answer</p><p className="mt-1">In your own words, typed out, the way you would say it standing up.</p></div>
+      <div className={P}><p className="font-bold text-(--c)">Then you see</p><p className="mt-1">What worked, what the judge would press, and how to make it stronger.</p></div></Example>, { id: 'judge', icon: 'gavel', color: '#8a5a00', tint: '#fbf0d5' }),
+    one('check', 'Is it real?', 'Catch citations that do not exist', () => <Example title="Check a whole paper in one go" cta="Check your citations" href="/check">
+      {[['Found', '#0b7a43', 'Tinker v. Des Moines, 393 U.S. 503', 'A real case starts on that page.'], ["Doesn't match", '#9a5b00', 'Smith v. Jones, 347 U.S. 483', 'That page is Brown v. Board of Education.']].map(([st, c, name, why]) => <div key={name} className={P}><span className="stamp" style={{ color: c }}>{st}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></div>)}</Example>),
+    one('ask', 'Ask a question', 'Short answers with sources', () => { const r = ready('hearsay')!; return <Example title="Stuck on a word? Ask." cta="Ask a question" href="/ask">
+      <p className={`${P} text-lg font-bold`}>{r.q}</p><p className={`${P} text-lg`}>{r.paras[0].text}</p><div className={P}><p className="font-bold text-(--c)">Source</p><p>{r.sources[0].title}</p></div></Example>; }),
+    one('guidance', 'Legal Guidance', 'For a real situation', () => <Example title="Got a legal letter? Start here." cta="See the full sample" href="/guidance">
+      <p className={`${P} text-lg font-bold`}>{G.topic}</p>
+      <div className={P}><p className="font-bold text-(--c)">Deadline</p><p className="mt-1 text-lg">{G.deadlines[0].text}</p></div>
+      <div className={P}><p className="font-bold text-(--c)">What usually comes next</p><p className="mt-1">{G.steps[1].text}</p></div>
+      <p className={P}>General information with its sources. It does not replace a lawyer.</p></Example>, { pro: true }),
+  ];
 }
-
-const STAMPS = [
-  ['Found', '#0b7a43', 'Tinker v. Des Moines, 393 U.S. 503', 'A real case starts on that page.'],
-  ["Doesn't match", '#9a5b00', 'Smith v. Jones, 347 U.S. 483', 'That page is Brown v. Board of Education.'],
-  ["Doesn't match", '#9a5b00', 'Varghese v. China Southern Airlines, 925 F.3d 1339', 'An AI tool made this case up. Lawyers cited it in court.'],
-];
+const REAL = [['nh-84-114', 'A doctor promised a perfect hand. The patient got a hairy one.'], ['us-317-111', 'A farmer got in trouble for growing wheat to feed his own farm.']] as const;
 
 export default function Home() {
-  const n = countCases(), PRE = samplePrecedent();
+  const n = countCases(), [hand, wheat] = REAL.map(([id, about]) => { const c = getInfo(id)!; return { name: c.name, cite: `${c.cite} (${c.year})`, about, href: `/cases/${id}` }; });
   return (
     <div className="flush">
-      <Hero
-        court={<Side label="The Court said" color="#1c3768" quote="Third, the school itself has an interest in protecting a student's unpopular expression, especially when the expression takes place off campus." where="page 190" />}
-        other={<Side label="The dissent said" color="#8f1d2c" quote="it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment." where="page 212" />}
-      >
-        <h1 className="text-[2.6rem] font-extrabold sm:text-6xl">Find the cases on your side. And the ones that aren&apos;t.</h1>
-        <p className="mt-5 max-w-[46ch] text-xl">Add the case you are arguing. Get real precedent for you and against you, with the exact words from each decision. Made for pre-law and law students.</p>
-        <p className="mt-7"><Link className="btn-sun min-h-14 px-7 text-lg" href="/precedent">Find Precedent<Icon name="arrow" size={22} /></Link></p>
-        <p className="mt-9 mb-3 font-semibold">Or look up a case you were assigned</p>
-        <div className="max-w-xl text-ink [&_.btn]:bg-white [&_.btn]:text-ink"><SearchBox big /></div>
-        <p className="mt-3">Try <Link className="font-semibold underline underline-offset-4" href="/cases?q=Tinker">Tinker</Link>, <Link className="font-semibold underline underline-offset-4" href="/cases?q=410+U.S.+113">410 U.S. 113</Link> or <Link className="font-semibold underline underline-offset-4" href="/cases?q=cell+phone+search+warrant">cell phone search warrant</Link></p>
+      <Hero demos={demos()}>
+        <h1 className="text-[2.7rem] font-extrabold sm:text-6xl">Walk into class knowing both sides.</h1>
+        <p className="mt-5 max-w-[44ch] text-xl">Read real court cases with a clear brief beside them. See the cases for your side and against it. Made for pre-law and law students.</p>
+        <p className="mt-7 flex flex-wrap items-center gap-3"><StartButton /><a className="btn min-h-14 border-2 border-white/40 px-6 text-lg lg:hidden" href="#try">Try a case first</a></p>
+        <p className="mt-4 font-semibold">The Free plan never asks for a card.</p>
       </Hero>
 
-      <section className="wrap py-14 sm:py-20">
-        <h2 className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOLS.map((t) => (
-            <li key={t.id} style={toolVars(t)} className="first:sm:col-span-2 last:sm:col-span-2 first:lg:col-span-3 last:lg:col-span-1">
-              <Link href={t.href} className={`group flex h-full flex-col rounded-3xl p-6 transition-transform hover:-translate-y-1 bg-(--c) text-white`}>
-                <span className="flex items-center justify-between"><Icon name={t.id} size={44} /></span>
-                <span className="mt-8 text-2xl font-extrabold">{t.name}</span>
-                <span className="mt-1 mb-5 text-lg leading-snug">{t.what}</span>
-                <span className="mt-auto inline-flex items-center gap-2 font-bold group-hover:underline underline-offset-4">Open {t.name.replace('?', '')}<Icon name="arrow" size={20} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <section aria-label="The library" className="border-b border-line"><dl className="wrap grid gap-x-8 gap-y-4 py-7 sm:grid-cols-3">
+        {[[n.toLocaleString('en-US'), 'real cases, free to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can check'], ['0', 'PDFs we keep. We never save your documents']].map(([x, y]) => <div key={y} className="flex items-center gap-4"><dd className="order-first font-display text-4xl font-extrabold text-court">{x}</dd><dt className="leading-snug font-semibold">{y}</dt></div>)}</dl></section>
+
+      <section className="wrap py-14 sm:py-20" aria-labelledby="tools-title">
+        <h2 id="tools-title" className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
+        <Showcase items={shows()} />
       </section>
 
-      <section className="bg-sun">
-        <div className="wrap grid items-center gap-10 py-14 lg:grid-cols-[1.2fr_1fr]">
-          <div><h2 className="text-4xl font-extrabold sm:text-5xl">AI tools can make up cases that sound real.</h2><p className="mt-4 max-w-[52ch] text-lg">In 2023, a federal judge in New York fined two lawyers and their firm $5,000 after they filed a brief with cases ChatGPT had invented. The case is <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>. Check yours before you turn anything in.</p></div>
-          <dl className="grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
-            {[[n.toLocaleString('en-US'), 'cases to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can look up'], ['0', 'PDFs we keep. Your documents are never saved']].map(([a, b]) => <div key={b} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3 lg:grid lg:grid-cols-[14rem_1fr] lg:items-center"><dt className="font-semibold">{b}</dt><dd className="font-display text-4xl font-extrabold lg:order-first sm:text-5xl">{a}</dd></div>)}
-          </dl>
-        </div>
-      </section>
+      <section className="bg-sun"><div className="wrap py-14 sm:py-16">
+        <h2 className="max-w-[22ch] text-4xl font-extrabold sm:text-5xl">AI made up one of these cases. Which one?</h2>
+        <div className="mt-8"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>. <Link className="font-semibold underline underline-offset-4" href="/check">Check your own paper</Link>.</SpotFake></div>
+      </div></section>
 
-      <section className="wrap grid gap-6 py-14 sm:py-20">
-        <div className="mb-4"><h2 className="text-4xl font-extrabold sm:text-5xl">See how each one works</h2><p className="mt-3 max-w-[60ch] text-lg text-soft">A small example of each one, so you know what to expect.</p></div>
-        <Feature id="precedent" title="Know your best cases, and theirs" cta="See the full sample" swap demo={
-          <div><p className="text-xl leading-snug font-bold">{PRE.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{([['Helps you', PRE.issues[0].for, 'bg-[#e6ecf7]', 'text-court'], ['Could be used against you', PRE.issues[0].against, 'bg-[#f7e4e4]', 'text-other']] as const).map(([h, list, bg, fg]) => <div key={h} className={`rounded-xl p-4 ${bg}`}><p className={`text-lg font-bold ${fg}`}>{h}</p><ul className="mt-2 grid gap-3">{list.slice(0, 2).map((x) => <li key={x.quote}><span className="font-body font-semibold">{x.name}</span><span className="block text-[15px]">{x.why}</span></li>)}</ul></div>)}</div></div>} />
-        <Feature id="precedent" steps={false} name="Practice with a judge" icon="gavel" title="Hear the hard questions before the real bench does" what="After a search, an AI judge asks you five questions about your own case and the cases against you. You answer, and it tells you what worked and what a judge would press." when="You have a moot court round coming up and nobody to practice with." cta="Find Precedent first" href="/precedent" demo={
-          <div><p className="font-bold text-soft">Example question</p><p className="mt-2 font-body text-2xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p><p className="mt-5 border-t border-line pt-4"><strong>You answer in your own words.</strong> Then you see what worked, what the judge would push back on, and how to make it stronger.</p></div>} />
-        <Feature id="cases" title="Read it, then check what you understood" cta="Find your case" swap demo={
-          <div><p className="text-xl font-bold">What is in a case brief</p><dl className="mt-4 grid gap-3">{[['What happened', 'The facts and how the case got to court'], ['The question', 'What the court had to decide'], ['What the court decided, and why', 'Each reason with the exact words behind it'], ['What the dissent said', 'Labeled, so you never cite it as the law'], ['What your professor might ask', 'Questions to answer out loud']].map(([a, b]) => <div key={a} className="border-t border-line pt-3"><dt className="font-bold">{a}</dt><dd className="text-soft">{b}</dd></div>)}</dl></div>} />
-        <Feature id="check" title="Find the fake case before your professor does" cta="Check your citations" demo={
-          <ul className="grid gap-5">{STAMPS.map(([s, c, name, why]) => <li key={name}><span className="stamp" style={{ color: c }}>{s}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></li>)}</ul>} />
-      </section>
+      {STUDENT_QUOTES.length > 0 && <section className="wrap py-14 sm:py-20"><h2 className="text-4xl font-extrabold sm:text-5xl">From students who use it</h2><ul className="mt-8 grid gap-5 md:grid-cols-3">{STUDENT_QUOTES.map((x) => <li key={x.quote} className="rounded-3xl bg-tint p-6"><blockquote className="font-body text-xl leading-snug">“{x.quote}”</blockquote><p className="mt-4 font-bold">{x.name}</p><p className="text-soft">{x.school}</p></li>)}</ul></section>}
 
       <section className="bg-tint py-14 sm:py-20">
         <div className="wrap">
           <h2 className="text-4xl font-extrabold sm:text-5xl">Cases you will probably be assigned</h2>
-          <p className="mt-3 text-lg text-soft">Grouped by topic. Open one and start reading.</p>
+          <p className="mt-3 mb-5 text-lg text-soft">Look one up by name, citation or topic, or open one below.</p><div className="max-w-xl"><SearchBox big /></div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.ids).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
           </div>
