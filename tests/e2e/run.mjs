@@ -94,6 +94,7 @@ try {
     assert.equal(p.against.length, 1); assert.equal(p.against[0].type, 'dissent'); assert.deepEqual(p.warn.map((x) => x.id), ['us-410-113']);
     assert.doesNotMatch(calls[n].system, /Plessy|Roe v\. Wade/); assert.doesNotMatch(calls.slice(n + 1).map((c) => c.messages[0].content).join(), /Plessy|SECRETDOC/); assert.doesNotMatch(JSON.stringify(calls.slice(n)), /school\.test|Sam\b/);
     assert.doesNotMatch(JSON.stringify(state.history), /SECRETDOC/); const h = await html('/history'); assert.match(h, /This is from a dissent/); assert.match(h, /This looks like a state law case/); assert.match(h, /href="\/cases\/us-393-503#p506"/);
+    state.history.push({ ...state.history.find((x) => x.kind === 'precedent'), id: 9999, title: 'An older layout', data: { precedent: { for: [] } } }); assert.match(await html('/history'), /An older layout/);
     assert.match(await html('/precedent'), /This is not a real client/);
   });
   await step('precedent says no when nothing fits, and stops at its limits', async () => {

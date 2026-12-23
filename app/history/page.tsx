@@ -35,6 +35,7 @@ function List({ rows }: { rows: React.ReactNode[] }) {
 }
 function Row({ item }: { item: Item }) {
   const cites = item.data?.cites ?? [];
+  const found = item.data?.precedent ? refresh(item.data.precedent) : null;
   const facts = item.kind === 'reading' ? [`${(item.data?.pages ?? 0).toLocaleString('en-US')} ${item.data?.pages === 1 ? 'page' : 'pages'}`, `${(item.data?.words ?? 0).toLocaleString('en-US')} words`, `${item.data?.total ?? 0} ${item.data?.total === 1 ? 'case' : 'cases'} cited`] : [];
   return (
     <li className="flex items-start justify-between gap-4 py-3">
@@ -42,7 +43,7 @@ function Row({ item }: { item: Item }) {
         {item.kind === 'case' && item.ref ? <><Link className="link font-body text-lg" prefetch={false} href={`/cases/${item.ref}`}>{item.title}</Link><Later id={item.ref} /></> : <p className="font-body text-lg">{item.title}</p>}
         <p className="text-[15px] text-soft"><When iso={item.seen_at} />{facts.map((f) => `, ${f}`)}</p>
         {item.data?.answer && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the answer</summary><div className="pt-2 pb-3"><AnswerView answer={item.data.answer} id={`h${item.id}`} /></div></details>}
-        {item.data?.precedent && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={refresh(item.data.precedent)} /></div></details>}
+        {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} /></div></details>}
         {cites.length > 0 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See {cites.length === 1 ? 'the result' : `all ${cites.length} results`}</summary><Cites list={cites} /></details>}
       </div>
       <Remove name="id" value={item.id} what={item.title} />

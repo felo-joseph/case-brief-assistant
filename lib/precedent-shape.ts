@@ -62,7 +62,9 @@ export function shapePrecedent(plan: Plan, issues: Issue[], cited: string[]): Pr
   };
 }
 /** Saved results get today's warnings, not the ones from the day they were saved. */
-export function refresh(p: Precedent): Precedent {
+export function refresh(p: Precedent): Precedent | null {
+  // A result saved in an older layout is skipped, so it cannot break the whole page.
+  if (!Array.isArray(p.issues) || !Array.isArray(p.warn)) return null;
   const now = <T extends { id: string; later: Later[] }>(x: T): T => ({ ...x, later: getInfo(x.id)?.later ?? x.later });
   return { ...p, issues: p.issues.map((i) => ({ ...i, for: i.for.map(now), against: i.against.map(now) })), warn: p.warn.map(now) };
 }
