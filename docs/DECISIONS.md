@@ -181,3 +181,4 @@ The site used to say they were written by hand. That was wrong, so it was change
 
 - `tests/e2e/ten.mjs` signs up ten students at once on this computer, against the real `supabase/schema.sql` and a stand-in AI. It checks accounts, limits, privacy, a test purchase, the monthly budget and deletion. It cannot judge how good AI answers are.
 - A real search on the preview had two issues and returned one. The other AI call had failed and nothing said so. Each issue now gets a second try, and an issue with no cases is listed under "Not covered above".
+- The failures were time limits: hard issues ran past 32 seconds, and a second, quicker try took about 10. The first try now stops at 25 seconds to leave room.

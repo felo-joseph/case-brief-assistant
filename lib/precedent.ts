@@ -76,10 +76,10 @@ export async function findPrecedent(doc: string, side: Side, focus: string, max:
       const shown = excerpts.map((e, i) => `<excerpt number="${i + 1}" case="${e.info.name} (${e.info.year})" speaker="${e.type === 'majority' ? 'the Court' : e.type}" court="${e.info.court}">\n${e.text}\n</excerpt>`).join('\n');
       const ask = `<dispute>\nAbout: ${plan.about}\nThe student's side: ${plan.you}\nThe other side: ${plan.them}\nThe issue to work on: ${issue.question}\n</dispute>\n\n${shown}`;
       const pick = (effort: 'low' | 'medium', ms: number) => call<Picks>(client, PICK, ask, PICKS, effort, 8000, ms).catch((e) => { console.error('precedent issue failed', e instanceof Anthropic.APIError ? `${e.status} ${e.type ?? ''}` : (e as Error).name); return 'busy' as const; });
-      let picks = await pick('medium', 32_000);
+      let picks = await pick('medium', 25_000);
       // One more try if there is time left before the page gives up.
       const left = 55_000 - (Date.now() - began);
-      if (typeof picks === 'string' && left > 10_000) picks = await pick('low', left);
+      if (typeof picks === 'string' && left > 8_000) picks = await pick('low', left);
       if (typeof picks === 'string') return picks;
       const kept = shapeIssue(issue.question, picks, excerpts, cited, plan.same_case);
       // Counts only, to notice if good points are being dropped.
