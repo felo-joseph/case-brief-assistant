@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { STATES, isPlace } from '../lib/guidance-limits';
+import { STATES, isPlace, oldEdition } from '../lib/guidance-limits';
 import { cleanTopic, isGuide, namesLaw, shapeGuide, wholeSentences } from '../lib/guidance-shape';
 import { SAMPLE_GUIDE } from '../lib/guidance-sample';
 import { okSite, sitesFor } from '../lib/guidance-sites';
@@ -38,4 +38,8 @@ it('never cuts a long point off in the middle of a sentence', () => {
   const cite = [{ type: 'web_search_result_location', url: 'https://www.uscourts.gov/x', title: 'x', cited_text: 'x' }];
   const g = shapeGuide([s, { type: 'text', text: `@@OVERVIEW\n- a\n@@DEADLINES\n- ${long}\n@@STEPS\n- b`, citations: cite }], 'x', 'Georgia', [])!;
   expect(g.deadlines[0].text.length).toBeLessThanOrEqual(700); expect(g.deadlines[0].text).toMatch(/contract\.$/);
+});
+it('marks an older copy of a law', () => {
+  expect(oldEdition('https://law.justia.com/codes/georgia/2010/title-15/x', 2026)).toBe(2010);
+  for (const u of ['https://law.justia.com/codes/georgia/title-15/x', 'https://law.justia.com/codes/georgia/2026/title-15/x', 'https://law.justia.com/cases/georgia/court-of-appeals/2008/a.html', 'https://www.courts.ca.gov/2010/x']) expect(oldEdition(u, 2026), u).toBeNull();
 });

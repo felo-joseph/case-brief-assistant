@@ -4,3 +4,9 @@ export const STATES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California',
 /** For a federal matter, or when someone does not know. */
 export const ANYWHERE = 'Federal or not sure';
 export const isPlace = (v: unknown): v is string => typeof v === 'string' && (v === ANYWHERE || (STATES as readonly string[]).includes(v));
+
+/** The year of an older yearly copy of a law, or null. Justia puts that year in the address, and leaves it out for the current copy. */
+export const oldEdition = (url: string, now = new Date().getFullYear()): number | null => {
+  const y = Number(/^https:\/\/law\.justia\.com\/codes\/[a-z-]+\/(\d{4})(?:\/|$)/.exec(url)?.[1]);
+  return y && y < now ? y : null;
+};

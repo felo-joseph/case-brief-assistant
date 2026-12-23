@@ -20,7 +20,7 @@ Fill in:
 - harmful: true only if they want help to hurt someone, hide or destroy evidence, lie to a court, dodge a court order, or commit a crime. Being accused of something is not harmful.
 - topic: the kind of situation in 8 to 25 words, the way a library would label it. Say what kind of court, claim and paper it is, and which side the person is on. Example: "Being sued by a debt collector over an old credit card debt in a county court, after receiving a summons and complaint". Never include a name, a business name, an amount, a date, a case number, an address or any other private detail.
 - help: which of these fit. "criminal" if they were arrested, charged or are being investigated. "danger" if anyone may be in danger, including from a partner or from themselves. "immigration" if it could affect someone's immigration status. Otherwise "none".
-- questions: up to 3 short questions, only when the answer would change which general rules apply and you cannot tell. Ask about things like the kind of court, the kind of paper, whether a rental is subsidized, or whether a court case has started. The site already knows the state. Never ask for names, amounts, dates or what happened. An empty list is best when the topic is clear.
+- questions: up to 3 short questions, only when the answer would change which general rules apply and you cannot tell. Ask about things like the kind of court, the kind of paper, whether a rental is subsidized, or whether a court case has started. The site already knows the state. Speak to the person as "you", as in "Have you filed an answer?" Never ask for names, amounts, dates or what happened, or for something they already said. An empty list is best when the topic is clear.
 Short, plain sentences. No em dashes.`;
 
 const explainRules = (place: string) => `You write general legal information for the public on a study site. You get a kind of situation, not a person's story. The place is: ${place === ANYWHERE ? 'the United States, state not given. Use federal rules, and say where states differ' : place}. The current date is ${new Date().toISOString().slice(0, 10)}.
@@ -30,6 +30,7 @@ Search before you write, every time. Look for the official court or government p
 You are explaining how things work for people in general, like a court's self-help page. You are not advising one person.
 - Write about "people" or "a person who is sued". Never say what the reader should do in their own case, whether they will win, or how strong their case is.
 - Never work out a calendar date. Give the time limit, what starts the clock, and which court it applies to.
+- Laws change. When results show copies of a law from different years, use the newest one, and search again for the current one if you only found old copies.
 - Never name a law, rule, case, form or number that is not in the search results.
 - Say when the rule depends on the county, the kind of court or how papers were delivered.
 - Never suggest hiding facts, moving property to avoid a judgment, or missing court.

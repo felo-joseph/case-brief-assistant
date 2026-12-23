@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { site } from '@/lib/answer-shape';
-import { ANYWHERE } from '@/lib/guidance-limits';
+import { ANYWHERE, oldEdition } from '@/lib/guidance-limits';
 import type { Guide, Help, Line } from '@/lib/guidance-shape';
 
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => <a className="font-semibold underline underline-offset-4" href={href} target="_blank" rel="noreferrer">{children}</a>;
@@ -21,6 +21,7 @@ function Part({ title, lines, id, ordered, className = '' }: { title: string; li
 }
 /** Plain text and links only, because parts of it come from other websites. */
 export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: string; sample?: boolean }) {
+  const old = g.deadlines.some((l) => l.refs.some((r) => oldEdition(g.sources[r]?.url ?? '')));
   return (
     <div>
       <p className="font-bold text-[#5f3a86]">{g.place === ANYWHERE ? 'General rules' : `General rules in ${g.place}`}</p>
@@ -30,6 +31,7 @@ export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: stri
       <div className="mt-7 max-w-3xl rounded-2xl bg-[#fbf0d5] p-5 sm:p-6">
         <Part title="Deadlines" lines={g.deadlines} id={id} />
         {!g.deadlines.length && <><h3 className="text-2xl font-bold">Deadlines</h3><p className="mt-2 text-lg">We could not confirm a time limit for this, so we left it out. There may still be one, and it can be short.</p></>}
+        {old && <p role="note" className="mt-4 border-t border-ink/15 pt-4"><strong>Check these against the current law.</strong> At least one comes from an older copy, marked in the sources below.</p>}
         <p className="mt-4 border-t border-ink/15 pt-4"><strong>The date on the papers comes first.</strong> If the papers give a deadline or a court date, that is the one to follow. If you are not sure, ask the court clerk.</p>
       </div>
       <Part title="How it usually goes" lines={g.steps} id={id} ordered className="mt-9" />
@@ -39,7 +41,7 @@ export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: stri
       <section className="mt-9 max-w-3xl rounded-2xl bg-[#ece4f5] p-5 sm:p-6"><h3 className="text-2xl font-bold">Free and low-cost help</h3>
         <p className="mt-2"><A href="https://www.usa.gov/legal-aid">USA.gov</A> and <A href="https://www.lawhelp.org/">LawHelp.org</A> list legal aid near you. If you do not qualify, your state or county bar association can refer you to a lawyer, often with a low-cost first meeting.</p></section>
       <h3 className="mt-9 text-lg font-bold">Sources</h3>
-      <ol className="mt-2 grid max-w-[68ch] gap-4">{g.sources.map((s, i) => <li key={i} id={`${id}-${i + 1}`} className="grid grid-cols-[2rem_minmax(0,1fr)] [overflow-wrap:anywhere]"><span className="font-bold">{i + 1}</span><div><a className="link font-semibold" href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="text-[15px] text-soft">{site(s.url)}</span>{s.quote && <p className="mt-1 border-l-4 border-line pl-3 font-body">“{s.quote}”</p>}</div></li>)}</ol>
+      <ol className="mt-2 grid max-w-[68ch] gap-4">{g.sources.map((s, i) => <li key={i} id={`${id}-${i + 1}`} className="grid grid-cols-[2rem_minmax(0,1fr)] [overflow-wrap:anywhere]"><span className="font-bold">{i + 1}</span><div><a className="link font-semibold" href={s.url} target="_blank" rel="noreferrer">{s.title}</a> <span className="text-[15px] text-soft">{site(s.url)}</span>{oldEdition(s.url) && <p className="mt-1 w-fit rounded bg-[#fbf0d5] px-2 py-0.5 text-[15px] font-semibold">{oldEdition(s.url)} copy of this law. It may have changed.</p>}{s.quote && <p className="mt-1 border-l-4 border-line pl-3 font-body">“{s.quote}”</p>}</div></li>)}</ol>
       <p className="mt-6 max-w-[62ch] text-[15px] text-soft">{sample ? 'We prepared this sample with help from AI and checked each quote against the page it links to. A lawyer has not reviewed it.' : 'AI wrote this from the pages above, and nobody has reviewed it. A point with no number has no direct source.'} It is general information, and a licensed lawyer can tell you how it applies to you. <Link className="link" prefetch={false} href="/terms">Terms</Link></p>
     </div>
   );
