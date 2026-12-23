@@ -17,9 +17,9 @@ Do these in order. Never paste a key, password or card number in a chat.
 - [ ] Set `NEXT_PUBLIC_CONTACT_EMAIL` in Vercel to an address buyers can write to. It is shown in public, so do not use a private one.
 - [ ] Stripe asks for [more than one way to reach you](https://docs.stripe.com/get-started/checklist/website), such as an email and a phone number, plus clear refund and cancellation rules. The rules are in `/terms`.
 - [ ] Settle sales tax. You can ask an accountant, or look at Stripe's [Managed Payments](https://docs.stripe.com/payments/managed-payments), where Stripe is the seller and handles sales tax for [3.5% more a payment](https://support.stripe.com/questions/managed-payments-pricing). Stripe has to approve the product first, and turning it on needs a small code change.
-- [ ] Ask the lawyer about automatic renewal laws. About 30 states have one. The pricing page shows the renewal terms beside the button and people can cancel online. A reminder email before a yearly plan renews is not built yet, and [California expects one](https://www.orrick.com/zh-CN/Insights/2025/07/Navigating-Federal-and-California-Negative-Option-Rules-Key-Insights-for-Businesses).
+- [ ] Ask the lawyer about automatic renewal laws. About 30 states have one. The pricing page shows the renewal terms beside the button and people can cancel online. A reminder email about 30 days before a yearly plan renews is built, with what [California's section 17602](https://california.public.law/codes/business_and_professions_code_section_17602) asks for. It starts once billing emails are on (step 3) and Stripe sends `invoice.upcoming` (step 4).
 - [ ] Ask the lawyer to read Legal Guidance too. It is the part closest to the line between legal information and legal advice, and states draw that line differently.
-- [ ] Check the Supreme Court Database license for paid use.
+- [ ] Get written permission from the Supreme Court Database before charging. Its [former site](http://scdb.wustl.edu/about.php) links to a noncommercial license, [CC BY-NC 3.0 US](https://creativecommons.org/licenses/by-nc/3.0/us/), and its new site at Penn State states none. We used it to check and correct dates, authors and labels. If the answer is no, those fixes need another source, such as the Court's own opinions.
 
 ## 2. Activate Stripe
 - [ ] In Stripe, leave the sandbox and finish the business, identity and bank questions.
@@ -39,9 +39,12 @@ Under **Developers > Webhooks**, in live mode, add `https://your-site/api/billin
 - `customer.subscription.deleted`
 - `invoice.paid`
 - `invoice.payment_failed`
+- `invoice.upcoming`
 - `refund.created`
 
-Without the last three there are no receipts, no failed payment emails and no refund emails.
+Without the invoice and refund events there are no receipts, no failed payment emails, no yearly reminders and no refund emails.
+
+Then open **[Settings > Billing > Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic)** and set **Upcoming renewal events** to 30 days. California asks for a yearly reminder 15 to 45 days ahead. Leave Stripe's own upcoming renewal email off, or people get two.
 
 ## 5. Switch the keys
 - [ ] In Vercel, for **Production** only: `STRIPE_SECRET_KEY` (starts with `sk_live_`), `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY`. Pro stays off until all three are there.

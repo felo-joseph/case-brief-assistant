@@ -2,7 +2,7 @@
 
 Run `npm run library:check` after every `npm run library:build`. It fails if anything is unexplained, and the site shows its totals from `data/check.json`.
 
-It compares every case with the [Supreme Court Database](https://scdb.la.psu.edu) (Harold J. Spaeth and others, Penn State, 2026 Release 01 and Legacy 07). Download the two "Justice centered, by citation" CSV files into `.cache/scdb/modern/` and `.cache/scdb/legacy/`. We do not publish the files. Check their license before using them in anything paid.
+It compares every case with the [Supreme Court Database](https://scdb.la.psu.edu) (Harold J. Spaeth and others, Penn State, 2026 Release 01 and Legacy 07). Download the two "Justice centered, by citation" CSV files into `.cache/scdb/modern/` and `.cache/scdb/legacy/`. We do not publish the files. The database's former site links to a noncommercial license (CC BY-NC 3.0 US), so ask its team for permission before using it in anything paid.
 
 ## Result on December 23, 2026
 1,076 Supreme Court cases, and 3,102 opinions in the whole library. 0 open problems. 37 differences read against the printed text and kept, each with its reason in `scripts/check-library.mjs`.

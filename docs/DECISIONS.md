@@ -277,3 +277,15 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Added: a housing help note, the state's official court site, the date it was looked up, and common situations to start from.
 - `/terms` now says what each tool gives and does not give, with limits read from `lib/plans.ts`. It leaves out who the seller is, which state's law applies and how disputes are settled. A lawyer should decide those.
 - The pricing page shows the renewal terms beside the Pro button.
+
+## 2026-12-23: Legal Guidance, tested with the real AI
+
+- Five made-up situations on the preview (Texas debt suit, California eviction, New York deposit, Georgia wages, a federal right-to-sue notice). All five finished in about 30 seconds. Georgia and the federal one had the right limits.
+- Texas gave the right 14 days, then called an undated court document "newer" and muddied it. California put an outdated 5 days ahead of the current 10 court days, because we told it to give the shorter one first. New York lost the sentence with the 14-day rule, because it had no source, and kept the one that depended on it.
+- Now: statewide court pages and current law come before county pages, handouts, orders and drafts. Each deadline has to stand alone with its own source. New York bills that never became law are not used. A section number that is not in the quoted source is flagged. Copied lines that speak to "you", and talk about the search, are cut without losing a time limit.
+- Someone who already moved out no longer gets the warning about losing a home.
+
+## 2026-12-23: Yearly reminder email
+
+- Sent once per renewal when Stripe sends `invoice.upcoming`. Yearly plans only, and not if the plan is set to end.
+- Stripe decides how many days ahead. It must be set to 30 in the dashboard. The server logs a warning if a reminder goes out fewer than 15 or more than 45 days ahead.
