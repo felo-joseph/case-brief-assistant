@@ -34,6 +34,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
       <h3 className="max-w-[34ch] text-2xl font-semibold sm:text-3xl [overflow-wrap:anywhere]">{p.question}</h3>
       {p.about && <p className="mt-3 max-w-[68ch] text-lg [overflow-wrap:anywhere]">{p.about}</p>}
       <dl className="mt-4 grid max-w-[68ch] gap-1 text-lg [overflow-wrap:anywhere]">{([['Your side', p.you], ['The other side', p.them]] as const).map(([k, v]) => v && <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>
+      {p.state && <p role="note" className="mt-5 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>This looks like a state law case.</strong> Disputes like this are mostly decided by your state&apos;s own courts, and we do not have those cases. Treat anything below as background, not as your main authority. A law librarian can help you search your state&apos;s cases.</p>}
       {p.warn.length > 0 && <div role="note" className="mt-5 max-w-3xl rounded-xl border-2 border-other bg-[#fbe9e9] p-4"><p className="font-bold">Your document cites {p.warn.length === 1 ? 'a case' : 'cases'} later changed by another decision or law.</p><ul className="mt-2 grid gap-1">{p.warn.map((w) => <li key={w.id}><Link className="link" prefetch={false} href={`/cases/${w.id}`}>{w.name}, {w.cite}</Link>: <Warn later={w.later} /></li>)}</ul></div>}
       {p.issues.map((s, n) => (
         <section key={n} className={many ? 'mt-10' : ''}>

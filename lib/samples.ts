@@ -41,5 +41,5 @@ export function samplePrecedent(): Precedent {
     const c = getInfo(p.quote.id), at = c && findQuote(c.id, p.quote.text);
     return c && at ? [{ id: c.id, name: c.name, cite: c.cite, year: c.year, page: at.page, type: at.type, author: at.author, quote: p.quote.text, why: p.say, tip: tips[n][i], cited: false, later: c.later }] : [];
   });
-  return { about: 'A public high school suspended a student for a post made at home on a weekend. The student says the punishment broke the First Amendment.', question: BOTH_SIDES.question, you: BOTH_SIDES.sides[0].lead, them: BOTH_SIDES.sides[1].lead, issues: [{ question: BOTH_SIDES.question, for: side(0), against: side(1), turns: 'Look for proof of real disruption, threats or bullying aimed at particular people, and any link to a school activity.' }], warn: [] };
+  return { state: false, about: 'A public high school suspended a student for a post made at home on a weekend. The student says the punishment broke the First Amendment.', question: BOTH_SIDES.question, you: BOTH_SIDES.sides[0].lead, them: BOTH_SIDES.sides[1].lead, issues: [{ question: BOTH_SIDES.question, for: side(0), against: side(1), turns: 'Look for proof of real disruption, threats or bullying aimed at particular people, and any link to a school activity.' }], warn: [] };
 }
