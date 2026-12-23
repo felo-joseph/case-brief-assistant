@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <div className="wrap">
         {!GUIDANCE_ON ? <p className="max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Legal Guidance is not switched on yet.</strong> The sample below shows what you will get.</p>
           : on ? <Desk first={first} note={`${left(plan, 'guidance')} of ${LIMITS.pro.guidance} left this month.`} />
-          : member ? <aside aria-label="Pro" className="max-w-4xl rounded-3xl bg-sun p-6 sm:p-8"><h2 className="text-3xl font-extrabold">Legal Guidance is part of Pro</h2><p className="mt-2 max-w-[52ch] text-lg">Pro includes {LIMITS.pro.guidance} a month, plus more searches, briefs and practice rounds. Here is a sample first.</p><p className="mt-5"><Link prefetch={false} className="btn bg-ink!" href="/pricing">See what Pro includes</Link></p></aside>
+          : member ? <aside aria-label="Pro" className="max-w-4xl aura rounded-3xl p-6 sm:p-8"><h2 className="text-3xl font-extrabold">Legal Guidance is part of Pro</h2><p className="mt-2 max-w-[52ch] text-lg">Pro includes {LIMITS.pro.guidance} a month, plus more searches, briefs and practice rounds. Here is a sample first.</p><p className="mt-5"><Link prefetch={false} className="btn bg-ink!" href="/pricing">See what Pro includes</Link></p></aside>
           : <SignUpWall title="Look up your own situation" next="/guidance">Legal Guidance comes with Pro. Start with a free account, and see a sample below.</SignUpWall>}
         <section className="noprint mt-12 max-w-4xl border-t border-line pt-10">{on ? <details><summary className="min-h-11 cursor-pointer text-xl font-bold">See a sample first</summary><div className="mt-6"><Sample /></div></details> : <Sample />}</section>
       </div>

@@ -5,8 +5,8 @@ import { EMAIL_ON } from '@/lib/auth-config';
 
 export function AuthPage({ title, lead, children }: { title: string; lead: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flush grid min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[1fr_1.1fr]">
-      <div className="relative isolate hidden flex-col justify-end bg-[#12264f] px-12 py-16 text-white lg:flex"><Image src="/photos/steps.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover object-top" /><div className="absolute inset-0 -z-10 bg-linear-to-t from-[#0b1733] from-30% to-transparent to-75%" /><div className="max-w-md">
+    <div className="flush grid min-h-[calc(100dvh-4.75rem)] lg:min-h-[calc(100dvh-9.1rem)] lg:grid-cols-[1fr_1.1fr]">
+      <div className="relative isolate hidden flex-col justify-end bg-[#14174f] px-12 py-12 text-white lg:flex"><Image src="/photos/steps.jpg" alt="" fill priority sizes="50vw" className="-z-20 object-cover object-top" /><div className="absolute inset-0 -z-10 bg-linear-to-t from-[#0e1040] from-30% to-transparent to-75%" /><div className="max-w-md">
         <h2 className="text-5xl font-extrabold">Walk into class knowing both sides.</h2>
         <ul className="mt-8 grid gap-4 text-xl">{['Find cases for your side, and against it', 'Read every opinion in full, dissents included', 'Check up to 80 citations at a time', 'Keep your notes and results in one place', 'Free to start'].map((t) => <li key={t} className="border-l-4 border-sun pl-4">{t}</li>)}</ul>
       </div></div>

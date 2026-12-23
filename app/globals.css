@@ -1,18 +1,18 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink: #14203a;
-  --color-soft: #4c5870;
+  --color-ink: #171a3d;
+  --color-soft: #50567a;
   --color-page: #ffffff;
   --color-card: #ffffff;
-  --color-line: #dbe1ec;
-  --color-brand: #1c3768;
+  --color-line: #dcdff0;
+  --color-brand: #3b30c9;
   --color-other: #8f1d2c;
   --color-coral: #8f1d2c;
-  --color-sun: #e9b949;
+  --color-sun: #ffbf47;
   --color-gold: #8a5a00;
-  --color-court: #1c3768;
-  --color-tint: #eef2fa;
+  --color-court: #2b35a8;
+  --color-tint: #f0f1fd;
   --font-display: var(--font-figtree), system-ui, sans-serif;
   --font-body: var(--font-source), Georgia, serif;
   --font-ui: var(--font-figtree), system-ui, sans-serif;
@@ -37,7 +37,7 @@
   .btn-quiet { min-height: 44px; border: 2px solid var(--color-line); background: #fff; }
   .btn-quiet:hover { background: var(--t, var(--color-tint)); }
   .btn-sun { background: var(--color-sun); color: var(--color-ink); }
-  .btn-sun:hover { background: #f2ca66; }
+  .btn-sun:hover { background: #ffd07a; }
   .btn:active, .btn-sun:active { transform: translateY(1px); }
   .field { width: 100%; min-height: 50px; border: 2px solid #8a97b0; border-radius: 12px; background: #fff; padding: .7rem .95rem; font-size: 16px; }
   .field:focus-visible { border-color: var(--c, var(--color-brand)); }
@@ -51,9 +51,13 @@
   .reading { font-family: var(--font-body); font-size: 1.1rem; line-height: 1.7; }
   .stamp { display: inline-block; border: 3px solid currentColor; border-radius: 6px; padding: .15rem .6rem; font-weight: 800; font-size: .85rem; transform: rotate(-3deg); white-space: nowrap; animation: stamp .28s ease-out both; }
 
+  /* The glow from the logo. Light for panels that hold dark text, deep for white text. */
+  .aura { background: radial-gradient(70% 110% at 0 0, #bcd8ff, #bcd8ff00), radial-gradient(60% 120% at 100% 100%, #ffd894, #ffc3b4 45%, #ffc3d900), #e6e0ff; }
+  .aura-deep { background: radial-gradient(55% 130% at 100% 100%, #e8793a, #c93a77 45%, #c93a7700), radial-gradient(60% 110% at 0 0, #2465d8, #2465d800), #31259f; }
+
   /* The whole top of the page turns over: navy for the Court, burgundy for the other side. */
-  .hero { --hero: #12264f; position: relative; isolation: isolate; overflow: clip; background: var(--hero); transition: background .45s; }
-  .hero[data-flipped='true'] { --hero: #5d101b; }
+  .hero { --hero: #14174f; --glow: #4b39e6; position: relative; isolation: isolate; overflow: clip; background: radial-gradient(48% 75% at 0 100%, var(--glow), transparent), var(--hero); transition: background .45s; }
+  .hero[data-flipped='true'] { --hero: #5d101b; --glow: #b02a3c; }
   .hero-photo { position: absolute; inset: 0; z-index: -1; opacity: .3; }
   .hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: opacity .45s; }
   .hero-photo img + img, .hero[data-flipped='true'] .hero-photo img { opacity: 0; }
@@ -67,7 +71,7 @@
   ::highlight(fj-blue) { background-color: #b5dcff; }
   ::highlight(fj-pink) { background-color: #ffc4dc; }
   ::highlight(fj-underline) { text-decoration: underline 3px #8f1d2c; }
-  ::highlight(fj-note) { text-decoration: underline dotted 3px #1c3768; }
+  ::highlight(fj-note) { text-decoration: underline dotted 3px #2b35a8; }
   ::highlight(fj-active) { background-color: #f2b632; }
   .fade-left { mask-image: linear-gradient(90deg, transparent, #000 45%); }
 

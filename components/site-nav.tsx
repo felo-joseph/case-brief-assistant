@@ -20,14 +20,14 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_var(--color-line)] lg:-top-[5.5rem]" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
       <div className="wrap flex min-h-[4.75rem] items-center justify-between gap-4 lg:h-[5.5rem]">
-        <Link href="/" onClick={close} className="flex min-h-11 items-center gap-3 font-body text-[1.35rem] leading-none font-semibold tracking-tight lg:gap-4 lg:text-[1.75rem]"><Logo size={48} /><span className="max-[23rem]:sr-only">{BRAND}</span></Link>
+        <Link href="/" onClick={close} className="flex min-h-11 items-center gap-3 text-[1.4rem] leading-none font-bold tracking-[-.03em] lg:text-[1.8rem]"><Logo size={48} /><span className="max-[23rem]:sr-only">{BRAND}</span></Link>
         <div className="flex items-center gap-2 lg:gap-4">
           <Link href="/pricing" prefetch={false} onClick={close} aria-current={here('/pricing') ? 'page' : undefined} className="hidden min-h-11 items-center px-3 font-bold underline-offset-4 hover:underline aria-[current=page]:underline sm:inline-flex">Pricing</Link>
           {known ? <><Link href="/account" prefetch={false} onClick={close} className="hidden min-h-11 items-center px-3 font-bold whitespace-nowrap underline-offset-4 hover:underline sm:inline-flex">Account</Link><Link href="/history" prefetch={false} onClick={close} className="btn min-h-11 px-4 whitespace-nowrap lg:px-6">My History</Link></> : AUTH_ON && <><Link href="/login" prefetch={false} onClick={close} className="hidden min-h-11 items-center px-3 font-bold whitespace-nowrap underline-offset-4 hover:underline sm:inline-flex">Log in</Link><Link href="/signup" prefetch={false} onClick={close} className="btn min-h-11 px-4 whitespace-nowrap lg:px-6">Sign up<span className="-ml-1 max-sm:hidden">free</span></Link></>}
           <button type="button" className="btn-quiet gap-2 px-3 sm:px-5 lg:hidden" aria-label="Study tools" aria-expanded={open} aria-controls="tools-menu" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} size={20} /><span className="max-sm:hidden">Study tools</span></button>
         </div>
       </div>
-      <nav aria-label="Study tools" className="hidden bg-[#12264f] text-white lg:block">
+      <nav aria-label="Study tools" className="hidden bg-[#14174f] text-white lg:block">
         <ul className="wrap flex justify-start gap-10">
           {TOOLS.map((t) => (
             <li key={t.id}><Link href={t.href} aria-current={here(t.href) ? 'page' : undefined} className="flex h-[3.6rem] items-center gap-2.5 border-b-4 border-transparent px-2 pt-1 font-semibold whitespace-nowrap hover:border-white/50 aria-[current=page]:border-sun"><span className="text-sun"><Icon name={t.id} size={21} /></span>{t.name}</Link></li>

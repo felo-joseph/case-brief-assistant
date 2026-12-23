@@ -1,7 +1,7 @@
 import type { OpinionType } from './db';
 // Plain-English labels. A dissent is never shown as if it were the law.
 export const OPINION: Record<OpinionType, { label: string; note: string; color: string }> = {
-  majority: { label: "Court's opinion", note: 'This is the decision of the Court.', color: '#1c3768' },
+  majority: { label: "Court's opinion", note: 'This is the decision of the Court.', color: '#2b35a8' },
   plurality: { label: 'Lead opinion', note: 'Only some parts speak for a majority. Check which parts before you rely on it.', color: '#8a5a00' },
   concurrence: { label: 'Concurrence', note: 'Agrees with the result. Not the rule of the case.', color: '#1f6b4a' },
   dissent: { label: 'Dissent', note: 'Disagrees with the Court. Not the law.', color: '#8f1d2c' },

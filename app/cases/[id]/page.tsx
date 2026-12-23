@@ -53,7 +53,7 @@ export default async function CasePage({ params }: P) {
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
     <article>
-      <div className="bg-[#e6ecf7]"><div className="wrap py-8 sm:py-10">
+      <div className="bg-[#e8eafc]"><div className="wrap py-8 sm:py-10">
       <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
       <h1 className="mt-3 max-w-[22ch] text-4xl font-extrabold sm:text-5xl">{c.name}</h1>
       {!top && <p className="mt-3 text-lg font-semibold">{c.court}</p>}

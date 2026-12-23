@@ -289,3 +289,12 @@ The site used to say they were written by hand. That was wrong, so it was change
 
 - Sent once per renewal when Stripe sends `invoice.upcoming`. Yearly plans only, and not if the plan is set to end.
 - Stripe decides how many days ahead. It must be set to 30 in the dashboard. The server logs a warning if a reminder goes out fewer than 15 or more than 45 days ahead.
+
+## 2026-12-23: A modern logo and one palette
+
+- Felo asked for a modern "aura" mark. The cursive FJ is gone. F and J are now one white line that shares a top bar, like a doorway, on a tile that glows from blue through pink to gold. It was drawn by us, so there is no font license to follow.
+- Twelve versions were compared at 170, 48, 32 and 16 pixels on white and on navy. This one stayed readable at all of them.
+- One drawing, two files that must match: `public/logo.svg` (header, footer, sign-up) and `app/icon.svg` (browser tab). `app/apple-icon.png` is the same drawing for phones, and `public/photos/share.jpg` is the picture shown when a link is shared.
+- The site colors come from the logo: indigo buttons, deep navy bars and a warmer gold. The flat gold panels became a soft version of the glow (`.aura` for dark text, `.aura-deep` for white text). Blue still means the Court and burgundy still means the other side.
+- The name in the header is set in Figtree, to match the mark. Headings stay in the serif.
+- The first Stripe logo had dark letters on a clear background, so it vanished on the navy checkout page. The new one is white on its own navy panel, and the Stripe brand color is the same navy (#14174f).

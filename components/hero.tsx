@@ -26,7 +26,7 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
       <div className="wrap grid items-center gap-10 pt-10 pb-12 lg:min-h-[45rem] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:py-12">
         <div>{children}</div>
         <div id="try" className="mx-auto w-full max-w-xl">
-          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pick a case to try">{demos.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => go(i)} className="min-h-11 rounded-xl bg-[#0b1733]/75 px-4 font-bold text-white transition-colors hover:bg-[#0b1733] aria-pressed:bg-sun aria-pressed:text-ink">{x.short}</button>)}</div>
+          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pick a case to try">{demos.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => go(i)} className="min-h-11 rounded-xl bg-[#0e1040]/75 px-4 font-bold text-white transition-colors hover:bg-[#0e1040] aria-pressed:bg-sun aria-pressed:text-ink">{x.short}</button>)}</div>
           <div ref={top} tabIndex={-1} aria-live="polite" className="outline-none!">
             {vote === null ? (
               <div key={d.id} className="rise flex min-h-[23rem] flex-col rounded-[20px] bg-white p-6 text-ink shadow-2xl sm:p-7">
@@ -39,7 +39,7 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
               <div className="flipcard" data-flipped={flipped}>
                 <div className="face rise min-h-[23rem]" aria-hidden={flipped} inert={flipped}>
                   <p className="mb-4 text-lg font-bold"><span className="stamp mr-3" style={{ color: vote === d.won ? '#0b7a43' : '#8f1d2c' }}>{vote === d.won ? 'The court agreed' : 'You dissent'}</span>It ruled {d.vote}.</p>
-                  <Said who="The court said" color="#1c3768" d={d} {...d.court} />
+                  <Said who="The court said" color="#2b35a8" d={d} {...d.court} />
                   <p className="mt-auto rounded-xl bg-tint px-4 py-3"><strong>Your professor might ask:</strong> {d.ask}</p>
                 </div>
                 <div className="face back min-h-[23rem]" aria-hidden={!flipped} inert={!flipped}>

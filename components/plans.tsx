@@ -28,7 +28,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <ul className="mt-7 grid gap-3"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit, one PDF at a time</Tick><Tick>Highlight briefs, take notes and sort cases by course</Tick></ul>
         <p className="mt-8">{now ? <span className="font-bold">{now.pro ? 'Included in your Pro plan' : 'This is your plan now'}</span> : member ? <Link prefetch={false} className="btn-quiet w-full" href="/account">See what you have used</Link> : <Link prefetch={false} className="btn min-h-14 w-full text-lg" href="/signup">Sign up free</Link>}</p>
       </section>
-      <section aria-label="Pro plan" className="relative overflow-clip rounded-3xl bg-sun p-6 shadow-2xl sm:p-9">
+      <section aria-label="Pro plan" className="relative overflow-clip aura rounded-3xl p-6 shadow-2xl sm:p-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-4xl font-extrabold">Pro</h3>
           <fieldset className="flex rounded-xl bg-white/60 p-1"><legend className="sr-only">Pay by the month or the year</legend>{([[false, 'Monthly'], [true, 'Yearly']] as const).map(([v, label]) => <label key={label} className="cursor-pointer rounded-lg px-4 py-2 font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-ink"><input type="radio" name="every" className="sr-only" checked={year === v} onChange={() => setYear(v)} />{label}</label>)}</fieldset>

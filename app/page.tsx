@@ -33,7 +33,7 @@ const FAQS = [
   ['What happens to my PDF or paper?', 'We never save it. In Is it real?, your paper stays on your device and only case names and citations are sent. In Find Precedent, and Legal Guidance, the text is sent to Claude, an AI model, to do the work.'],
   ['What is Legal Guidance?', <>A Pro tool for real situations, such as being sued or getting a letter you do not understand. You describe it, and we explain how that kind of situation usually works in your state, which deadlines apply and where the rules come from. It is general information, not a lawyer. <a className="link" href="https://www.usa.gov/legal-aid">USA.gov lists free and low-cost legal help</a>.</>],
 ] as const;
-const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
+const COLORS = [['#2b35a8', '#e8eafc'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
 
 const P = 'part rounded-2xl bg-white p-4 sm:p-5';
 function Example({ title, children, cta, href }: { title: string; children: React.ReactNode; cta: string; href: string }) {
@@ -84,13 +84,13 @@ export default function Home() {
         <Showcase items={shows()} />
       </section>
 
-      <section className="bg-sun"><div className="wrap py-14 sm:py-16">
+      <section className="aura"><div className="wrap py-14 sm:py-16">
         <h2 className="max-w-[22ch] text-4xl font-extrabold sm:text-5xl">AI made up one of these cases. Which one?</h2>
         <div className="mt-8"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>.</SpotFake></div>
         <div className="mt-8" style={toolVars({ ...tool('check'), tint: '#fff' })}><PaperCheck /></div>
       </div></section>
 
-      <section aria-labelledby="letter-title" className="bg-[#2d1b45] text-white"><div className="wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
+      <section aria-labelledby="letter-title" className="bg-[#2a1652] text-white"><div className="wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
         <div><h2 id="letter-title" className="max-w-[18ch] text-4xl sm:text-5xl">Got a legal letter? See how it usually goes.</h2>
           <p className="mt-4 max-w-[48ch] text-xl">Legal Guidance explains the rules in your state in plain words, and shows the official page behind each deadline. Part of Pro.</p>
           <p className="mt-7 flex flex-wrap gap-2.5">{STARTERS.map((s) => <Link key={s.id} prefetch={false} href={`/guidance?start=${s.id}`} className="inline-flex min-h-12 items-center rounded-xl bg-white px-5 font-bold text-ink hover:bg-sun">{s.name}</Link>)}</p></div>
@@ -124,7 +124,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="pricing" className="relative isolate overflow-clip bg-[#0b1733] text-white">
+      <section id="pricing" className="relative isolate overflow-clip bg-[#0e1040] text-white">
         <Image src="/photos/columns.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-25" />
         <div className="wrap py-16 sm:py-24"><h2 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h2><p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} test={TEST} cases={n} /></div>
       </section>
@@ -134,8 +134,8 @@ export default function Home() {
         <div className="border-t-2 border-ink">{FAQS.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-xl font-bold [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full bg-tint text-2xl text-brand transition-transform group-open:rotate-45">+</span></summary><p className="max-w-[62ch] pb-5 text-lg">{a}</p></details>)}</div>
       </section>
 
-      <section className="relative isolate overflow-clip bg-[#0b1733] text-white">
-        <Image src="/photos/courtroom.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-35" />
+      <section className="relative isolate overflow-clip aura-deep text-white">
+        <Image src="/photos/courtroom.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-20 mix-blend-luminosity" />
         <div className="wrap flex flex-wrap items-center justify-between gap-6 py-24"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-sun [&_.btn]:text-ink"><LastStep /></p></div>
       </section>
     </div>

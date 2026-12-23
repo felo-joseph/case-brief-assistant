@@ -40,7 +40,7 @@ const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtain
 export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
   const t = id && tool(id);
   return (
-    <div data-tool={id} className="relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#1c3768', tint: '#e6ecf7' })}>
+    <div data-tool={id} className="relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#2b35a8', tint: '#e8eafc' })}>
       <div className="fade-left noprint absolute inset-y-0 right-0 hidden w-[38%] lg:block"><Image src={`/photos/${(id && PHOTO[id]) ?? 'columns'}.jpg`} alt="" fill sizes="40vw" className="object-cover" /></div>
       <div className="wrap relative py-10 sm:py-14"><div className="lg:max-w-[64%]">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">

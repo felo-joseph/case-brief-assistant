@@ -45,7 +45,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
         <section key={n} className={many ? 'mt-10' : ''}>
           {many && <h3 className="max-w-[48ch] text-2xl font-semibold [overflow-wrap:anywhere]"><span className="text-(--c,var(--color-brand))">Issue {n + 1}.</span> {s.question}</h3>}
           <div className={`mt-6 grid gap-6 ${stacked ? '' : 'lg:grid-cols-2'}`}>
-            {([['Helps you', s.for, 'bg-[#e6ecf7]', 'helps'], ['Could be used against you', s.against, 'bg-[#f7e4e4]', 'hurts']] as const).map(([title, list, tint, verb]) => <section key={title} className={`min-w-0 rounded-xl p-5 sm:p-6 ${tint}`}><h4 className="font-display text-2xl font-semibold">{title}</h4>{list.length ? <Points list={list} answer={verb === 'hurts'} /> : <p className="mt-4 border-t border-ink/20 pt-4">We did not find a case in our library that clearly {verb} you here. That does not mean there is none, so keep looking.</p>}</section>)}
+            {([['Helps you', s.for, 'bg-[#e8eafc]', 'helps'], ['Could be used against you', s.against, 'bg-[#f7e4e4]', 'hurts']] as const).map(([title, list, tint, verb]) => <section key={title} className={`min-w-0 rounded-xl p-5 sm:p-6 ${tint}`}><h4 className="font-display text-2xl font-semibold">{title}</h4>{list.length ? <Points list={list} answer={verb === 'hurts'} /> : <p className="mt-4 border-t border-ink/20 pt-4">We did not find a case in our library that clearly {verb} you here. That does not mean there is none, so keep looking.</p>}</section>)}
           </div>
           {s.turns && <div className="mt-6 max-w-3xl"><h4 className="text-xl font-semibold">What it may turn on</h4><p className="mt-2 text-lg [overflow-wrap:anywhere]">{s.turns}</p></div>}
         </section>

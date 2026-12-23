@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const { problem } = await searchParams;
   return (
     <div className="flush">
-      <section className="relative isolate overflow-clip bg-[#0b1733] text-white">
+      <section className="relative isolate overflow-clip bg-[#0e1040] text-white">
         <Image src="/photos/columns.jpg" alt="" fill priority sizes="100vw" className="-z-10 object-cover opacity-25" />
         <div className="wrap py-14 sm:py-20">
           <h1 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h1>
