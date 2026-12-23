@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { start, state } from './fake-supabase.mjs';
 import { calls, startClaude } from './fake-claude.mjs';
-import { startStripe, stripeCalls, subs } from './fake-stripe.mjs';
+import { charges, invoices, mail, mailbox, startStripe, stripeCalls, subs } from './fake-stripe.mjs';
 import Stripe from 'stripe';
 fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true }); // briefs kept from an earlier run
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
 const fake = start(54399), claude = startClaude(54398), pay = startStripe(54397);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397', RESEND_TEST_URL: 'http://127.0.0.1:54397', RESEND_API_KEY: 'test', BILLING_EMAIL_FROM: 'Future Jurist <billing@site.test>' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -129,12 +129,14 @@ try {
     state.history = state.history.filter((x) => x.kind !== 'brief');
   });
   const form = (path, f = {}, headers = {}) => go(path, { method: 'POST', body: new URLSearchParams(f), headers: { origin: SITE, ...headers } });
-  const event = async (id, secret = 'whsec_test') => { const payload = JSON.stringify({ id: 'evt', object: 'event', type: 'customer.subscription.updated', data: { object: { id, object: 'subscription' } } }); return fetch(`${SITE}/api/billing/webhook`, { method: 'POST', body: payload, headers: { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) } }); };
+  let events = 0;
+  const tell = async (type, object, more = {}, secret = 'whsec_test') => { const payload = JSON.stringify({ id: `evt_${++events}`, object: 'event', type, created: 1_800_662_400, data: { object, ...more.data }, ...more.top }); return fetch(`${SITE}/api/billing/webhook`, { method: 'POST', body: payload, headers: { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) } }); };
+  const event = (id, secret) => tell('customer.subscription.updated', { id, object: 'subscription' }, {}, secret);
   const me = () => [...state.profiles.keys()][0], month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
-  const sold = (id, o = {}) => subs.set(id, { id, object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: me() }, items: { object: 'list', data: [{ current_period_start: Math.floor(Date.now() / 1000), current_period_end: month() }] }, ...o });
+  const sold = (id, o = {}) => subs.set(id, { id, object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: me() }, items: { object: 'list', data: [{ price: { unit_amount: 1200, currency: 'usd', recurring: { interval: 'month' } }, current_period_start: Math.floor(Date.now() / 1000), current_period_end: month() }] }, ...o });
   await step('checkout goes to Stripe, and only for the person signed in', async () => {
     assert.equal((await form('/api/billing/checkout', { every: 'year' }, { origin: 'https://evil.test' })).status, 403); assert.equal((await form('/api/billing/checkout', {}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(stripeCalls.length, 0);
-    assert.equal(to(await form('/api/billing/checkout', { every: 'year' })), 'https://checkout.stripe.test/pay'); const b = stripeCalls.at(-1).body; assert.equal(b['line_items[0][price_data][unit_amount]'], '12000'); assert.equal(b['line_items[0][price_data][recurring][interval]'], 'year'); assert.equal(b['subscription_data[metadata][user_id]'], me()); assert.equal(b.client_reference_id, me());
+    assert.equal(to(await form('/api/billing/checkout', { every: 'year' })), 'https://checkout.stripe.test/pay'); const b = stripeCalls.at(-1).body; assert.equal(b['line_items[0][price_data][unit_amount]'], '12000'); assert.equal(b['line_items[0][price_data][recurring][interval]'], 'year'); assert.equal(b['subscription_data[metadata][user_id]'], me()); assert.equal(b.client_reference_id, me()); assert.match(b['custom_text[submit][message]'], /Cancel anytime/);
     assert.match(await html('/pricing'), /action="\/api\/billing\/checkout"|Sign up, then get Pro/); assert.match(await html('/pricing'), /Test mode\. No real money moves/);
   });
   await step('Pro starts and stops only when Stripe says so', async () => {
@@ -148,6 +150,32 @@ try {
     sold('sub_0', { status: 'canceled' }); await event('sub_0'); assert.match(await html('/account'), /Your plan: Pro/);
     sold('sub_1', { status: 'canceled' }); await event('sub_1'); assert.match(await html('/account'), /Your plan: Free/); assert.equal((await event('sub_gone')).status, 500);
     sold('sub_1'); await event('sub_1');
+  });
+  await step('every money event sends one email, and the billing page lists it', async () => {
+    const bill = (id, o = {}) => { const i = { id, object: 'invoice', customer: 'cus_1', status: 'paid', billing_reason: 'subscription_create', amount_paid: 1200, amount_due: 1200, currency: 'usd', created: 1_800_662_400, status_transitions: { paid_at: 1_800_662_400 }, next_payment_attempt: null, hosted_invoice_url: `https://invoice.stripe.test/${id}`, invoice_pdf: `https://invoice.stripe.test/${id}/pdf`, parent: { subscription_details: { subscription: 'sub_1' } }, lines: { object: 'list', data: [{ description: '1 x Future Jurist Pro', period: { start: 1_800_662_400, end: 1_803_340_800 } }] }, ...o }; invoices.set(id, i); return i; };
+    const sent = async (want, ...a) => { const n = mail.length; assert.equal((await tell(...a)).status, 200); assert.equal(mail.length, n + (want ? 1 : 0), JSON.stringify(mail.slice(n).map((x) => x.subject))); if (want) assert.match(mail.at(-1).subject, want); return mail.at(-1); };
+    const first = await sent(/Welcome to Pro/, 'invoice.paid', bill('in_1')); assert.deepEqual(first.to, ['buyer@school.test']); assert.match(first.subject, /^\[Practice\]/);
+    for (const t of ['$12.00', 'Pro, monthly', 'January 23, 2027 to February 23, 2027', 'invoice.stripe.test/in_1', `${SITE}/account/billing`]) assert(first.text.includes(t), t);
+    await sent(/renewed/, 'invoice.paid', bill('in_2', { billing_reason: 'subscription_cycle' })); await sent(/Your receipt/, 'invoice.paid', bill('in_3', { billing_reason: 'subscription_update' })); await sent(null, 'invoice.paid', bill('in_4', { billing_reason: 'subscription_update', amount_paid: 0 })); invoices.delete('in_4');
+    assert.match((await sent(/did not go through/, 'invoice.payment_failed', bill('in_5', { status: 'open', billing_reason: 'subscription_cycle', next_payment_attempt: 1_800_921_600 }))).text, /try again on January 26, 2027/); await sent(null, 'invoice.payment_failed', { ...bill('in_6'), id: 'in_6' }); invoices.delete('in_6');
+    const now = (o = {}) => ({ ...subs.get('sub_1'), ...o }), was = (previous_attributes) => ({ data: { previous_attributes } });
+    assert.match((await sent(/You canceled Pro/, 'customer.subscription.updated', now({ cancel_at_period_end: true, cancel_at: 1_803_340_800 }), was({ cancel_at_period_end: false, cancel_at: null }))).text, /until February 23, 2027/);
+    await sent(/keep going/, 'customer.subscription.updated', now(), was({ cancel_at_period_end: true, cancel_at: 1_803_340_800 }));
+    await sent(/plan has changed/, 'customer.subscription.updated', now(), was({ items: { data: [{ price: { unit_amount: 12000, recurring: { interval: 'year' } } }] } })); await sent(null, 'customer.subscription.updated', now(), was({ items: { data: [{ price: now().items.data[0].price, current_period_end: 1 }] } }));
+    await sent(/has ended/, 'customer.subscription.deleted', now());
+    charges.set('ch_1', { id: 'ch_1', object: 'charge', customer: 'cus_1', amount_refunded: 500, currency: 'usd', created: 1_800_662_400, receipt_url: 'https://pay.stripe.test/ch_1' }); assert.match((await sent(/refund/, 'refund.created', { id: 're_1', object: 'refund', charge: 'ch_1', amount: 500, currency: 'usd', created: 1_800_662_400 })).text, /\$5\.00/);
+    const n = mail.length, again = { top: { id: 'evt_same' } }; await tell('invoice.paid', invoices.get('in_1'), again); await tell('invoice.paid', invoices.get('in_1'), again); assert.equal(mail.length, n + 1);
+    mailbox.down = true; assert.equal((await tell('invoice.paid', invoices.get('in_1'), { top: { id: 'evt_retry' } })).status, 500); mailbox.down = false; assert.equal((await tell('invoice.paid', invoices.get('in_1'), { top: { id: 'evt_retry' } })).status, 200); assert.equal(mail.at(-1).once, 'evt_retry');
+    assert.equal((await tell('invoice.paid', invoices.get('in_1'), {}, 'whsec_wrong')).status, 400);
+    const h = await html('/account/billing'); for (const t of ['$12.00', 'https://invoice.stripe.test/in_1/pdf', 'Not paid yet', 'Refunds', '$5.00', 'https://pay.stripe.test/ch_1', 'Test mode.']) assert(h.includes(t), t);
+  });
+  await step('a member cancels in two clicks, sees the date, and can change their mind', async () => {
+    assert.match(await html('/account'), /Cancel Pro/); assert.match(await html('/account/billing?cancel=1'), /Yes, cancel Pro/);
+    assert.equal((await form('/api/billing/cancel', {}, { origin: 'https://evil.test' })).status, 403); assert.equal(subs.get('sub_1').cancel_at_period_end, false);
+    assert.equal(to(await form('/api/billing/cancel')), '/account/billing?canceled=1'); assert.equal(subs.get('sub_1').cancel_at_period_end, true);
+    const h = await html('/account/billing?canceled=1'), when = new Date(month() * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); assert(h.includes(when)); assert.match(h, /Keep Pro/); assert.match(await html('/account'), /Your plan: Pro/);
+    assert.equal(to(await form('/api/billing/cancel', { keep: '1' })), '/account/billing?kept=1'); assert.equal(subs.get('sub_1').cancel_at_period_end, false); assert.match(await html('/account/billing'), /Renews on/);
+    subs.get('sub_1').status = 'past_due'; await event('sub_1'); assert.match(await html('/account/billing'), /last payment did not go through/); await form('/api/billing/cancel'); assert.equal(subs.get('sub_1').status, 'canceled'); assert.match(await html('/account'), /Your plan: Free/); sold('sub_1'); await event('sub_1');
   });
   await step('precedent says no when nothing fits, and stops at its limits', async () => {
     for (const [text, status] of [['A recipe for banana bread with walnuts. '.repeat(9), 422], [`${essay} nothingfits`, 422], [`${essay} cutoff`, 502]]) assert.equal((await find({ text })).status, status, text.slice(-20));

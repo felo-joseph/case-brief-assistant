@@ -33,7 +33,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
           <fieldset className="flex rounded-xl bg-white/60 p-1"><legend className="sr-only">Pay by the month or the year</legend>{([[false, 'Monthly'], [true, 'Yearly']] as const).map(([v, label]) => <label key={label} className="cursor-pointer rounded-lg px-4 py-2 font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-ink"><input type="radio" name="every" className="sr-only" checked={year === v} onChange={() => setYear(v)} />{label}</label>)}</fieldset>
         </div>
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-7xl leading-none font-extrabold">${year ? PRICE.year : PRICE.month}</span><span className="text-lg">{year ? 'a year' : 'a month'}</span></p>
-        <p className="mt-2 min-h-7 font-semibold">{year ? `Works out to $${PRICE.year / 12} a month` : 'Cancel any time and keep it until the month ends'}</p>
+        <p className="mt-2 min-h-7 font-semibold">{year && `Works out to $${PRICE.year / 12} a month. `}Cancel anytime.</p>
         <p className="mt-5 font-bold">Every month</p>
         <div className="-mt-4"><Numbers plan="pro" /></div>
         <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>

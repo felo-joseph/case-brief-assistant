@@ -239,3 +239,17 @@ begin
 end $$;
 revoke execute on function public.start_use(text, boolean), public.my_usage(), public.plan_limit(text, text) from public, anon, authenticated;
 grant execute on function public.start_use(text, boolean), public.my_usage() to authenticated;
+
+-- A record of each billing email, so none is sent twice. It holds no address and
+-- no name. Only the site's billing code can reach it.
+create table if not exists public.billing_emails (
+  event text primary key,
+  kind text not null,
+  subject text not null,
+  customer text,
+  test boolean not null default false,
+  sent_at timestamptz not null default now()
+);
+alter table public.billing_emails enable row level security;
+revoke all on public.billing_emails from anon, authenticated;
+grant select, insert on public.billing_emails to service_role;

@@ -5,7 +5,7 @@ import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), limit: 'ok', broken: false, ttl: 3600 };
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), emails: new Map(), limit: 'ok', broken: false, ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
 // With a database, rows and limits follow the real supabase/schema.sql instead of the shortcuts below.
 export function start(port, db) {
@@ -38,6 +38,7 @@ export function start(port, db) {
       if (req.method === 'POST') { state.subs.set(body.user_id, body); return send(201); }
       const row = state.subs.get(u.searchParams.get('user_id')?.slice(3)); return send(200, row ? [row] : []);
     }
+    if (p === '/rest/v1/billing_emails') { if (req.headers.apikey !== 'secret-db') return send(401, { message: 'no' }); if (req.method === 'POST') { state.emails.set(body.event, body); return send(201); } const row = state.emails.get(u.searchParams.get('event')?.slice(3)); return send(200, row ? [row] : []); }
     const me = who(); if (!me) return send(401, { message: 'no' });
     if (p === '/rest/v1/profiles') { const row = state.profiles.get(u.searchParams.get('id')?.slice(3)); if (!row || row.id !== me.id) return send(200, []); if (req.method === 'PATCH') Object.assign(row, body); return send(200, [row]); }
     if (p === '/rest/v1/reports') { state.reports.push(body); return send(201); }

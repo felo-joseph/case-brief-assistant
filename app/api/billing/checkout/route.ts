@@ -21,6 +21,7 @@ export async function POST(req: Request) {
       mode: 'subscription', line_items: [{ price_data: priceFor(every), quantity: 1 }], client_reference_id: user.id,
       ...(customer ? { customer } : { customer_email: user.email }), subscription_data: { metadata: { user_id: user.id } },
       success_url: `${home}/account?pro=1&session={CHECKOUT_SESSION_ID}`, cancel_url: `${home}/pricing`, allow_promotion_codes: true,
+      custom_text: { submit: { message: 'Cancel anytime from your account page. You keep Pro until the end of the time you paid for.' } },
     });
     return to(s.url ?? '/pricing?problem=1');
   } catch (e) { console.error('checkout failed', (e as Error).name); return to('/pricing?problem=1'); }

@@ -1,0 +1,37 @@
+import { BRAND } from './brand';
+
+export type MailKind = 'started' | 'receipt' | 'renewed' | 'changed' | 'failed' | 'canceled' | 'resumed' | 'ended' | 'refunded';
+export type MailFacts = { kind: MailKind; site: string; test: boolean; plan?: string; amount?: string; date?: string; period?: string; until?: string; retry?: string; receipt?: string | null; contact?: string };
+export type Mail = { subject: string; html: string; text: string };
+
+export const money = (cents: number, currency = 'usd') => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: currency.toUpperCase() });
+export const longDay = (when: number | string) => new Date(typeof when === 'number' ? when * 1000 : when).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export const planName = (every?: string | null) => (every === 'year' ? 'Pro, yearly' : 'Pro, monthly');
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+const WORDS: Record<MailKind, (f: MailFacts) => [title: string, body: string]> = {
+  started: () => ['Welcome to Pro. Here is your receipt.', 'Your payment went through and your new limits are ready. Cancel anytime from your billing page.'],
+  receipt: () => ['Your receipt', 'Your payment went through. Keep this email as your proof of payment.'],
+  renewed: () => ['Pro renewed. Here is your receipt.', 'Your plan renewed and your payment went through. Cancel anytime from your billing page.'],
+  changed: () => ['Your plan has changed', 'This is what you have now. If a payment was needed, its receipt comes in a separate email.'],
+  failed: (f) => ['Your payment did not go through', `We could not charge your card, so you have not paid for this period yet. ${f.retry ? `Stripe will try again on ${f.retry}.` : 'Stripe will not try again on its own.'} Update your card on your billing page to keep Pro.`],
+  canceled: (f) => ['You canceled Pro', `You will not be charged again. You keep Pro until ${f.until}, and then your account goes back to Free. Your notes, briefs and history stay.`],
+  resumed: (f) => ['Your Pro plan will keep going', `Your cancellation was undone. Pro renews on ${f.until}, and you can still cancel anytime.`],
+  ended: () => ['Your Pro plan has ended', 'You will not be charged again. If you still have an account, it is on Free now and your notes, briefs and history are still there.'],
+  refunded: () => ['Your refund is on its way', 'It goes back to the card you paid with. Banks often take 5 to 10 business days to show it.'],
+};
+/** One layout for every money email: what happened, the facts, and where to manage it. */
+export function billingMail(f: MailFacts): Mail {
+  const [title, body] = WORDS[f.kind](f);
+  const rows = ([['Amount', f.amount], ['Date', f.date], ['Plan', f.plan], ['Billing period', f.period], [f.kind === 'resumed' ? 'Renews on' : 'Pro ends on', f.until]] as const).filter((r): r is typeof r & [string, string] => Boolean(r[1]));
+  const manage = `${f.site}/account/billing`;
+  const note = f.test ? 'This was a practice purchase. No real money moved.' : '';
+  const text = [title, note, body, rows.map(([k, v]) => `${k}: ${v}`).join('\n'), f.receipt && `Invoice and receipt: ${f.receipt}`, `Manage billing: ${manage}`, f.contact && `Questions? Write to ${f.contact}.`, `You got this because of a change to your ${BRAND} plan.`].filter(Boolean).join('\n\n');
+  const html = `<!doctype html><html lang="en"><body style="margin:0;background:#eef2fa;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#14203a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
+<tr><td style="background:#12264f;color:#ffffff;padding:20px 28px;font-family:Georgia,serif;font-size:22px;font-weight:bold">${BRAND}</td></tr>
+<tr><td style="padding:28px">${note ? `<p style="margin:0 0 18px;background:#fbf0d5;border-radius:8px;padding:12px 14px;font-size:15px"><strong>${note}</strong></p>` : ''}<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:26px;line-height:1.2">${title}</h1><p style="margin:0 0 20px;font-size:16px;line-height:1.55">${esc(body)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:16px">${rows.map(([k, v]) => `<tr><td style="padding:10px 0;border-top:1px solid #dbe1ec;color:#4c5870">${k}</td><td align="right" style="padding:10px 0;border-top:1px solid #dbe1ec;font-weight:bold">${esc(v)}</td></tr>`).join('')}</table>
+<p style="margin:24px 0 0"><a href="${esc(manage)}" style="display:inline-block;background:#1c3768;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px">Manage billing</a></p>${f.receipt ? `<p style="margin:18px 0 0;font-size:16px"><a href="${esc(f.receipt)}" style="color:#1c3768">Download the invoice and receipt</a></p>` : ''}</td></tr>
+<tr><td style="padding:18px 28px;background:#f6f8fc;color:#4c5870;font-size:14px;line-height:1.5">${f.contact ? `Questions? Write to ${esc(f.contact)}. ` : ''}You got this because of a change to your ${BRAND} plan.</td></tr></table></td></tr></table></body></html>`;
+  return { subject: `${f.test ? '[Practice] ' : ''}${title}`, html, text };
+}
