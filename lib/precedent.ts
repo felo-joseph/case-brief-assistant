@@ -40,7 +40,7 @@ Deal only with the issue given.
 - If a case here decided nearly the same question, it is the most important one. List it first for the side whose position won there. The other side may still use a different passage of it, such as a limit the Court set.
 - Both lists matter equally. The student needs to know the worst that is coming.
 - excerpt: the number of the excerpt. quote: one or two whole sentences copied from a single paragraph of that excerpt exactly, character for character, with nothing left out or changed. Choose words that state the rule or the reason.
-- why: in one or two sentences, what the case decided and how it bears on this dispute. Say so when the facts are different.
+- why: in two sentences. First, what happened in that case and what the court decided, using that case's own people and facts. Never describe it with the facts of this dispute: a case about a car crash did not say what a store must do. Second, how it bears on this dispute, and how the facts differ. If the excerpt does not show what the case was about, say what rule the passage states and nothing more.
 - tip: for a point in "for", how the student could use it. For a point in "against", how the student could answer it. One or two sentences.
 - Reread every tip as the other side would. If it admits or proves something the other side needs, rewrite it. The facts in the summary must support what you tell the student to argue.
 - Check who is speaking. Each excerpt is labeled. A dissent or a concurrence is not the Court, so never write that the Court held what a dissent said. Prefer the Court's own words. Use a dissent only when it adds something, and say it is a dissent.
