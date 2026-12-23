@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <Plans onSale={PRO_ON} test={TEST} cases={countCases()} now={now} />
         </div>
       </section>
-      <section className="wrap max-w-4xl! py-14 sm:py-20"><h2 className="text-4xl">Questions about the plans</h2><dl className="mt-6 grid gap-7 text-lg">{QUESTIONS.map(([q, a]) => <div key={q}><dt className="text-xl font-bold">{q}</dt><dd className="mt-1 max-w-[62ch]">{a}</dd></div>)}</dl><p className="mt-8">See <Link className="link" href="/privacy">what we save and why</Link>.</p></section>
+      <section className="wrap max-w-4xl! py-14 sm:py-20"><h2 className="text-4xl">Questions about the plans</h2><dl className="mt-6 grid gap-7 text-lg">{QUESTIONS.map(([q, a]) => <div key={q}><dt className="text-xl font-bold">{q}</dt><dd className="mt-1 max-w-[62ch]">{a}</dd></div>)}</dl><p className="mt-8">See <Link className="link" href="/privacy">what we save and why</Link> and our <Link className="link" href="/terms">Terms of Service</Link>.</p></section>
     </div>
   );
 }

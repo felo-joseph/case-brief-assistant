@@ -180,7 +180,7 @@ try {
   await step('precedent says no when nothing fits, and stops at its limits', async () => {
     for (const [text, status] of [['A recipe for banana bread with walnuts. '.repeat(9), 422], [`${essay} nothingfits`, 422], [`${essay} cutoff`, 502]]) assert.equal((await find({ text })).status, status, text.slice(-20));
     const n = calls.length, used = state.uses.length; state.limit = 'mine'; assert.match((await find({})).error, /all 60 precedent searches in your Pro plan/); state.limit = 'site'; assert.match((await find({})).error, /The site has used up/); state.limit = 'ok';
-    for (const [b, status] of [[{ ok: false }, 400], [{ side: 'x' }, 400], [{ text: 'short' }, 400], [{ text: 'x'.repeat(1_100_000) }, 413]]) assert.equal((await find(b)).status, status);
+    for (const [b, status] of [[{ side: 'x' }, 400], [{ text: 'short' }, 400], [{ text: 'x'.repeat(1_100_000) }, 413]]) assert.equal((await find(b)).status, status);
     assert.equal((await find({}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(calls.length, n); assert.equal(state.uses.length, used); state.history = state.history.filter((x) => x.kind !== 'precedent');
   });
   await step('notes are saved, shown again and removed', async () => {

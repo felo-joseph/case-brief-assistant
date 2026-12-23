@@ -52,19 +52,7 @@ Stripe's test mode costs nothing and cannot take real money. It accepts only mad
 The product and prices are made by the site from `PRICE` in `lib/plans.ts`, so there is nothing to add in Stripe. Test members share the site's free budget. In test mode, a renewal or a cancellation that takes effect later shows up only after opening Stripe's page from the Account page, or with a webhook.
 
 ## Selling Pro for real
-Before you start:
-- Vercel's free plan is for non-commercial use. Move to a paid plan before charging anyone.
-- Raise the monthly spend limit in the Anthropic console, or members will hit it.
-- Write short terms and a refund policy. Check the Supreme Court Database license for paid use.
-- Ask someone who knows whether you need to collect sales tax.
-
-Then:
-1. Finish Stripe's business, identity and bank questions.
-2. Set up the customer portal again in live mode: canceling on, **Pause** off.
-3. Under **Developers > Webhooks**, add an endpoint at your public site address followed by `/api/billing/webhook`. Send it `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Stripe cannot get past Vercel's preview login, so the site must be public.
-4. In Vercel, for **Production**, add `STRIPE_SECRET_KEY` (the live one), `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY`. Real payments stay off until all three are there.
-5. Remove practice purchases in the SQL Editor: `delete from subscriptions where test;`
-6. Redeploy, buy it once with your own card, and refund yourself.
+Follow [GO-LIVE.md](GO-LIVE.md).
 
 People to email when it opens: `select u.email from auth.users u join profiles p on p.id = u.id where p.wants_pro_at is not null;`
 

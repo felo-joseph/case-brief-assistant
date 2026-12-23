@@ -22,7 +22,6 @@ export async function POST(req: Request) {
   const b = await json(req, 1_000_000);
   if (typeof b?.text !== 'string' || b.text.trim().length < MIN_CHARS) return say(400, { error: 'Add a little more. A few paragraphs about the case is enough.' });
   if (!SIDES.some((s) => s.id === b.side)) return say(400, { error: 'Pick the side you are arguing.' });
-  if (b.ok !== true) return say(400, { error: 'Tick the box to say this is not a real client\u2019s file.' });
   // The database counts first, so many requests at once cannot slip past the limit.
   const plan = await usage();
   const go = await startUse('precedent');

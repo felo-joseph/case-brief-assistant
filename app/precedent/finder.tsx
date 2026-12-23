@@ -15,7 +15,6 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   const [pasted, setPasted] = useState('');
   const [side, setSide] = useState<Side | null>(null);
   const [focus, setFocus] = useState('');
-  const [ok, setOk] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
@@ -26,7 +25,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   const input = useRef<HTMLInputElement>(null);
   const out = useRef<HTMLDivElement>(null);
   const text = doc ? doc.text : pasted;
-  const ready = text.trim().length >= MIN_CHARS && side && ok && !busy;
+  const ready = text.trim().length >= MIN_CHARS && side && !busy;
 
   async function open(file?: File) {
     if (!file) return;
@@ -43,7 +42,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   async function find() {
     setBusy(true); setError(''); setBad(null); setResult(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
-    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: text.slice(0, max), side, focus, ok }, 'The search did not finish. Wait a moment and try again.');
+    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: text.slice(0, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
     if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
     setBusy(false); router.refresh(); // brings the number of searches left up to date
   }
@@ -61,7 +60,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
                 <p className="font-display text-2xl font-extrabold">Drop a PDF here</p><p className="mt-1 text-soft">Up to 150 pages</p>
                 <p className="mt-4"><input ref={input} id="case-file" type="file" accept="application/pdf,.pdf" className="peer sr-only" onChange={(e) => void open(e.target.files?.[0])} /><label htmlFor="case-file" className="btn cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d99a1c]">Choose a PDF</label></p>
               </div>
-              <div><label htmlFor="case-text" className="font-semibold">Or paste or type it</label><textarea id="case-text" rows={8} maxLength={600000} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Who is suing whom, what happened, and what each side wants" className="field mt-2 font-body text-[17px]" /></div>
+              <div><label htmlFor="case-text" className="font-semibold">Or paste/type it...</label><textarea id="case-text" rows={8} maxLength={600000} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Who is suing whom, what happened, and what each side wants" className="field mt-2 font-body text-[17px]" /></div>
             </div>
           )}
           <p aria-live="polite" className="text-soft">{status}</p>
@@ -74,8 +73,8 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
           <input id="focus" value={focus} maxLength={300} onChange={(e) => setFocus(e.target.value)} placeholder="The search of the phone was illegal" className="field mt-2" />
         </fieldset>
         <div>
-          <label className="flex max-w-3xl cursor-pointer gap-3"><input type="checkbox" checked={ok} disabled={busy} onChange={(e) => setOk(e.target.checked)} className="mt-1 size-5 flex-none accent-(--c)" /><span><strong>This is not a real client&apos;s file and has nothing confidential in it.</strong> I understand the text will be sent to Claude, an AI model made by Anthropic, to run this search. Future Jurist does not save the document.</span></label>
-          <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Searching…' : 'Find Precedent'}</button><span className="text-soft">{note} <Link className="link" prefetch={false} href="/privacy">What happens to my document?</Link></span></p>
+          <p className="max-w-3xl">Avoid including sensitive personal information. AI reads your text to run the search, and we do not save your document. <Link className="link" prefetch={false} href="/privacy">See how it works</Link></p>
+          <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Searching…' : 'Find Precedent'}</button><span className="text-soft">{note}</span></p>
         </div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
