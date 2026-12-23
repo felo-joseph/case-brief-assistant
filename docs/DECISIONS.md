@@ -247,3 +247,9 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Took the notices off the Legal Guidance form and the sample note off the home page at Felo's request. The finished guidance still says that AI wrote it and that it is general information, and Privacy says what is sent to AI.
 - The landing page shows five cases for each subject. The Cases page shows them all.
 - The Anthropic account now stops at $10 a month, on top of our own limits.
+
+## 2026-12-23: The official site
+- Felo asked for the new site to become the official one. `main` now holds it, and futurejurist.vercel.app shows `main`. New work still goes to `rebuild` first, which has its own locked preview address.
+- The official site has no Stripe key. With a test key anyone could get Pro with a made-up card, and there is no live key yet. So Pro says it is not on sale yet and takes names for a waiting list. `docs/GO-LIVE.md` has the steps to start selling.
+- Search engines may list the official site. `robots.txt` keeps them out of accounts and history, and `sitemap.xml` lists the tools and every case. Previews still ask not to be listed.
+- The official address is `SITE` in `lib/brand.ts`.

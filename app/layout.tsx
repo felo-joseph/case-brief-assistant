@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Figtree, Source_Serif_4 } from 'next/font/google';
 import { SiteNav } from '@/components/site-nav';
-import { BRAND } from '@/lib/brand';
+import { BRAND, SITE } from '@/lib/brand';
 import { TOOLS } from '@/lib/tools';
 import './globals.css';
 
@@ -10,8 +10,12 @@ const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
 const source = Source_Serif_4({ subsets: ['latin'], variable: '--font-source' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: BRAND, template: `%s | ${BRAND}` },
   description: 'Find Precedent shows you the cases for and against your side. Read court opinions in full, and check that citations are real. Made for pre-law and law students.',
+  // How a shared link looks in a message or a post.
+  openGraph: { siteName: BRAND, type: 'website', images: [{ url: '/photos/facade.jpg', alt: 'The front of the U.S. Supreme Court building' }] },
+  twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1c3768' };
 
