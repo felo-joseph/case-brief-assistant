@@ -10,7 +10,7 @@ export const DOC_CHARS: Record<Plan, number> = { free: 120_000, pro: 240_000 };
 /** How many PDFs go in one check, and how many citations. Checks have no monthly limit on either plan. */
 export const PAPERS: Record<Plan, number> = { free: 1, pro: 5 };
 export const MOST_CITES: Record<Plan, number> = { free: 80, pro: 200 };
-export const PRICE = { month: 15, year: 120 };
+export const PRICE = { month: 15, year: 125 };
 export const USE_NAME: Record<Use, string> = { precedent: 'Precedent searches', ask: 'Questions', brief: 'Case briefs', practice: 'Practice rounds with a judge', feedback: 'Practice answers', guidance: 'Legal Guidance', sort: 'Legal Guidance questions' };
 const MANY: Record<Use, string> = { ask: 'questions', precedent: 'precedent searches', brief: 'case briefs', practice: 'practice rounds', feedback: 'practice answers', guidance: 'Legal Guidance lookups', sort: 'Legal Guidance questions' };
 export type Start = 'ok' | 'mine' | 'site';

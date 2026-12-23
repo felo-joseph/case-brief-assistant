@@ -255,6 +255,6 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Still needed to launch: the two public Supabase settings turned on for Production in Vercel, "Publish app" in Google, `main` moved to this version, and the address pointed at `main`.
 
 ## 2026-12-23: Pro is $15 a month
-- Felo raised the monthly price from $12 to $15. The yearly price stays $120, which works out to $10 a month and saves $60 a year. This replaces the $12 price above.
+- Felo raised the monthly price from $12 to $15, and the yearly price from $120 to $125. A year works out to $10.42 a month and saves $55. This replaces the prices above.
 - If a member used every bit of Pro, about $8 of each $15 would be left after AI and card fees. This is an estimate from our own tests.
 - Nobody has paid yet, so no paying member is affected. Checkout reads `PRICE` in `lib/plans.ts`. A practice plan bought earlier keeps its $12 price in Stripe.
