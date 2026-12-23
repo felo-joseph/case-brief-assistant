@@ -26,6 +26,23 @@ const EXPLAINED = {
   '438 U.S. 265': 'The printed opinion says June 28, 1978.',
   '443 U.S. 307': 'The printed opinion says June 28, 1979.',
   '475 U.S. 574': 'The printed opinion says March 26, 1986.',
+  '31 U.S. 515': "Justice Baldwin's dissent was never given to the reporter, and our page prints the note that says so.",
+  '359 U.S. 236': 'The opinion is headed "concurring", so we say so.',
+  '387 U.S. 294': 'The opinion is headed "concurring", so we say so.',
+  '499 U.S. 279': 'The opinion is headed "concurring in the judgment", so we say so.',
+  '543 U.S. 499': 'The opinion is headed "dissenting", so we say so.',
+  '364 U.S. 339': "Justice Douglas added one sentence, printed at the end of the Court's opinion.",
+  '378 U.S. 1': "Justice Douglas added one sentence, printed at the end of the Court's opinion.",
+  '390 U.S. 629': "Justice Harlan's opinion is printed with a companion case, and our page says where.",
+  '393 U.S. 97': 'The printed opinion says November 12, 1968.',
+  '427 U.S. 347': 'The printed opinion says June 28, 1976.',
+  '455 U.S. 489': 'The printed opinion says March 3, 1982.',
+  '466 U.S. 429': 'The printed opinion says April 25, 1984.',
+  '470 U.S. 68': 'The printed opinion says February 26, 1985.',
+  '477 U.S. 131': 'The printed opinion says June 23, 1986.',
+  '478 U.S. 265': 'The printed opinion says July 1, 1986.',
+  '480 U.S. 616': 'The printed opinion says March 25, 1987.',
+  '492 U.S. 573': 'The printed opinion says July 3, 1989.',
   '487 U.S. 654': 'The printed opinion says June 29, 1988.',
 };
 const COMMON = /^(united|states?|company|corp|board|education|city|county|commission|commissioner|department|election|federal)$/;
@@ -35,7 +52,7 @@ const db = new DatabaseSync('data/library.db', { readOnly: true });
 const find = loadScdb();
 const issues = [];
 let opinions = 0;
-const cases = db.prepare('SELECT * FROM cases ORDER BY vol, page').all();
+const cases = db.prepare("SELECT * FROM cases WHERE court = 'U.S. Supreme Court' ORDER BY vol, page").all();
 for (const c of cases) {
   const say = (what) => issues.push({ cite: c.cite, name: c.name, what });
   const k = find(c.cite, `${c.name} ${c.full}`, c.date);
@@ -61,7 +78,8 @@ for (const c of cases) {
   for (const b of k.bench) if (b.wrote && !b.lead && !seen.has(b.who)) say(`opinion by ${b.who} not shown on its own`);
 }
 const open = issues.filter((i) => !EXPLAINED[i.cite]);
-const report = { checked: new Date().toISOString().slice(0, 10), cases: cases.length, opinions, open: open.length, explained: issues.length - open.length };
+const others = db.prepare("SELECT count(*) n FROM cases WHERE court <> 'U.S. Supreme Court'").get().n;
+const report = { checked: new Date().toISOString().slice(0, 10), cases: cases.length, others, opinions, open: open.length, explained: issues.length - open.length };
 console.log(report);
 for (const i of issues) console.log(`${EXPLAINED[i.cite] ? 'explained' : 'LOOK AT  '} ${i.cite} ${i.name}: ${i.what}`);
 if (!open.length) fs.writeFileSync('data/check.json', JSON.stringify(report, null, 2) + '\n');

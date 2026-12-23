@@ -35,7 +35,7 @@ function heading(paras, i) {
   if (!/(?:dissenting|concurring)\b/i.test(bare)) return null;
   if (/\bin (?:his|the|a) (?:dissent|concurr)/i.test(bare)) return null;
   // Before "with whom" or "dissenting" there should be a name and nothing else.
-  if (/\b(?:joins?|agrees?|concurs?|proposes?|filed|is|are|has|have|also)\b/i.test(bare.split(/\bwhom\b|\bdissenting\b|\bconcurring\b/i)[0])) return null;
+  if (/\b(?:joins?|agrees?|argues?|concurs?|proposes?|filed|is|are|has|have|also)\b/i.test(bare.split(/\bwhom\b|\bdissenting\b|\bconcurring\b/i)[0])) return null;
   return { head, n };
 }
 const isVote = (p) => { const t = plain(p.text).trim(); if (/^\[For (?:the )?(?:\w+ )?opinion/i.test(t)) return true; return !p.quote && START.test(t) && VERB.test(t.slice(0, 260)); };
@@ -106,7 +106,7 @@ function cut(ops, bench = []) {
   return out;
 }
 
-const HEADING = /^(?:with whom|joined|join|whom|also|concurr(?:ing|s\b|ed in)|dissent(?:ing|s\b|\.?$)|delivered|announc|and\b|C\. ?J|J\.|for\b|in which|took|post|,|\()/i;
+const HEADING = /^(?:with whom|joined|join|whom|also|concurr(?:ing|s\b|ed in)|dissent(?:ing|s\b|\.?$)|delivered|announc|said:$|and\b|C\. ?J|J\.|for\b|in which|took|post|,|\()/i;
 // The first lines of an opinion, up to the word that says which way it goes.
 const headOf = (o) => { let h = ''; for (const p of o.paras.slice(0, 5)) { const t = plain(p.text); if (h && !HEADING.test(t) && !(/\b(?:in|and|the|with|whom|concurring|dissenting|opinion of|justice),?$/i.test(h) && t.length < 200)) break; h += ` ${t}`; if (h.length > 500) break; } return h.slice(0, 700).trim(); };
 

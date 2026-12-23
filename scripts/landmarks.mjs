@@ -330,6 +330,13 @@ export const LOST_PAGES = {
 // All nine Justices signed this one by name.
 export const SIGNED = { '358 U.S. 1': 'All nine Justices, by name' };
 // Names the scanner garbled so badly that the builder cannot read them.
-export const SCAN_FIXES = { '60 U.S. 393': [['Mr. Justice C ATROhT.', 'Mr. Justice CATRON.']] };
+export const SCAN_FIXES = { '60 U.S. 393': [['Mr. Justice C ATROhT.', 'Mr. Justice CATRON.']],
+  '10 U.S. 87': [['Johnson, J.', 'Mr. Justice Johnson.']],
+  '41 U.S. 539': [['Mr. Justice M\u2018Lean.', 'Mr. Justice McLean.']],
+  '272 U.S. 52': [['The separate opinion, of Mr. Justice McReynolds.', 'Separate opinion of Mr. Justice McReynolds.']],
+  '407 U.S. 163': [["Mr. 'Justice Brennan,", 'Mr. Justice Brennan,'], ['Mr. \u2018Justice Brennan,', 'Mr. Justice Brennan,']],
+};
+// The scanner misread the day. The outside record has the right one.
+export const RECORD_DATES = ['366 U.S. 717', '21 U.S. 543'];
 // Each of these agrees with one part of the judgment and not the other.
-export const LABELS = { '438 U.S. 265': { 'Justice White': 'mixed', 'Justice Marshall': 'mixed', 'Justice Blackmun': 'mixed' } };
+export const LABELS = { '438 U.S. 265': { 'Justice White': 'mixed', 'Justice Marshall': 'mixed', 'Justice Blackmun': 'mixed' }, '10 U.S. 87': { 'Justice Johnson': 'mixed' }, '320 U.S. 591': { 'Justice Black and Justice Murphy': 'concurrence' } };

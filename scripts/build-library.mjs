@@ -3,11 +3,14 @@
 // Downloads are cached in .cache/ so a second run takes about a minute.
 import fs from 'node:fs';
 import path from 'node:path';
-import { brotliCompressSync, constants } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, constants } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { INCOMPLETE, LABELS, LANDMARKS, LOST_PAGES, NAMES, RECENT, SCAN_FIXES, SIGNED } from './landmarks.mjs';
+import { INCOMPLETE, LABELS, LANDMARKS, LOST_PAGES, NAMES, RECENT, RECORD_DATES, SCAN_FIXES, SIGNED } from './landmarks.mjs';
+import { MORE, MORE_RECENT, OTHER, OTHER_NAMES, SKIP } from './more-cases.mjs';
 import { TREATMENTS } from './treatments.mjs';
+import { splitOther } from './lib/other-courts.mjs';
 import { parseCap, decode } from './lib/cap-html.mjs';
 import { openPdf, readPage } from './lib/scotus-pdf.mjs';
 import { findStart, parseOpinions, pageLines, headerPage } from './lib/scotus-opinions.mjs';
@@ -18,7 +21,7 @@ import { plain } from '../lib/marks.mjs';
 const CACHE = '.cache';
 const CAP = 'https://static.case.law/us';
 const COURT = 'https://www.supremecourt.gov/opinions';
-const CAP_TOTAL = 423;
+const CAP_TOTAL = 960;
 const FIRST_VOL = 2;
 const LAST_CAP_VOL = 572;
 // From here on, Harvard's page numbers come from a different set of books.
@@ -91,12 +94,12 @@ console.timeEnd('index');
 // 2. Choose: the landmark list first, then the most cited cases.
 const chosen = new Map();
 const pick = (c) => chosen.set(slug(c.v, c.page), c);
-for (const l of LANDMARKS) {
+for (const l of [...LANDMARKS, ...MORE]) {
   const [v, , p] = l.cite.split(' ');
   const hit = all.filter((c) => c.v === +v && c.page === +p && `${c.name} ${c.full}`.toLowerCase().includes(l.must.toLowerCase())).sort((a, b) => b.words - a.words)[0];
-  if (hit) pick(hit); else problems.push(`Landmark not in Harvard's files: ${l.cite} (${l.must})`);
+  if (hit) pick(hit); else problems.push(`Listed case not in Harvard's files: ${l.cite} (${l.must})`);
 }
-for (const c of all.filter((c) => c.words > 1000 && c.v < FIRST_COURT_VOL && !INCOMPLETE.includes(cite(c.v, c.page))).sort((a, b) => b.rank - a.rank)) { if (chosen.size >= CAP_TOTAL) break; if (!chosen.has(slug(c.v, c.page))) pick(c); }
+for (const c of all.filter((c) => c.words > 1000 && c.v < FIRST_COURT_VOL && !INCOMPLETE.includes(cite(c.v, c.page)) && !SKIP.includes(cite(c.v, c.page))).sort((a, b) => b.rank - a.rank)) { if (chosen.size >= CAP_TOTAL - SKIP.length) break; if (!chosen.has(slug(c.v, c.page))) pick(c); }
 
 // An outside record of every decision, used for dates, votes and labels.
 const known = loadScdb();
@@ -130,7 +133,7 @@ await pool([...chosen.values()], 8, async (c) => {
   const id = cite(c.v, c.page);
   const k = known(id, `${NAMES[id] ?? ''} ${c.name} ${c.full}`);
   if (!k?.score) problems.push(`No outside record: ${id} ${c.name}`);
-  for (const [from, to] of SCAN_FIXES[id] ?? []) for (const p of opinions.flatMap((o) => o.paras)) if (p.text === from) p.text = to;
+  for (const [from, to] of SCAN_FIXES[id] ?? []) for (const p of opinions.flatMap((o) => o.paras)) if (plain(p.text).trim() === from) p.text = (p.text.match(/^\uE000[^\uE001]*\uE001/)?.[0] ?? '') + to;
   if (LOST_PAGES[id]) markLost(opinions, LOST_PAGES[id]);
   const split = splitOpinions(opinions, k?.bench);
   for (const o of split) o.type = LABELS[id]?.[o.author] ?? o.type;
@@ -139,7 +142,7 @@ await pool([...chosen.values()], 8, async (c) => {
   if (SIGNED[id]) lead.author = SIGNED[id];
   else if (wrote && /^(the court)?$/i.test(lead.author)) lead.author = `${wrote.chief ? 'Chief ' : ''}Justice ${wrote.who}`;
   // Older files give only a month or a term.
-  const date = k && (c.date.length < 10 || year(k.date) !== year(c.date)) ? k.date : c.date;
+  const date = k && (RECORD_DATES.includes(id) || c.date.length < 10 || year(k.date) !== year(c.date)) ? k.date : c.date;
   const last = Math.max(c.last, ...split.flatMap((o) => o.paras.map((p) => +p.page)));
   cases.push({ v: c.v, page: c.page, last, name: NAMES[id] ?? c.name, full: c.full, date, source: 'harvard', url, rank: c.rank, opinions: split });
 });
@@ -199,7 +202,7 @@ console.timeEnd('volume index');
 console.time('newer cases');
 // Parsed cases are saved until the parser changes, because PDFs are slow to read.
 const parserId = createHash('sha1').update(fs.readFileSync('scripts/lib/scotus-pdf.mjs')).update(fs.readFileSync('scripts/lib/scotus-opinions.mjs')).digest('hex').slice(0, 10);
-await pool(RECENT, 4, async (r) => {
+await pool([...RECENT, ...MORE_RECENT], 4, async (r) => {
   const [v, , p] = r.cite.split(' ').map((x) => +x || x);
   const save = path.join(CACHE, `parsed/${parserId}/${v}-${p}.json`);
   if (fs.existsSync(save)) { cases.push({ ...JSON.parse(fs.readFileSync(save, 'utf8')), name: r.name, full: r.name }); return; }
@@ -236,11 +239,33 @@ for (const c of cases) if (c.source === 'court') {
   if (k?.score) c.opinions = splitOpinions(c.opinions, k.bench, 'court'); else problems.push(`No outside record: ${cite(c.v, c.page)} ${c.name}`);
 }
 
+// Federal appeals and trial courts, and state courts, from Harvard's files.
+// Each must match our list on name and year, or it is left out.
+console.time('other courts');
+const others = [];
+await pool(OTHER, 6, async (o) => {
+  const base = `https://static.case.law/${o.slug}/${o.vol}`;
+  const list = JSON.parse(fs.readFileSync(await cached(`meta/${o.slug}-${o.vol}.json`, `${base}/CasesMetadata.json`), 'utf8'));
+  const hits = list.filter((c) => c.first_page === o.page && `${c.name} ${c.name_abbreviation}`.replace(/[’‘]/g, "'").toLowerCase().includes(o.must.toLowerCase()));
+  const c = hits.sort((a, b) => (b.analysis?.word_count ?? 0) - (a.analysis?.word_count ?? 0))[0];
+  const id = `${o.vol} ${o.book} ${o.page}`;
+  if (!c) { problems.push(`Other court, no match: ${id} (${o.must}). That page has: ${list.filter((x) => x.first_page === o.page).map((x) => x.name_abbreviation).join('; ') || 'nothing'}`); return; }
+  if (c.decision_date.slice(0, 4) !== o.year) { problems.push(`Other court, wrong year: ${id} ${c.name_abbreviation} is ${c.decision_date}, list says ${o.year}`); return; }
+  const url = `${base}/html/${c.file_name}.html`;
+  const ops = parseCap(fs.readFileSync(await cached(`cap/${o.slug}-${o.vol}-${c.file_name}.html`, url), 'utf8'), +c.first_page, +c.last_page > +c.first_page ? +c.last_page : Infinity);
+  const got = splitOther(ops);
+  if (got.problem) { problems.push(`Other court, ${got.problem}: ${id} ${c.name_abbreviation}`); return; }
+  const key = `${o.slug}-${o.vol}-${o.page}`;
+  others.push({ id: key, cite: id, v: +o.vol, page: +o.page, last: Math.max(+c.last_page || +c.first_page, ...got.opinions.flatMap((x) => x.paras.map((p) => +p.page))), name: OTHER_NAMES[key] ?? tidy(c.name_abbreviation), full: tidy(c.name), date: c.decision_date, source: 'harvard', url, rank: 0, court: tidy(c.court.name), place: /^(f|f2d|f3d|f-supp|f-supp-2d|frd|f-cas)$/.test(o.slug) ? 'U.S.' : tidy(c.jurisdiction.name_long), opinions: got.opinions });
+});
+console.timeEnd('other courts');
+
 // 5. Overruled warnings: the government's own table, then the hand-checked list.
 const treatments = new Map();
 const add = (id, t) => { const l = treatments.get(id) ?? []; if (t.source === 'checked' || !l.some((x) => x.source === 'checked')) l.push(t); treatments.set(id, l); };
 const byId = new Map(cases.map((c) => [slug(c.v, c.page), c]));
 for (const t of TREATMENTS) {
+  if (t.id) { const by = others.find((c) => c.id === t.byId) ?? byId.get(t.byId); const text = by?.opinions.filter((o) => /majority|plurality/.test(o.type)).flatMap((o) => o.paras).map((x) => plain(x.text)).join(' ').replace(/[’‘]/g, "'"); if (!text?.includes(t.proof)) { problems.push(`Later-history proof not found: ${t.id} by ${t.byId}: "${t.proof}"`); continue; } add(t.id, { kind: t.kind, ...(t.note ? { note: t.note } : {}), by: `${by.name}, ${by.cite ?? cite(by.v, by.page)} (${by.date.slice(0, 4)})`, byId: t.byId, source: 'checked' }); continue; }
   const [v, , p] = t.cite.split(' ');
   const [bv, bp] = t.by.split(' U.S. ');
   if (t.name) {
@@ -278,25 +303,32 @@ fs.mkdirSync('data', { recursive: true });
 fs.rmSync('data/library.db', { force: true });
 const db = new DatabaseSync('data/library.db');
 db.exec(`PRAGMA page_size=4096; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
-CREATE TABLE cases(id TEXT PRIMARY KEY, cite TEXT, vol INT, page INT, last INT, name TEXT, full TEXT, date TEXT, year INT, source TEXT, url TEXT, words INT, rank REAL, summary TEXT, later TEXT, body BLOB);
+CREATE TABLE cases(id TEXT PRIMARY KEY, cite TEXT, vol INT, page INT, last INT, name TEXT, full TEXT, date TEXT, year INT, source TEXT, url TEXT, words INT, rank REAL, summary TEXT, later TEXT, body BLOB, court TEXT, place TEXT);
 CREATE TABLE passages(id INTEGER PRIMARY KEY, case_id TEXT, op INT, a INT, b INT);
 CREATE VIRTUAL TABLE passage_fts USING fts5(text, content='', tokenize='porter unicode61', detail=full);
 CREATE VIRTUAL TABLE name_fts USING fts5(id UNINDEXED, name, tokenize='unicode61');
 CREATE TABLE us(vol INT, page INT, seq INT, last INT, year INT, name TEXT, url TEXT, PRIMARY KEY(vol, page, seq)) WITHOUT ROWID;
 CREATE TABLE gaps(vol INT, a INT, b INT);
 CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);`);
+// Word counts go into the saved text, and compressing runs on several cores.
+const bodies = new Map();
+const count = (o) => o.paras.reduce((n, p) => n + (p.gap ? 0 : plain(p.text).split(/\s+/).length), 0);
+await pool([...cases, ...others], 8, async (c) => {
+  for (const o of c.opinions) o.words = count(o);
+  bodies.set(c, await promisify(brotliCompress)(JSON.stringify(c.opinions), { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 22 } }));
+});
 db.exec('BEGIN');
-const insCase = db.prepare('INSERT INTO cases VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+const insCase = db.prepare('INSERT INTO cases VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 const insPass = db.prepare('INSERT INTO passages VALUES(?,?,?,?,?)');
 const insFts = db.prepare('INSERT INTO passage_fts(rowid,text) VALUES(?,?)');
 const insName = db.prepare('INSERT INTO name_fts VALUES(?,?)');
 let pid = 0;
 cases.sort((a, b) => a.v - b.v || a.page - b.page);
-for (const c of cases) {
-  const id = slug(c.v, c.page);
+others.sort((a, b) => a.id.localeCompare(b.id));
+for (const c of [...cases, ...others]) {
+  const id = c.id ?? slug(c.v, c.page);
   let words = 0;
   c.opinions.forEach((o, oi) => {
-    o.words = o.paras.reduce((n, p) => n + (p.gap ? 0 : plain(p.text).split(/\s+/).length), 0);
     words += o.words;
     let a = 0, buf = '';
     o.paras.forEach((p, i) => {
@@ -305,7 +337,7 @@ for (const c of cases) {
       if (buf.length > 500 || i === o.paras.length - 1 || o.paras[i + 1]?.gap) { insPass.run(++pid, id, oi, a, i); insFts.run(pid, buf); a = i + 1; buf = ''; }
     });
   });
-  insCase.run(id, cite(c.v, c.page), c.v, c.page, c.last, c.name, c.full, c.date, +c.date.slice(0, 4), c.source, c.url, words, c.rank, c.summary ?? null, JSON.stringify(treatments.get(id) ?? []), brotliCompressSync(JSON.stringify(c.opinions), { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 22 } }));
+  insCase.run(id, c.cite ?? cite(c.v, c.page), c.v, c.page, c.last, c.name, c.full, c.date, +c.date.slice(0, 4), c.source, c.url, words, c.rank, c.summary ?? null, JSON.stringify(treatments.get(id) ?? []), bodies.get(c), c.court ?? 'U.S. Supreme Court', c.place ?? 'U.S.');
   insName.run(id, `${c.name} ${c.full === c.name ? '' : c.full} ${acronyms(c.name)}`);
 }
 const insUs = db.prepare('INSERT INTO us VALUES(?,?,?,?,?,?,?)');
@@ -325,6 +357,6 @@ db.exec("COMMIT; INSERT INTO passage_fts(passage_fts) VALUES('optimize'); VACUUM
 db.close();
 const flagged = cases.filter((c) => treatments.has(slug(c.v, c.page)));
 console.log(`${redated} decision years corrected`);
-console.log(`${cases.length} cases, ${pid} passages, ${index.length} citations, ${(fs.statSync('data/library.db').size / 1e6).toFixed(1)} MB`);
+console.log(`${cases.length} Supreme Court cases and ${others.length} from other courts, ${pid} passages, ${index.length} citations, ${(fs.statSync('data/library.db').size / 1e6).toFixed(1)} MB`);
 console.log(`With later history (${flagged.length}):\n` + flagged.map((c) => `  ${c.name}, ${cite(c.v, c.page)} <- ${treatments.get(slug(c.v, c.page)).map((t) => `${t.kind} by ${t.by} [${t.source}]`).join('; ')}`).join('\n'));
 if (problems.length) console.log(`\nLeft out or needs attention (${problems.length}):\n  ${problems.join('\n  ')}`);
