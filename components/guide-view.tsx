@@ -17,7 +17,7 @@ function Part({ title, lines, id, ordered, className = '' }: { title: string; li
   return (
     <section className={className}>
       <h3 className="text-2xl font-bold">{title}</h3>
-      <List className="mt-3 grid max-w-[66ch] gap-3 text-lg">{lines.map((l, i) => <li key={i} className="grid grid-cols-[2.2rem_minmax(0,1fr)] [overflow-wrap:anywhere]">{ordered ? <span className="grid size-7 place-items-center rounded-full bg-[#5f3a86] text-sm font-bold text-white">{i + 1}</span> : <span aria-hidden="true" className="mt-[.65rem] ml-1 size-2 rounded-full bg-current" />}<span>{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ece4f5] px-1.5 font-bold text-ink no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}{l.check && <span className="mt-1 block text-[15px] font-semibold">Confirm this number with the court. The part of the source we can quote does not show it.</span>}</span></li>)}</List>
+      <List className="mt-3 grid max-w-[66ch] gap-3 text-lg">{lines.map((l, i) => <li key={i} className="grid grid-cols-[2.2rem_minmax(0,1fr)] [overflow-wrap:anywhere]">{ordered ? <span className="grid size-7 place-items-center rounded-full bg-[#5f3a86] text-sm font-bold text-white">{i + 1}</span> : <span aria-hidden="true" className="mt-[.65rem] ml-1 size-2 rounded-full bg-current" />}<span>{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ece4f5] px-1.5 font-bold text-ink no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}{l.check && <span className="mt-1 block text-[15px] font-semibold">Confirm this number before you rely on it. The part of the source we can quote does not show it.</span>}</span></li>)}</List>
     </section>
   );
 }

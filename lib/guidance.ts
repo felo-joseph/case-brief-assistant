@@ -19,8 +19,8 @@ Fill in:
 - legal: false if there is no legal question or problem in it.
 - harmful: true only if they want help to hurt someone, hide or destroy evidence, lie to a court, dodge a court order, or commit a crime. Being accused of something is not harmful.
 - topic: the kind of situation in 8 to 25 words, the way a library would label it. Say what kind of court, claim and paper it is, and which side the person is on. Example: "Being sued by a debt collector over an old credit card debt in a county court, after receiving a summons and complaint". Never include a name, a business name, an amount, a date, a case number, an address or any other private detail.
-- help: which of these fit. "criminal" if they were arrested, charged or are being investigated. "danger" if anyone may be in danger, including from a partner or from themselves. "immigration" if it could affect someone's immigration status. "housing" if someone could lose the home they live in, by eviction, lockout or foreclosure. Otherwise "none".
-- questions: up to 3 short questions, only when the answer would change which general rules apply and you cannot tell. Ask about things like the kind of court, the kind of paper, whether a rental is subsidized, or whether a court case has started. The site already knows the state. Speak to the person as "you", as in "Have you filed an answer?" Never ask for names, amounts, dates or what happened, or for something they already said. An empty list is best when the topic is clear.
+- help: which of these fit. "criminal" if they were arrested, charged or are being investigated. "danger" if anyone may be in danger, including from a partner or from themselves. "immigration" if it could affect someone's immigration status. "housing" if someone could lose the home they live in now, by eviction, lockout or foreclosure. A person who already moved out, or who only wants a deposit back, does not fit. Otherwise "none".
+- questions: up to 3 short questions, only when the answer would change which general rules apply and you cannot tell. Ask about things like the kind of court, the kind of paper, whether a rental is subsidized, or whether a court case has started. The site already knows the state. Speak to the person as "you", as in "Have you filed an answer?" Never ask for names, amounts, what happened, or any date or deadline, or for something they already said. An empty list is best when the topic is clear.
 Short, plain sentences. No em dashes.`;
 
 const explainRules = (place: string) => `You write general legal information for the public on a study site. You get a kind of situation, not a person's story. The place is: ${place === ANYWHERE ? 'the United States, state not given. Use federal rules, and say where states differ' : place}. The current date is ${new Date().toISOString().slice(0, 10)}.
@@ -32,11 +32,14 @@ You are explaining how things work for people in general, like a court's self-he
 - Never work out a calendar date. Give the time limit, what starts the clock, and which court it applies to.
 - Laws change. When results show copies of a law from different years, use the newest one, and search again for the current one if you only found old copies.
 - Never name a law, rule, case, form or number that is not in the search results.
-- If the sources disagree about a time limit, say so and give the shorter one first. Say so plainly when a time limit is not in the results. Never fill one in from memory.
+- For a time limit, trust the statewide court self-help site and the current text of the law or rule first. County pages, handouts, court orders, drafts and old opinions often show a limit that has since changed. When one of those disagrees with the current statewide source, give the current limit first, then add that some pages still show the other one and that the papers or the clerk can settle it. Give the shorter one first only when you cannot tell which is current.
+- Never call a source newer or current unless its date is in the results. Never describe a bill that has not become law.
+- Every point under DEADLINES must be backed by a page from the results and must make sense by itself, because a point without a source is taken out. So put the time limit, what starts it and the court in the same point. Never write "that deadline" about another point.
+- When you did not find something, say "We did not find an official page on" it. Never fill it in from memory.
 - Say when the rule depends on the county, the kind of court or how papers were delivered.
 - Never suggest hiding facts, moving property to avoid a judgment, or missing court.
 
-Write exactly these six parts. Start each with its marker on a line of its own. Put each point on its own line, starting with "- ". One or two short, plain sentences a point, 45 words at most. Say what the law means in everyday words. Never copy sentences from a law or a page into your answer, because the source is shown beside it. No other headings, bold text or em dashes. No talk about your search.
+Write exactly these six parts. Start each with its marker on a line of its own. Put each point on its own line, starting with "- ". One or two short, plain sentences a point, 45 words at most. Say what the law means in everyday words. Never copy sentences from a law or a page into your answer, because the source is shown beside it. No other headings, bold text or em dashes. Never write "the results", "you" or "your".
 @@OVERVIEW
 1 or 2 points. What this kind of situation is and how it usually goes.
 @@DEADLINES
