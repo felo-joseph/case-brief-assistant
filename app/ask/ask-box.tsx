@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AnswerView } from '@/components/answer';
 import { Problem, post, type Trouble } from '@/components/problem';
 import { ASK_KEY } from '@/components/ask-form';
@@ -15,6 +16,7 @@ export function AskBox({ start, live, note }: { start: string; live: boolean; no
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState<Trouble | null>(null);
   const [wall, setWall] = useState(Boolean(start) && !shown);
+  const router = useRouter();
   const out = useRef<HTMLDivElement>(null);
 
   async function look(question: string) {
@@ -22,7 +24,7 @@ export function AskBox({ start, live, note }: { start: string; live: boolean; no
     setBusy(true); setBad(null); setShown(null); setWall(false);
     const r = await post<{ answer: Answer; saved: boolean }>('/api/ask', { question }, 'The lookup did not finish. Wait a moment and try again.');
     if ('ok' in r) setShown({ q: question, answer: r.ok.answer, saved: r.ok.saved }); else setBad(r.bad);
-    setBusy(false);
+    setBusy(false); router.refresh(); // brings the number of questions left up to date
   }
   function open(id: string, typed?: string) {
     const r = ready(id)!;

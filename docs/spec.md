@@ -1,6 +1,8 @@
 # Phase 2 spec: first version
 
 > Update, 22 December 2026: the case library is now a file inside the app, not a Supabase table. See "Ship the case library as a file" in DECISIONS.md.
+>
+> Update, 23 December 2026: Both sides, Flip the facts and Read with me are gone, and accounts, plans and other courts were added. DECISIONS.md has the current plan.
 
 Written 22 December 2026. Status: waiting for Felo's approval. Background is in [research.md](research.md).
 

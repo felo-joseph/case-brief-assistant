@@ -2,10 +2,10 @@
 
 A free study tool for pre-law and law students.
 
-- **Cases:** 510 U.S. Supreme Court cases with search, page numbers and clearly marked dissents.
-- **Is this case real?** Checks case names and citations against the Supreme Court's and Harvard's public files.
-- **Read with me:** Reads a PDF in the browser. The file is never uploaded.
-- **Both sides** and **Flip the facts:** samples for now, drafted with an AI tool. No AI is connected to the site.
+- **Find Precedent:** Add a case as a PDF or text. Get decisions for and against your side, with exact quotes, then practice with an AI judge.
+- **Cases:** 1,223 cases, 1,076 of them from the U.S. Supreme Court, with page numbers, clearly marked dissents and AI case briefs.
+- **Is it real?** Checks case names and citations in text or a PDF against the Supreme Court's and Harvard's public files.
+- **Ask a question:** Short answers with links to the sources.
 
 The first version, Case Brief Assistant, is in `legacy/`.
 

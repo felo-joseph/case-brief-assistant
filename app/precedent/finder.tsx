@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
 import { Practice } from '@/components/practice';
@@ -21,6 +22,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<{ p: Precedent; saved: boolean } | null>(null);
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const out = useRef<HTMLDivElement>(null);
   const text = doc ? doc.text : pasted;
@@ -43,7 +45,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
     const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: text.slice(0, max), side, focus, ok }, 'The search did not finish. Wait a moment and try again.');
     if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
-    setBusy(false);
+    setBusy(false); router.refresh(); // brings the number of searches left up to date
   }
   return (
     <div>

@@ -24,7 +24,7 @@ In **Authentication > URL Configuration**:
 - Redirect URLs: your website address followed by `/**`, and `http://localhost:3000/**`
 
 ## 4. Add the two settings
-In Supabase, open **Project Settings > API Keys** and find the project URL and the **publishable** key. Do not use the secret key. This site never needs it.
+In Supabase, open **Project Settings > API Keys** and find the project URL and the **publishable** key. Do not use the secret key here. Only paid plans need it, and only on the server (see below).
 
 On your computer, copy `.env.example` to `.env.local` and fill in the first two lines. Restart `npm run dev`. In Vercel, add the same two under **Settings > Environment Variables**, for Preview, Production or both. The next upload to GitHub uses them.
 
@@ -37,6 +37,31 @@ Supabase's built-in mail is only for trying things out and allows very few messa
 - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
 
 Last, set `NEXT_PUBLIC_EMAIL_SIGN_IN=on` and redeploy.
+
+## Selling Pro (later)
+The code is finished and off. The site says "Pro is not on sale yet" until all five settings below are in place. Do this in Stripe's test mode first.
+
+Before you start:
+- Vercel's free plan is for non-commercial use. Move to a paid plan before charging anyone.
+- Raise the monthly spend limit in the Anthropic console, or members will hit it.
+- Write short terms and a refund policy. Check the Supreme Court Database license for paid use.
+
+Then:
+1. Make an account at https://stripe.com and add your business and bank details.
+2. Add a product called **Future Jurist Pro** with two recurring prices: **$12 a month** and **$120 a year**. Copy both price IDs. They start with `price_`.
+3. Under **Settings > Billing > Customer portal**, let customers cancel and update their card.
+4. Under **Developers > Webhooks**, add an endpoint at your site address followed by `/api/billing/webhook`. Send it `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. The site must be public, because Stripe cannot get past Vercel's preview login.
+5. In Vercel, under **Settings > Environment Variables**, add these yourself. Never paste them in a chat:
+   - `STRIPE_SECRET_KEY`
+   - `STRIPE_WEBHOOK_SECRET`
+   - `STRIPE_PRICE_MONTHLY`
+   - `STRIPE_PRICE_YEARLY`
+   - `SUPABASE_SECRET_KEY`, the secret key from Supabase
+6. Redeploy, then buy Pro with one of Stripe's test cards, and cancel it from the Account page.
+
+People to email when it opens: `select u.email from auth.users u join profiles p on p.id = u.id where p.wants_pro_at is not null;`
+
+To give someone Pro for free, with their user ID from **Authentication > Users**: `insert into subscriptions (user_id, status, gift) values ('USER-ID', 'active', true);`
 
 ## Seeing who signed up
 In the SQL Editor. Email only the people in this list, because they said yes:

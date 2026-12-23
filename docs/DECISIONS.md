@@ -131,3 +131,33 @@ The site used to say they were written by hand. That was wrong, so it was change
 ## 2026-12-23: A cursive logo
 
 - Felo wanted something more professional, in cursive. It is now a white F and a brass J woven together on a navy seal. The letters are drawn from Petit Formal Script, which is free to use under the SIL Open Font License.
+
+## 2026-12-23: Fewer tools, with Find Precedent first
+
+- Felo asked which tools were not worth keeping. Flip the facts was the least likely to be used, because it only had one sample. Both sides was next: Find Precedent does the same job with the student's own case. Both are gone.
+- Read with me was mostly a PDF opener. Opening a PDF is now part of Is it real?.
+- The order is Find Precedent, Cases, Is it real?, Ask a question. Old addresses lead to the nearest tool.
+
+## 2026-12-23: 1,223 cases, with other courts
+
+- 1,076 Supreme Court cases, chosen by how often later cases cite them and by what courses assign, plus 147 well-known cases from other federal and state courts, mostly in contracts, torts, property and criminal law.
+- A state or lower court case always shows its court and says who has to follow it. The AI is told the same.
+- Harvard's free files are the source, because they need no account or fee. Naruto v. Slater was left out because we could not tell who wrote its main opinion.
+- The library file is 75 MB. GitHub refuses files over 100 MB, so growing much further needs a different way to store it.
+
+## 2026-12-23: An account for everything
+
+- Felo wants an account to be needed even for free tools. Visitors can see what each tool does, one sample, and the name and citation of each case. Reading, searching, checking and asking need a free account.
+
+## 2026-12-23: Free and Pro
+
+- Free each month: 8 questions, 5 precedent searches, 3 briefs, 1 round with a judge. Pro: 100, 60, 60 and 30, and documents about twice as long.
+- Pro is $12 a month or $120 a year. If someone used every bit of Pro it would cost about $5.40 in AI, plus about $0.65 in Stripe fees, so at least about $5.90 of each monthly payment is left. These are estimates from our own tests.
+- Free use, and gift Pro, share one site-wide budget each month: 160 questions, 200 searches, 120 briefs, 60 rounds. At worst that is about $9.70, inside the $10 cap. Paying members are outside that budget because they cover their own cost. Raise the Anthropic spend limit before selling Pro, or their requests will fail.
+- Limits used to be per day. They are now per month and return on the 1st.
+- Pro stays off until all five billing settings are present. Until then the page says it is not on sale yet and collects only a yes to one email. We never see card details: Stripe handles payment, and Pro starts only when Stripe tells our server.
+
+## 2026-12-23: Case briefs and practice with a judge
+
+- A brief is made from the opinions in the case. Each reason needs a quote that is in our copy word for word, or it is dropped, and a dissent cannot be used as the Court's reason. A finished brief is kept and shared, so the same case costs money only once.
+- After a precedent search, an AI judge asks up to five questions and comments on the answers. It may only name cases from that search.
