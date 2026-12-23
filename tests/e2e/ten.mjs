@@ -1,0 +1,116 @@
+// Ten pretend students use the finished site at the same time. Nothing here reaches the internet. See npm run test:sign-in.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawn } from 'node:child_process';
+import { start } from './fake-supabase.mjs';
+import { realRules } from './real-rules.mjs';
+import { calls, pace, startClaude } from './fake-claude.mjs';
+import { startStripe, subs } from './fake-stripe.mjs';
+fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true });
+const PORT = 3100, SITE = `http://localhost:${PORT}`, DB = 'http://127.0.0.1:54399', N = 10;
+const db = await realRules(), servers = [start(54399, db), startClaude(54398), startStripe(54397)];
+pace.ms = 150; // the real AI is not instant
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'pipe'] });
+let errors = ''; // the stand-in AI fails one issue on purpose, so that one line is expected
+ next.stderr.on('data', (d) => { errors += String(d).replace(/^<claude-code-hint.*\n?/gm, '').replace(/^ai stopped early: max_tokens.*\n?/gm, ''); });
+const times = [];
+class Student {
+  constructor(i) { Object.assign(this, { i, jar: new Map(), email: `student${i}@school.test`, mark: `Zebra${String.fromCharCode(65 + i)}${i}`, role: ['undergrad', 'law', 'teacher', 'other'][i % 4] }); }
+  async go(path, init = {}) {
+    const t = performance.now();
+    const r = await fetch(new URL(path, SITE), { redirect: 'manual', ...init, headers: { cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '), ...init.headers } });
+    for (const c of r.headers.getSetCookie()) { const kv = c.split(';')[0], i = kv.indexOf('='); if (/max-age=0|expires=thu, 01 jan 1970/i.test(c)) this.jar.delete(kv.slice(0, i)); else this.jar.set(kv.slice(0, i), kv.slice(i + 1)); }
+    times.push(performance.now() - t); assert(r.status < 500, `${this.email} got ${r.status} from ${path}`); return r;
+  }
+  async page(p) { const r = await this.go(p); assert.equal(r.status, 200, `${p} gave ${r.status}`); return r.text(); }
+  async post(path, body) { const r = await this.go(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; }
+  async form(page, marker, fields) {
+    const form = [...(await this.page(page)).matchAll(/<form[\s\S]*?<\/form>/g)].map((m) => m[0]).find((f) => f.includes(marker)); assert(form, `no form with ${marker} on ${page}`);
+    const f = new FormData();
+    for (const m of form.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) f.set(m[0].match(/name="([^"]*)"/)[1], (m[0].match(/value="([^"]*)"/)?.[1] ?? '').replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    for (const [k, v] of Object.entries(fields)) f.set(k, v);
+    return this.go(page, { method: 'POST', body: f, headers: { origin: SITE } });
+  }
+  async google(page) {
+    const to = (await this.form(page, 'Continue with Google', {})).headers.get('location'); assert(to.startsWith(DB), to);
+    const back = (await fetch(`${to}&as=${this.email}`, { redirect: 'manual' })).headers.get('location');
+    return (await this.go(back)).headers.get('location').replace(SITE, '');
+  }
+  token() { const all = [...this.jar].filter(([k]) => /auth-token(\.\d+)?$/.test(k)).sort().map(([, v]) => v).join(''); return JSON.parse(Buffer.from(all.replace('base64-', ''), 'base64url')).access_token; }
+}
+const all = Array.from({ length: N }, (_, i) => new Student(i)), shopper = all[9];
+const each = (fn, who = all) => Promise.all(who.map(fn));
+const step = async (name, fn) => { const t = performance.now(); await fn(); console.log(`ok  ${name} (${Math.round(performance.now() - t)} ms)`); };
+const tally = (rs) => rs.reduce((o, r) => ({ ...o, [r.status]: (o[r.status] ?? 0) + 1 }), {});
+const count = async (sql) => Number((await db.query(sql)).rows[0].n);
+const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969). '.repeat(3);
+let failed = false;
+try {
+  for (let i = 0; ; i++) { try { await fetch(SITE); break; } catch { if (i > 60) throw new Error('site did not start'); await new Promise((r) => setTimeout(r, 250)); } }
+  await step('10 students sign up with Google at once, each into their own account', async () => {
+    await each(async (s) => {
+      const to = await s.google('/signup'); assert.match(to, /^\/welcome/); assert((await s.page(to)).includes(s.email));
+      assert.equal((await s.form(to, 'wants_email', { role: s.role, name: s.mark, school: 'Test College' })).status, 303);
+    });
+    assert.equal(await count('select count(*) n from auth.users'), N);
+    const rows = (await db.query('select email, name, role, wants_email from public.profiles')).rows;
+    for (const s of all) assert.deepEqual(rows.find((r) => r.email === s.email), { email: s.email, name: s.mark, role: s.role, wants_email: false });
+  });
+  await step('everyone can open every page', () => each(async (s) => { for (const p of ['/', '/precedent', '/cases', '/cases?q=speech', '/cases/us-393-503', '/check', '/ask', '/pricing', '/history', '/account', '/about', '/privacy']) await s.page(p); }));
+  await step('everyone reads a case, saves a note and reports a mistake', async () => {
+    await each(async (s) => {
+      assert.equal((await s.post('/api/history', { kind: 'case', id: 'us-410-113' })).saved, true);
+      assert.match(await (await s.form('/cases/us-410-113', 'name="note"', { note: `Private note ${s.mark}` })).text(), /Saved\./);
+      assert.match(await (await s.form('/cases/us-410-113', 'name="message"', { message: `Page 115 looks wrong to ${s.mark}` })).text(), /Thank you/);
+    }); assert.equal(await count('select count(*) n from public.reports'), N);
+  });
+  await step('citation checks tell real cases from a made-up one', () => each(async (s) => {
+    const r = await s.post('/api/check', { cites: [{ vol: 393, page: 503, reporter: 'U.S.', name: 'Tinker', year: 1969 }, { vol: 393, page: 504, reporter: 'U.S.', name: 'Madeup v. Invented', year: 1969 }] });
+    assert.equal(r.results.length, 2, JSON.stringify(r)); assert.equal(r.results[0].status, 'found'); assert.notEqual(r.results[1].status, 'found');
+  }));
+  await step('9 free students each send 12 questions at once: exactly 8 go through', () => each(async (s) => {
+    const rs = await Promise.all(Array.from({ length: 12 }, (_, i) => s.post('/api/ask', { question: `How are jurors paid in ${s.mark} county ${i}?` })));
+    assert.deepEqual(tally(rs), { 200: 8, 429: 4 }); assert.match(rs.find((r) => r.status === 429).error, /all 8 questions in your free plan/);
+  }, all.slice(0, 9)));
+  await step('everyone searches for precedent, gets a brief and practices, up to the free limits', () => each(async (s) => {
+    const found = await Promise.all(Array.from({ length: 7 }, () => s.post('/api/precedent', { text: essay, side: 'started', focus: '', ok: true })));
+    assert.deepEqual(tally(found), { 200: 5, 429: 2 }); const { precedent } = found.find((r) => r.status === 200); assert.equal(precedent.issues[0].for[0].id, 'us-393-503');
+    const briefs = []; for (let i = 0; i < 4; i++) briefs.push(await s.post('/api/brief', { id: 'us-393-503' })); assert.deepEqual(briefs.map((r) => r.status), [200, 200, 200, 429]);
+    const judge = await s.post('/api/practice', { precedent }); assert.equal(judge.status, 200); assert.equal((await s.post('/api/practice', { precedent })).status, 429);
+    const q = judge.questions[0].q, answer = `Because Tinker protects what ${s.mark} said.`; const notes = await Promise.all(Array.from({ length: 6 }, () => s.post('/api/practice', { precedent, question: q, answer }))); assert.deepEqual(tally(notes), { 200: 5, 429: 1 });
+    assert.equal((await s.post('/api/history', { kind: 'practice', question: precedent.question, turns: [{ q, answer, feedback: notes.find((n) => n.feedback).feedback }] })).saved, true);
+  }));
+  await step('nobody can see anyone else, even by asking the database directly', () => each(async (s) => {
+    const h = `${await s.page('/history')}${await s.page('/cases/us-410-113')}${await s.page('/account')}`; assert(h.includes(`Private note ${s.mark}`)); assert(h.includes(`what ${s.mark} said`));
+    for (const o of all) if (o !== s) assert(!h.includes(o.mark) && !h.includes(o.email), `${s.email} saw ${o.email}`);
+    const raw = async (t) => (await fetch(`${DB}/rest/v1/${t}?select=*`, { headers: { authorization: `Bearer ${s.token()}`, apikey: 'test' } })).text();
+    for (const t of ['history', 'notes', 'profiles']) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
+    for (const t of ['reports', 'subscriptions', 'ask_log']) assert.match(await raw(t), /permission denied/);
+  }));
+  await step('one student buys Pro in test mode and only they get it', async () => {
+    const id = (await db.query('select id from public.profiles where email = $1', [shopper.email])).rows[0].id, now = Math.floor(Date.now() / 1000);
+    const sub = { id: 'sub1', object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: id }, items: { object: 'list', data: [{ current_period_start: now, current_period_end: now + 30 * 86_400 }] } }; subs.set('sub1', sub);
+    const link = `/account?pro=1&session=cs__${id.replaceAll('-', '_')}__sub1`;
+    assert.match(await all[0].page(link), /Your plan: Free/); assert.match(await shopper.page(link), /Your plan: Pro/);
+    await each(async (s) => assert.match(await s.page('/account'), /Your plan: Free/), all.slice(0, 9));
+    sub.cancel_at_period_end = true; assert.match(await shopper.page('/account?back=1'), /Ends(<!-- -->)? on/);
+  });
+  await step('a test purchase cannot push the site past its monthly budget', async () => {
+    const before = await count("select count(*) n from public.ask_log where kind = 'ask'"); assert.equal(before, 72);
+    const rs = []; for (let i = 0; i < 10; i++) rs.push(...await Promise.all(Array.from({ length: 10 }, (_, j) => shopper.post('/api/ask', { question: `How are jurors picked in place ${i} ${j}?` }))));
+    assert.deepEqual(tally(rs), { 200: 88, 429: 12 }); assert.match(rs.at(-1).error, /The site has used up/); assert.equal(await count("select count(*) n from public.ask_log where kind = 'ask'"), 160);
+  });
+  await step('everyone logs out and back in, and their work is still there', () => each(async (s) => {
+    await s.form('/account', 'Log out', {}); assert.equal((await s.go('/history')).headers.get('location').replace(SITE, ''), '/login?next=/history'); assert.equal((await s.post('/api/ask', { question: 'How are jurors paid?' })).status, 401);
+    assert.equal(await s.google('/login?next=/history'), '/history'); assert((await s.page('/history')).includes(`Private note ${s.mark}`)); assert.equal((await s.post('/api/precedent', { text: essay, side: 'started', focus: '', ok: true })).status, s === shopper ? 200 : 429);
+  }));
+  await step('one student deletes their account and the other 9 keep everything', async () => {
+    const gone = all[0]; assert.equal((await gone.form('/account', 'name="confirm"', { confirm: 'delete' })).status, 303);
+    for (const t of ['profiles', 'notes', 'reports']) assert.equal(await count(`select count(*) n from public.${t}`), N - 1, t); assert.equal(await count(`select count(*) n from public.history where data::text like '%${gone.mark}%'`), 0);
+    await each(async (s) => assert((await s.page('/history')).includes(`Private note ${s.mark}`)), all.slice(1));
+  });
+  assert.doesNotMatch(JSON.stringify(calls), /school\.test/, 'an email went to the AI'); assert.equal(errors.trim(), '', 'the server printed errors');
+  times.sort((a, b) => a - b); console.log(`${times.length} requests. Half finished within ${Math.round(times[times.length >> 1])} ms, 95 in 100 within ${Math.round(times[Math.floor(times.length * 0.95)])} ms, slowest ${Math.round(times.at(-1))} ms. ${calls.length} calls to the stand-in AI.`);
+} catch (e) { failed = true; console.error('FAILED', String(e.stack).slice(0, 1500), '\nserver:', errors.slice(0, 1500)); }
+next.kill(); for (const s of servers) { s.close(); s.closeAllConnections(); }
+process.exit(failed ? 1 : 0);

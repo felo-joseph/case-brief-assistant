@@ -5,7 +5,7 @@ import { STYLE, call, list, object, text } from './claude';
 import { allCases, bestPassages, search } from './db';
 import { isTop, shortCourt } from './courts';
 import { SIDES, type Side } from './precedent-limits';
-import { citedIn, gone, shapeIssue, shapePrecedent, tidy, type Issue, type Picks, type Plan, type Precedent } from './precedent-shape';
+import { citedIn, gone, shapeIssue, shapePrecedent, tidy, type Issue, type Missed, type Picks, type Plan, type Precedent } from './precedent-shape';
 
 export const PRECEDENT_ON = ASK_ON;
 const point = object({ excerpt: { type: 'integer' }, quote: text, why: text, tip: text });
@@ -55,7 +55,7 @@ ${STYLE}`;
 export type PrecedentResult = { precedent: Precedent } | { problem: 'notlegal' | 'nofit' | 'declined' | 'busy' };
 /** The document is held only while this runs. It is never written to the database or the logs. */
 export async function findPrecedent(doc: string, side: Side, focus: string, max: number): Promise<PrecedentResult> {
-  const client = new Anthropic({ maxRetries: 0 });
+  const client = new Anthropic({ maxRetries: 0 }), began = Date.now();
   const body = doc.slice(0, max);
   const usable = allCases().filter((c) => !gone(c.later));
   const known = new Set(usable.map((c) => c.id));
@@ -66,14 +66,20 @@ export async function findPrecedent(doc: string, side: Side, focus: string, max:
     if (!plan.legal || !tidy(plan.question, 280)) return { problem: 'notlegal' };
     const cited = citedIn(body);
     // Each issue gets its own search, all at the same time.
-    const work = await Promise.allSettled(plan.issues.slice(0, 3).map(async (issue): Promise<Issue | 'declined' | 'busy' | null> => {
+    const asked = plan.issues.slice(0, 3);
+    const work = await Promise.allSettled(asked.map(async (issue): Promise<Issue | 'declined' | 'busy' | null> => {
       const searches = issue.searches.slice(0, 4).map((s) => tidy(s, 80)).filter(Boolean);
       const found = searches.flatMap((s) => search(s, false, 3).map((h) => h.info.id));
       const ids = [...new Set([...issue.cases.slice(0, 9), ...cited.slice(0, 6), ...found])].filter((id) => known.has(id) && id !== plan.same_case).slice(0, 14);
       const excerpts = bestPassages(ids, `${searches.join(' ')} ${issue.question} ${focus}`);
       if (!excerpts.length) return null;
       const shown = excerpts.map((e, i) => `<excerpt number="${i + 1}" case="${e.info.name} (${e.info.year})" speaker="${e.type === 'majority' ? 'the Court' : e.type}" court="${e.info.court}">\n${e.text}\n</excerpt>`).join('\n');
-      const picks = await call<Picks>(client, PICK, `<dispute>\nAbout: ${plan.about}\nThe student's side: ${plan.you}\nThe other side: ${plan.them}\nThe issue to work on: ${issue.question}\n</dispute>\n\n${shown}`, PICKS, 'medium', 5000, 32_000);
+      const ask = `<dispute>\nAbout: ${plan.about}\nThe student's side: ${plan.you}\nThe other side: ${plan.them}\nThe issue to work on: ${issue.question}\n</dispute>\n\n${shown}`;
+      const pick = (effort: 'low' | 'medium', ms: number) => call<Picks>(client, PICK, ask, PICKS, effort, 8000, ms).catch((e) => { console.error('precedent issue failed', e instanceof Anthropic.APIError ? `${e.status} ${e.type ?? ''}` : (e as Error).name); return 'busy' as const; });
+      let picks = await pick('medium', 32_000);
+      // One more try if there is time left before the page gives up.
+      const left = 55_000 - (Date.now() - began);
+      if (typeof picks === 'string' && left > 10_000) picks = await pick('low', left);
       if (typeof picks === 'string') return picks;
       const kept = shapeIssue(issue.question, picks, excerpts, cited, plan.same_case);
       // Counts only, to notice if good points are being dropped.
@@ -81,7 +87,9 @@ export async function findPrecedent(doc: string, side: Side, focus: string, max:
       return kept;
     }));
     const done = work.map((w) => (w.status === 'fulfilled' ? w.value : 'busy'));
-    const precedent = shapePrecedent(plan, done.filter((d): d is Issue => d !== null && typeof d === 'object'), cited);
+    // An issue with no cases is named in the results, so nobody thinks it was not there.
+    const missed = asked.flatMap((a, i): Missed[] => { const d = done[i]; return typeof d === 'string' ? [{ question: a.question, why: 'busy' }] : !d || !(d.for.length + d.against.length) ? [{ question: a.question, why: 'nofit' }] : []; });
+    const precedent = shapePrecedent(plan, done.filter((d): d is Issue => d !== null && typeof d === 'object'), cited, missed);
     if (precedent.issues.length) return { precedent };
     return { problem: done.includes('busy') ? 'busy' : done.includes('declined') ? 'declined' : 'nofit' };
   } catch (e) {

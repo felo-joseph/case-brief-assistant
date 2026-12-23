@@ -12,6 +12,6 @@ export async function call<T>(client: Anthropic, system: string, content: string
   const r = await client.messages.create({ model: MODEL, max_tokens, system, messages: [{ role: 'user', content }], output_config: { effort, format: { type: 'json_schema', schema: schema as Record<string, unknown> } } }, { timeout });
   if (r.stop_reason === 'refusal') return 'declined';
   const last = r.content.filter((b) => b.type === 'text').at(-1);
-  if (r.stop_reason !== 'end_turn' || !last) return 'busy';
-  try { return JSON.parse(last.text) as T; } catch { return 'busy'; }
+  if (r.stop_reason !== 'end_turn' || !last) { console.warn(`ai stopped early: ${r.stop_reason}, ${r.usage.output_tokens} tokens`); return 'busy'; }
+  try { return JSON.parse(last.text) as T; } catch { console.warn('ai reply was not in shape'); return 'busy'; }
 }

@@ -3,7 +3,9 @@ import { byCite, findQuote, getInfo, type Excerpt, type Later, type OpinionType 
 
 export type Point = { id: string; name: string; cite: string; year: number; page: string; type: OpinionType; author: string; quote: string; why: string; tip: string; cited: boolean; later: Later[]; court?: string; place?: string };
 export type Issue = { question: string; for: Point[]; against: Point[]; turns: string };
-export type Precedent = { state: boolean; about: string; question: string; you: string; them: string; issues: Issue[]; warn: { id: string; name: string; cite: string; later: Later[] }[] };
+/** An issue we looked at but have no cases for: the search did not finish, or nothing fit. */
+export type Missed = { question: string; why: 'busy' | 'nofit' };
+export type Precedent = { state: boolean; about: string; question: string; you: string; them: string; issues: Issue[]; missed?: Missed[]; warn: { id: string; name: string; cite: string; later: Later[] }[] };
 export type Plan = { legal: boolean; state_law: boolean; about: string; question: string; you: string; them: string; issues: { question: string; cases: string[]; searches: string[] }[]; same_case: string };
 type RawPoint = { excerpt?: unknown; quote?: unknown; why?: unknown; tip?: unknown };
 export type Picks = { for?: RawPoint[]; against?: RawPoint[]; turns?: unknown };
@@ -54,10 +56,10 @@ export function shapeIssue(question: string, picks: Picks, excerpts: Excerpt[], 
   }).slice(0, 4);
   return { question: tidy(question, 280), for: side(picks.for), against: side(picks.against), turns: own(picks.turns, 600) };
 }
-export function shapePrecedent(plan: Plan, issues: Issue[], cited: string[]): Precedent {
+export function shapePrecedent(plan: Plan, issues: Issue[], cited: string[], missed: Missed[] = []): Precedent {
   return {
     state: plan.state_law === true, about: tidy(plan.about, 700), question: tidy(plan.question, 280), you: tidy(plan.you, 300), them: tidy(plan.them, 300),
-    issues: issues.filter((i) => i.for.length + i.against.length),
+    issues: issues.filter((i) => i.for.length + i.against.length), missed: missed.map((m) => ({ question: tidy(m.question, 280), why: m.why })),
     warn: cited.map((id) => getInfo(id)!).filter((c) => c.later.length).slice(0, 12).map((c) => ({ id: c.id, name: c.name, cite: c.cite, later: c.later })),
   };
 }

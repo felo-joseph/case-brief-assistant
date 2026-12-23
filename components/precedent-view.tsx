@@ -50,6 +50,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
           {s.turns && <div className="mt-6 max-w-3xl"><h4 className="text-xl font-semibold">What it may turn on</h4><p className="mt-2 text-lg [overflow-wrap:anywhere]">{s.turns}</p></div>}
         </section>
       ))}
+      {p.missed && p.missed.length > 0 && <div role="note" className="mt-10 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><h3 className="font-body text-lg font-bold">Not covered above</h3><ul className="mt-2 grid gap-2">{p.missed.map((m) => <li key={m.question} className="[overflow-wrap:anywhere]"><strong>{m.question}</strong> {m.why === 'busy' ? 'This part of the search did not finish. Search again with only this question to try it.' : 'We did not find a case in our library that fits. That does not mean there is none, so keep looking.'}</li>)}</ul></div>}
       {!sample && <p className="mt-8 max-w-[68ch] text-[15px] text-soft">AI chose these cases and wrote the explanations, and nobody has reviewed them. Every quote was matched word for word to our copy of the case. Open each case and read around the quote before you rely on it. Our library is mostly U.S. Supreme Court cases, so look for cases from your own state and circuit too. This is for learning, not legal advice.</p>}
     </div>
   );

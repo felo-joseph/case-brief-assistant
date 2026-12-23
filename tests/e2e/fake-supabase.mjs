@@ -1,12 +1,14 @@
 // A small stand-in for Supabase, for testing sign-in on this computer only.
 import http from 'node:http';
+import { rest } from './real-rules.mjs';
 import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), limit: 'ok', broken: false, ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
-export function start(port) {
+// With a database, rows and limits follow the real supabase/schema.sql instead of the shortcuts below.
+export function start(port, db) {
   const jwt = (u) => { const now = Math.floor(Date.now() / 1000); const h = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', iss: `${base(port)}/auth/v1`, iat: now, exp: now + state.ttl, is_anonymous: false })}`; return `${h}.${sign('sha256', Buffer.from(h), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
   const session = (u) => { const r = randomUUID(); state.refresh.set(r, u.id); return { access_token: jwt(u), token_type: 'bearer', expires_in: state.ttl, expires_at: Math.floor(Date.now() / 1000) + state.ttl, refresh_token: r, user: pub(u) }; };
   const pub = (u) => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, identities: [], created_at: new Date().toISOString() });
@@ -18,10 +20,10 @@ export function start(port) {
     const who = () => { try { return state.users.get(JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub); } catch { return null; } };
     const p = u.pathname;
     if (p === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] });
-    if (p === '/auth/v1/authorize') { const code = randomUUID(); state.codes.set(code, { challenge: u.searchParams.get('code_challenge'), email: 'google.user@school.test' }); const to = new URL(u.searchParams.get('redirect_to')); to.searchParams.set('code', code); res.writeHead(302, { Location: to.href }); return res.end(); }
+    if (p === '/auth/v1/authorize') { const code = randomUUID(); state.codes.set(code, { challenge: u.searchParams.get('code_challenge'), email: u.searchParams.get('as') ?? 'google.user@school.test' }); const to = new URL(u.searchParams.get('redirect_to')); to.searchParams.set('code', code); res.writeHead(302, { Location: to.href }); return res.end(); }
     if (p === '/auth/v1/token') {
       const g = u.searchParams.get('grant_type');
-      if (g === 'pkce') { const c = state.codes.get(body.auth_code); state.codes.delete(body.auth_code); if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return send(400, { code: 'bad_code_verifier', message: 'bad' }); return send(200, session(by(c.email) ?? make(c.email, null, true))); }
+      if (g === 'pkce') { const c = state.codes.get(body.auth_code); state.codes.delete(body.auth_code); if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return send(400, { code: 'bad_code_verifier', message: 'bad' }); const x = by(c.email) ?? make(c.email, null, true); if (db) await db.query('insert into auth.users values ($1, $2) on conflict do nothing', [x.id, x.email]); return send(200, session(x)); }
       if (g === 'password') { const x = by(body.email); if (!x || x.password !== body.password) return send(400, { code: 'invalid_credentials', message: 'no' }); return x.ok ? send(200, session(x)) : send(400, { code: 'email_not_confirmed', message: 'no' }); }
       const x = state.users.get(state.refresh.get(body.refresh_token)); return x ? send(200, session(x)) : send(400, { code: 'refresh_token_not_found', message: 'no' });
     }
@@ -30,6 +32,7 @@ export function start(port) {
     if (p === '/auth/v1/recover') return send(200, {});
     if (p === '/auth/v1/logout') return send(204);
     if (p === '/auth/v1/user') { const x = who(); if (!x) return send(401, { message: 'no' }); if (req.method === 'PUT' && body.password) x.password = body.password; return send(200, pub(x)); }
+    if (db && p.startsWith('/rest/')) { const [status, out] = await rest(db, req, u, body, req.headers.apikey === 'secret-db' ? 'service' : who()?.id); if (p.endsWith('delete_my_account') && status < 300) state.users.delete(who().id); return send(status, out); }
     if (p === '/rest/v1/subscriptions') {
       if (req.headers.apikey !== 'secret-db') return send(401, { message: 'no' });
       if (req.method === 'POST') { state.subs.set(body.user_id, body); return send(201); }

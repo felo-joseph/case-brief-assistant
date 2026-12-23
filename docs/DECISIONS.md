@@ -176,3 +176,8 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Plan: a Deployment Protection Exception in Vercel for futurejurist.vercel.app only. It is free, needs no Vercel account, and keeps every other preview address locked. Password protection costs extra, and the free plan allows only one shareable link.
 - Anyone with the address can then see the pages. Only people on Google's test user list can sign in, and every tool that costs money needs a sign-in.
 - The preview tells search engines not to list it.
+
+## 2026-12-23: Ten pretend students, and a gap they led to
+
+- `tests/e2e/ten.mjs` signs up ten students at once on this computer, against the real `supabase/schema.sql` and a stand-in AI. It checks accounts, limits, privacy, a test purchase, the monthly budget and deletion. It cannot judge how good AI answers are.
+- A real search on the preview had two issues and returned one. The other AI call had failed and nothing said so. Each issue now gets a second try, and an issue with no cases is listed under "Not covered above".

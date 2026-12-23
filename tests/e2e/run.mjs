@@ -103,13 +103,17 @@ try {
   const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969) and Roe v. Wade, 410 U.S. 113 (1973). SECRETDOC. '.repeat(3);
   const find = async (body, headers = {}) => { const r = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: essay, side: 'started', focus: '', ok: true, ...body }) }); return { status: r.status, ...(await r.json()) }; };
   await step('precedent shows only real cases and exact quotes, and keeps no document', async () => {
-    const n = calls.length, r = await find({}); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.saved, true); assert.equal(calls.length, n + 3);
-    assert.equal(r.precedent.issues.length, 1); const p = { ...r.precedent, ...r.precedent.issues[0] }; assert.deepEqual(p.for.map((x) => x.id), ['us-393-503']); assert.equal(p.for[0].type, 'majority'); assert.equal(p.for[0].page, '506'); assert.equal(p.for[0].cited, true); assert.equal(p.for[0].tip, ''); assert.equal(p.turns, '');
+    const n = calls.length, r = await find({}); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.saved, true); assert.equal(calls.length, n + 4);
+    assert.equal(r.precedent.issues.length, 1); assert.deepEqual(r.precedent.missed, [{ question: 'A slowissue here?', why: 'busy' }]); const p = { ...r.precedent, ...r.precedent.issues[0] }; assert.deepEqual(p.for.map((x) => x.id), ['us-393-503']); assert.equal(p.for[0].type, 'majority'); assert.equal(p.for[0].page, '506'); assert.equal(p.for[0].cited, true); assert.equal(p.for[0].tip, ''); assert.equal(p.turns, '');
     assert.equal(p.against.length, 1); assert.equal(p.against[0].type, 'dissent'); assert.deepEqual(p.warn.map((x) => x.id), ['us-410-113']);
     assert.doesNotMatch(calls[n].system, /Plessy|Roe v\. Wade/); assert.doesNotMatch(calls.slice(n + 1).map((c) => c.messages[0].content).join(), /Plessy|SECRETDOC/); assert.doesNotMatch(JSON.stringify(calls.slice(n)), /school\.test|Sam\b/);
     assert.doesNotMatch(JSON.stringify(state.history), /SECRETDOC/); const h = await html('/history'); assert.match(h, /This is from a dissent/); assert.match(h, /This looks like a state law case/); assert.match(h, /href="\/cases\/us-393-503#p506"/);
     state.history.push({ ...state.history.find((x) => x.kind === 'precedent'), id: 9999, title: 'An older layout', data: { precedent: { for: [] } } }); assert.match(await html('/history'), /An older layout/);
     assert.match(await html('/precedent'), /This is not a real client/);
+  });
+  await step('an issue that fails once is tried again, and one that cannot finish is named', async () => {
+    assert.match(await html('/history'), /Not covered above[\s\S]*A slowissue here\?/);
+    const n = calls.length, r = await find({ text: `${essay} flaky` }); assert.equal(calls.length, n + 4); assert.deepEqual(r.precedent.issues.map((i) => i.question), ['Is the post protected speech?', 'Did the flakyissue matter?']); assert.deepEqual(r.precedent.missed, []);
   });
   await step('a judge asks about the search result, and answers get notes', async () => {
     const { precedent } = await find({}); let r = await jpost('/api/practice', { precedent }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.questions.length, 3); assert.doesNotMatch(JSON.stringify(r), /Madeup/);
