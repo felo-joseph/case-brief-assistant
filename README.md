@@ -1,13 +1,14 @@
 # Future Jurist
 
-A free study tool for pre-law and law students.
+Study tools for pre-law and law students. Try it at [futurejurist.vercel.app](https://futurejurist.vercel.app).
 
 - **Find Precedent:** Add a case as a PDF or text. Get decisions for and against your side, with exact quotes, then practice with an AI judge.
 - **Cases:** 1,223 cases, 1,076 of them from the U.S. Supreme Court, with page numbers, clearly marked dissents and AI case briefs.
 - **Is it real?** Checks case names and citations in text or a PDF against the Supreme Court's and Harvard's public files.
 - **Ask a question:** Short answers with links to the sources.
+- **Legal Guidance (Pro):** How a legal situation usually works, with deadlines and sources. General information, not advice from a lawyer.
 
-The first version, Case Brief Assistant, is in `legacy/`.
+AI writes the briefs, answers and guidance. Cases and citations are checked against public court records. An earlier version is in `legacy/`.
 
 ## Run it
 
