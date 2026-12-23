@@ -253,3 +253,8 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Ready for launch day: `robots.txt`, `sitemap.xml` and a picture for shared links. Until then the preview still asks search engines not to list it. The address is `SITE` in `lib/brand.ts`.
 - Do not put a Stripe test key on the official site. Anyone could get Pro with a made-up card. Without a key, Pro says it is not on sale yet and takes names for a waiting list. `docs/GO-LIVE.md` has the steps to start selling.
 - Still needed to launch: the two public Supabase settings turned on for Production in Vercel, "Publish app" in Google, `main` moved to this version, and the address pointed at `main`.
+
+## 2026-12-23: Pro is $15 a month
+- Felo raised the monthly price from $12 to $15. The yearly price stays $120, which works out to $10 a month and saves $60 a year. This replaces the $12 price above.
+- If a member used every bit of Pro, about $8 of each $15 would be left after AI and card fees. This is an estimate from our own tests.
+- Nobody has paid yet, so no paying member is affected. Checkout reads `PRICE` in `lib/plans.ts`. A practice plan bought earlier keeps its $12 price in Stripe.
