@@ -5,7 +5,7 @@ import { TEST, admin, idOf, stripe, syncSubscription } from './billing';
 import { billingMail, longDay, money, planName, type MailFacts } from './billing-mail';
 import { MAIL_ON, sendMail } from './mail';
 
-type Note = { customer: string | null; facts: Omit<MailFacts, 'site' | 'test' | 'contact'> };
+type Note = { once?: string; customer: string | null; facts: Omit<MailFacts, 'site' | 'test' | 'contact'> };
 const every = (s: Stripe.Subscription | null | undefined) => planName(s?.items.data[0]?.price?.recurring?.interval);
 const subOf = (i: Stripe.Invoice) => idOf(i.parent?.subscription_details?.subscription);
 const ends = (s: Stripe.Subscription) => longDay(s.cancel_at ?? s.items.data[0].current_period_end);
@@ -24,6 +24,15 @@ async function noteFor(event: Stripe.Event, sub: Stripe.Subscription | null): Pr
     if (event.type === 'invoice.payment_failed') return first ? null : { customer, facts: { ...base, kind: 'failed', amount: money(i.amount_due, i.currency), date: longDay(event.created), retry: i.next_payment_attempt ? longDay(i.next_payment_attempt) : undefined } };
     if (!i.amount_paid && !first) return null;
     return { customer, facts: { ...base, kind: first ? 'started' : i.billing_reason === 'subscription_cycle' ? 'renewed' : 'receipt', amount: money(i.amount_paid, i.currency), date: longDay(i.status_transitions.paid_at ?? event.created) } };
+  }
+  // Stripe sends this ahead of every renewal. How many days ahead is a setting in Stripe, and it should be 30.
+  if (event.type === 'invoice.upcoming') {
+    const i = event.data.object, item = sub?.items.data[0];
+    if (!sub || item?.price.recurring?.interval !== 'year' || sub.status !== 'active' || sub.cancel_at_period_end || sub.cancel_at) return null;
+    const end = item.current_period_end, days = Math.round((end - event.created) / 86_400);
+    if (days < 15 || days > 45) console.warn(`yearly reminder went out ${days} days ahead, not 15 to 45: check Stripe's upcoming renewal setting`);
+    // Stripe can send this more than once for the same renewal. One email is enough.
+    return { once: `renewing_${sub.id}_${end}`, customer: idOf(i.customer), facts: { kind: 'renewing', plan, amount: money(i.amount_due, i.currency), date: longDay(end), period: period(i) } };
   }
   if (event.type === 'refund.created') {
     const r = event.data.object, id = idOf(r.charge); if (!id) return null;
@@ -49,14 +58,15 @@ export async function handleEvent(event: Stripe.Event, site: string) {
   const note = await noteFor(event, sub);
   if (!note?.customer) return;
   if (!MAIL_ON) { console.warn(`billing email not sent, no mail service: ${note.facts.kind}`); return; }
-  const done = await admin().from('billing_emails').select('event').eq('event', event.id).maybeSingle();
+  const once = note.once ?? event.id;
+  const done = await admin().from('billing_emails').select('event').eq('event', once).maybeSingle();
   if (done.error) throw new Error('could not read the email record');
   if (done.data) return;
   const c = await stripe().customers.retrieve(note.customer);
   if (c.deleted || !c.email) return;
   const mail = billingMail({ ...note.facts, site, test: TEST, contact: CONTACT });
-  await sendMail(c.email, mail, event.id);
-  const row = { event: event.id, kind: note.facts.kind, subject: mail.subject, customer: note.customer, test: TEST };
+  await sendMail(c.email, mail, once);
+  const row = { event: once, kind: note.facts.kind, subject: mail.subject, customer: note.customer, test: TEST };
   const { error } = await admin().from('billing_emails').insert(row);
   if (error && error.code !== '23505') throw new Error('could not save the email record');
 }

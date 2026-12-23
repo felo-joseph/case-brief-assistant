@@ -184,6 +184,12 @@ try {
     assert.match((await sent(/You canceled Pro/, 'customer.subscription.updated', now({ cancel_at_period_end: true, cancel_at: 1_803_340_800 }), was({ cancel_at_period_end: false, cancel_at: null }))).text, /until February 23, 2027/);
     await sent(/keep going/, 'customer.subscription.updated', now(), was({ cancel_at_period_end: true, cancel_at: 1_803_340_800 }));
     await sent(/plan has changed/, 'customer.subscription.updated', now(), was({ items: { data: [{ price: { unit_amount: 12000, recurring: { interval: 'year' } } }] } })); await sent(null, 'customer.subscription.updated', now(), was({ items: { data: [{ price: now().items.data[0].price, current_period_end: 1 }] } }));
+    const y = subs.get('sub_1'), item = y.items.data[0], END = 1_832_198_400, soon = { ...bill('up'), id: undefined, billing_reason: 'upcoming', amount_due: 12500, lines: { object: 'list', data: [{ period: { start: END, end: END + 31_536_000 } }] } }, on = { top: { created: END - 30 * 86_400 } }; invoices.delete('up');
+    await sent(null, 'invoice.upcoming', soon, on); // monthly plans get none
+    subs.set('sub_1', { ...y, items: { data: [{ ...item, current_period_end: END, price: { ...item.price, unit_amount: 12500, recurring: { interval: 'year' } } }] } });
+    const r1 = await sent(/renews soon/, 'invoice.upcoming', soon, on); for (const t of ['$125.00', 'January 23, 2028', 'Pro, yearly', `${SITE}/account/billing`]) assert(r1.text.includes(t), t);
+    await sent(null, 'invoice.upcoming', soon, on); // the same renewal, told twice
+    subs.get('sub_1').cancel_at_period_end = true; subs.get('sub_1').items.data[0].current_period_end = END + 86_400; await sent(null, 'invoice.upcoming', soon, on); subs.set('sub_1', y);
     await sent(/has ended/, 'customer.subscription.deleted', now());
     charges.set('ch_1', { id: 'ch_1', object: 'charge', customer: 'cus_1', amount_refunded: 500, currency: 'usd', created: 1_800_662_400, receipt_url: 'https://pay.stripe.test/ch_1' }); assert.match((await sent(/refund/, 'refund.created', { id: 're_1', object: 'refund', charge: 'ch_1', amount: 500, currency: 'usd', created: 1_800_662_400 })).text, /\$5\.00/);
     const n = mail.length, again = { top: { id: 'evt_same' } }; await tell('invoice.paid', invoices.get('in_1'), again); await tell('invoice.paid', invoices.get('in_1'), again); assert.equal(mail.length, n + 1);

@@ -1,3 +1,4 @@
+import { MAIL_ON } from '@/lib/mail';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHead } from '@/components/ui';
@@ -42,7 +43,7 @@ export default function Page() {
       <table className="mt-4 w-full border-t-2 border-ink"><thead><tr><th scope="col" className={CELL}>Each month</th><th scope="col" className={CELL}>Free</th><th scope="col" className={CELL}>Pro</th></tr></thead><tbody>{ROWS.map((k) => <tr key={k}><th scope="row" className={`${CELL} font-normal`}>{USE_NAME[k]}</th><td className={CELL}>{LIMITS.free[k] || 'Not included'}</td><td className={CELL}>{LIMITS.pro[k]}</td></tr>)}<tr><th scope="row" className={`${CELL} font-normal`}>PDFs in one citation check</th><td className={CELL}>{PAPERS.free}</td><td className={CELL}>{PAPERS.pro}</td></tr><tr><th scope="row" className={`${CELL} font-normal`}>Citations in one check</th><td className={CELL}>{MOST_CITES.free}</td><td className={CELL}>{MOST_CITES.pro}</td></tr></tbody></table>
       <p>Reading cases has no monthly limit. All free accounts also share a monthly budget, so some free tools can pause until the 1st if the site is very busy. That budget does not apply to people who pay for Pro. We also slow down very fast clicking.</p><p>If a tool fails because of a problem on our side, we try to give that use back, up to 10 times a month.</p></>],
     ['paying', 'Paying for Pro', <><p>Pro costs ${PRICE.month} a month or ${PRICE.year} a year, plus any tax we must collect. You see the total before you pay. Stripe handles the payment, and we never see your full card number.</p><ul>
-      <li><strong>It renews on its own.</strong> We charge the same card at the start of each month or year until you cancel.</li>
+      <li><strong>It renews on its own.</strong> We charge the same card at the start of each month or year until you cancel.{MAIL_ON && ' About a month before a yearly plan renews, we email you a reminder.'}</li>
       <li><strong>Canceling.</strong> Cancel anytime on <L href="/account/billing">your billing page</L>. You do not need to write or call. You keep Pro until the end of the time you paid for, and we show you that date.</li>
       <li><strong>Refunds.</strong> Canceling does not refund time already paid for, unless the law where you live says otherwise. If you were charged by mistake, or could not use Pro because of a problem on our side, tell us and we will make it right.</li>
       <li><strong>Failed payments.</strong> If a card fails, Stripe tries again and we ask you to update it. Pro stops if the payment does not go through.</li>
