@@ -36,7 +36,7 @@ export const toolVars = (t: { color: string; tint: string }) => ({ '--c': t.colo
 export function Steps({ id }: { id: ToolId }) {
   return <ol className="grid gap-3 sm:grid-cols-3">{tool(id).steps.map((s, i) => <li key={s} className="flex items-center gap-3 font-semibold leading-snug"><span className="grid size-9 flex-none place-items-center rounded-full bg-(--c) text-white">{i + 1}</span>{s}</li>)}</ol>;
 }
-const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtains', check: 'bench', precedent: 'steps' };
+const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtains', check: 'bench', precedent: 'steps', guidance: 'courtroom' };
 export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
   const t = id && tool(id);
   return (

@@ -7,9 +7,9 @@ import { LIMITS, PRICE, type Plan } from '@/lib/plans';
 import { useSignedIn } from '@/lib/signed-in';
 
 type Now = { pro: boolean; told: boolean } | null;
-const ROWS = [['precedent', 'precedent searches'], ['ask', 'questions'], ['brief', 'case briefs'], ['practice', 'rounds with a judge']] as const;
+const ROWS = [['precedent', 'precedent searches'], ['ask', 'questions'], ['brief', 'case briefs'], ['practice', 'rounds with a judge'], ['guidance', 'Legal Guidance lookups']] as const;
 function Numbers({ plan }: { plan: Plan }) {
-  return <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5">{ROWS.map(([k, label]) => <div key={k} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-2"><dt className="leading-snug font-semibold">{plan === 'free' && k === 'practice' ? 'round with a judge' : label}</dt><dd className="font-display text-5xl leading-none font-extrabold sm:text-6xl">{LIMITS[plan][k]}</dd></div>)}</dl>;
+  return <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5">{ROWS.filter(([k]) => LIMITS[plan][k] > 0).map(([k, label]) => <div key={k} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-2"><dt className="leading-snug font-semibold">{plan === 'free' && k === 'practice' ? 'round with a judge' : label}</dt><dd className="font-display text-5xl leading-none font-extrabold sm:text-6xl">{LIMITS[plan][k]}</dd></div>)}</dl>;
 }
 const Tick = ({ children }: { children: React.ReactNode }) => <li className="flex gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg><span>{children}</span></li>;
 
@@ -36,7 +36,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-2 min-h-7 font-semibold">{year && `Works out to $${PRICE.year / 12} a month. `}Cancel anytime.</p>
         <p className="mt-5 font-bold">Every month</p>
         <div className="-mt-4"><Numbers plan="pro" /></div>
-        <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>
+        <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Legal Guidance: how a legal situation usually works, with deadlines and sources</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>
         <div className="mt-8">
           {onSale && test && !now?.pro && <p role="note" className="mb-4 rounded-xl bg-white p-4"><strong>Test mode. No real money moves.</strong> Do not use a real card. On the next page, type 4242 4242 4242 4242, any future date and any three digits.</p>}
           {now?.pro ? <Link prefetch={false} className="btn min-h-14 w-full bg-ink! text-lg" href="/account">You have Pro. See your plan</Link>

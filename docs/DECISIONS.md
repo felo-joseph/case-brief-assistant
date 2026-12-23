@@ -196,7 +196,7 @@ The site used to say they were written by hand. That was wrong, so it was change
 ## 2026-12-23: A friendlier Find Precedent
 
 - The checkbox about real clients is gone, because it scared people off. A short note asks people to leave out sensitive personal information and says AI reads the text. The rules about confidential files moved to the new Terms of Service.
-- The terms are our own draft. A lawyer has not read them. The refund rule (no refund for time already paid, but we fix mistakes) is Felo's to confirm.
+- The terms are our own draft. A lawyer has not read them. Felo confirmed the refund rule: no refund for time already paid, but we fix mistakes.
 
 ## 2026-12-23: Highlights, comments and courses
 
@@ -205,3 +205,16 @@ The site used to say they were written by hand. That was wrong, so it was change
 - My History now starts with My cases, one row per case with its brief, notes, highlights and courses. Search looks inside all of them.
 - Briefs no longer count toward the 300 item limit, and clearing recent activity keeps them. Removing a case asks first and says what goes.
 - Highlighting works on briefs only for now, not on the full opinions.
+
+## 2026-12-23: Legal Guidance, Pro only
+
+- Anthropic's usage policy treats advice on one person's legal matter as high risk. A qualified professional has to review each answer before the person sees it. General legal information does not need that. So this tool gives general information, and the code is built to keep it that way.
+- Two steps. The first reads the story and papers and names the kind of situation, with names, amounts and dates taken out. The second searches official sites and explains the general rules, and it only gets that short name and the state.
+- A deadline or law with no source beside it is dropped, not shown with a warning. We never work out a calendar date, because that depends on how and when papers were delivered. The page says the date on the papers comes first.
+- Nothing the person writes or uploads is saved or logged. PDFs are read in the browser and only their text is sent. My History keeps the general result.
+- Free is 0 in the database too, so the limit holds even if the site code is wrong. Pro gets 15 a month. To stay under $10, the whole site gets 15 lookups, and precedent searches went from 200 to 155. Raise these before selling Pro widely.
+- The personal version, which would weigh someone's own facts and strongest position, needs a licensed lawyer to review each answer. It is not built. That is Felo's decision.
+
+## 2026-12-23: Shorter answers
+
+- Answers start with the short version: one or two sentences for a simple question, up to 100 words when the rule has real exceptions. "Show more detail" opens the rest. Both parts come from one AI call, so the button costs nothing and is instant.

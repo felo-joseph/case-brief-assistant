@@ -107,6 +107,14 @@ try {
     await each(async (s) => assert.match(await s.page('/account'), /Your plan: Free/), all.slice(0, 9));
     sub.cancel_at_period_end = true; assert.match(await shopper.page('/account?back=1'), /Ends(<!-- -->)? on/);
   });
+  await step('the database itself keeps Legal Guidance to Pro', async () => {
+    const story = 'I got a summons in Georgia from a debt collector over an old credit card.', free = all[0];
+    assert.equal((await free.post('/api/guidance', { story, place: 'Georgia' })).status, 403);
+    const id = async (s) => (await db.query('select id from public.profiles where email = $1', [s.email])).rows[0].id;
+    for (const kind of ['guidance', 'sort']) { const r = await (await fetch(`${DB}/rest/v1/rpc/start_use`, { method: 'POST', headers: { authorization: `Bearer ${free.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: kind, p_new: true }) })).json(); assert.equal(r, 'mine', kind); }
+    const s = await shopper.post('/api/guidance', { story, place: 'Georgia' }); assert.equal(s.status, 200, JSON.stringify(s)); const g = await shopper.post('/api/guidance', { topic: s.topic, place: 'Georgia', help: [] }); assert.equal(g.status, 200, JSON.stringify(g)); assert.equal(g.saved, true);
+    assert.equal(await count("select count(*) n from public.ask_log where kind in ('guidance', 'sort')"), 2); assert.equal((await db.query("select user_id from public.history where kind = 'guidance'")).rows[0].user_id, await id(shopper));
+  });
   await step('a test purchase cannot push the site past its monthly budget', async () => {
     const before = await count("select count(*) n from public.ask_log where kind = 'ask'"); assert.equal(before, 72);
     const rs = []; for (let i = 0; i < 10; i++) rs.push(...await Promise.all(Array.from({ length: 10 }, (_, j) => shopper.post('/api/ask', { question: `How are jurors picked in place ${i} ${j}?` }))));

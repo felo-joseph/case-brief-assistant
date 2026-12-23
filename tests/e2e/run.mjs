@@ -41,9 +41,9 @@ try {
     assert.match(h, /Read this case free/); assert.match(h, /Overruled/); assert.doesNotMatch(h, /I find myself still in fundamental disagreement|This Texas federal appeal/); assert(h.length < 90_000, `page is ${h.length}`);
     assert.match(await html('/cases/us-393-503'), /Read this case free/);
     const list = await html('/cases?q=schoolhouse'); assert.match(list, /Sign up free/); assert.doesNotMatch(list, /shed their constitutional rights/); assert.match(list, /next=%2Fcases%3Fq%3Dschoolhouse/);
-    for (const p of ['/check', '/ask', '/precedent']) assert.match(await html(p), /Sign up free/, p);
+    for (const p of ['/check', '/ask', '/precedent', '/guidance']) assert.match(await html(p), /Sign up free/, p);
     assert.match(await html('/precedent'), /Sample\./); assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Ask your own question/);
-    for (const p of ['/api/ask', '/api/precedent', '/api/brief', '/api/practice', '/api/check', '/api/history']) assert.equal((await go(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"cites":[],"id":"us-393-503"}' })).status, 401, p);
+    for (const p of ['/api/ask', '/api/precedent', '/api/brief', '/api/practice', '/api/check', '/api/history', '/api/guidance']) assert.equal((await go(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"cites":[],"id":"us-393-503"}' })).status, 401, p);
     assert.equal(calls.length, 0);
   });
   await step('the home page puts Find Precedent first and the plans near the end', async () => {
@@ -91,6 +91,7 @@ try {
     const a = await ask('How are jurors paid?'); assert.equal(a.status, 200); assert.deepEqual(a.answer.paras, [{ text: 'Jurors are picked at random.', refs: [0] }, { text: 'Rules differ by state.', refs: [] }]); assert.equal(a.answer.sources[0].url, 'https://www.uscourts.gov/jury'); assert.equal(a.saved, true);
     const h = await html('/history'); assert.match(h, /How are jurors paid\?/); assert.match(h, /Jury service &lt;b&gt;/);
     assert.equal((await ask('a paused question')).status, 200);
+    assert.deepEqual((({ paras, more }) => ({ paras, more }))((await ask('a long answer')).answer), { paras: [{ text: 'Short part.', refs: [0] }], more: [{ text: 'Longer part.', refs: [0] }] }); assert.match(await html('/history'), /Show more detail/);
     for (const q of ['an unsourced question', 'a badsite question', 'a recipe question', 'a refused question']) { const r = await ask(q); assert.equal(r.status, 422, q); assert.doesNotMatch(JSON.stringify(r), /UNSOURCED|BADSITE/); }
     assert.equal((await ask('a broken question')).status, 502);
     assert.doesNotMatch(JSON.stringify(calls), /school\.test|Sam/);
@@ -150,6 +151,20 @@ try {
     sold('sub_0', { status: 'canceled' }); await event('sub_0'); assert.match(await html('/account'), /Your plan: Pro/);
     sold('sub_1', { status: 'canceled' }); await event('sub_1'); assert.match(await html('/account'), /Your plan: Free/); assert.equal((await event('sub_gone')).status, 500);
     sold('sub_1'); await event('sub_1');
+  });
+  await step('Legal Guidance is Pro only, gives sourced general rules, and keeps no story', async () => {
+    const story = 'I got a summons in Georgia from a collector over an old card. SECRETSTORY about Pat Doe.', body = { story, place: 'Georgia' };
+    state.subs.delete(me()); let n = calls.length, r = await jpost('/api/guidance', body); assert.equal(r.status, 403); assert.equal(r.upgrade, true); assert.equal(calls.length, n); assert.match(await html('/guidance'), /Legal Guidance is part of Pro/);
+    sold('subg'); await html(`/account?pro=1&session=cs__${me().replaceAll('-', '_')}__subg`); assert.match(await html('/guidance'), /Say what is going on/);
+    assert.equal((await jpost('/api/guidance', body, { 'sec-fetch-site': 'cross-site' })).status, 403);
+    for (const b of [{ story, place: 'Atlantis' }, { story: 'help', place: 'Georgia' }, { topic: 'x', place: 'Georgia' }]) assert.equal((await jpost('/api/guidance', b)).status, 400); assert.equal(calls.length, n);
+    assert.match((await jpost('/api/guidance', { story: `${story} banana`, place: 'Georgia' })).error, /could not find a legal question/); assert.match((await jpost('/api/guidance', { story: `${story} hide my money`, place: 'Georgia' })).error, /cannot help with that one/);
+    assert.deepEqual((await jpost('/api/guidance', { ...body, story: `${story} unclear` })).questions, ['What kind of paper did you get?']);
+    r = await jpost('/api/guidance', body); assert.equal(r.status, 200, JSON.stringify(r)); assert.doesNotMatch(r.topic, /4,200/); assert.deepEqual(r.questions, []);
+    n = calls.length; const g = await jpost('/api/guidance', { topic: r.topic, place: 'Georgia', help: ['criminal', 'nonsense'] }); assert.equal(g.status, 200, JSON.stringify(g)); assert.equal(g.saved, true); assert.deepEqual(g.guide.help, ['criminal']);
+    assert.deepEqual(g.guide.deadlines.map((x) => x.text), ['An answer is due within 30 days of service.']); assert.equal(g.guide.laws.length, 1); assert.doesNotMatch(JSON.stringify(g), /UNSOURCEDDATE|BADSTATE|Madeup|FAKELAW/);
+    assert.doesNotMatch(JSON.stringify(calls.slice(n)), /SECRETSTORY|Pat Doe/); assert.doesNotMatch(JSON.stringify(state.history), /SECRETSTORY/); const h = await html('/history'); assert.match(h, /See the guidance/); assert.match(h, /within 30 days of service/);
+    state.history = state.history.filter((x) => x.kind !== 'guidance'); state.subs.delete(me());
   });
   await step('every money event sends one email, and the billing page lists it', async () => {
     const bill = (id, o = {}) => { const i = { id, object: 'invoice', customer: 'cus_1', status: 'paid', billing_reason: 'subscription_create', amount_paid: 1200, amount_due: 1200, currency: 'usd', created: 1_800_662_400, status_transitions: { paid_at: 1_800_662_400 }, next_payment_attempt: null, hosted_invoice_url: `https://invoice.stripe.test/${id}`, invoice_pdf: `https://invoice.stripe.test/${id}/pdf`, parent: { subscription_details: { subscription: 'sub_1' } }, lines: { object: 'list', data: [{ description: '1 x Future Jurist Pro', period: { start: 1_800_662_400, end: 1_803_340_800 } }] }, ...o }; invoices.set(id, i); return i; };

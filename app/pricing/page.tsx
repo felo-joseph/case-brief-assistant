@@ -9,8 +9,9 @@ import { usage } from '@/lib/usage';
 export const metadata: Metadata = { title: 'Pricing' };
 const QUESTIONS = [
   ['When do my numbers start over?', 'On the 1st of every month, for both plans. Unused ones do not carry over.'],
-  ['What counts as one?', 'One precedent search, one new question, one brief you open or one round with the judge. Opening something again from My History costs nothing, and neither do prepared answers.'],
+  ['What counts as one?', 'One precedent search, one new question, one brief you open, one round with the judge or one Legal Guidance lookup. Opening something again from My History costs nothing, and neither do prepared answers.'],
   ['Why does Free have limits?', 'Searches, briefs and answers use AI, and each one costs us money. Reading cases, checking citations and taking notes do not, so those have no monthly limit.'],
+  ['What is Legal Guidance?', 'A Pro tool for real situations, such as being sued or getting a legal notice. It explains how that kind of situation usually works in your state, with deadlines and sources. It is general information and does not replace a lawyer.'],
   ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. You keep Pro until the end of what you paid for, and we show you the exact date. Then you go back to Free. Your notes and history stay.'],
   ['Who sees my card?', 'Stripe, the company that will handle payments. Your card number never reaches this site.'],
 ];

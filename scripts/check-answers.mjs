@@ -1,5 +1,7 @@
 // Opens every source behind the prepared answers and looks for the exact quote.
-import { READY } from '../lib/answers.ts';
+import { READY as ANSWERS } from '../lib/answers.ts';
+import { SAMPLE_GUIDE } from '../lib/guidance-sample.ts';
+const READY = [...ANSWERS, { id: 'sample-guide', sources: SAMPLE_GUIDE.sources }];
 const tidy = (t) => t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 const names = { amp: '&', nbsp: ' ', quot: '"', lt: '<', gt: '>', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', ndash: '–', mdash: '—' };
 const text = (h) => tidy(h.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&(\w+);/g, (m, n) => names[n] ?? m)).replace(/ ([,.;:?])/g, '$1');

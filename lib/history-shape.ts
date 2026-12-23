@@ -1,12 +1,13 @@
 import type { Answer } from './answer-shape';
 import type { Brief } from './brief-shape';
+import type { Guide } from './guidance-shape';
 import type { Practice } from './practice-shape';
 import type { Precedent } from './precedent-shape';
 // What a saved check keeps: enough to read later, and none of the person's text.
 export const STATUSES = ['found', 'mismatch', 'notfound', 'unchecked'] as const;
 export type SavedCite = { cite: string; name: string | null; status: (typeof STATUSES)[number]; actual: string | null; caseId: string | null };
-export type SavedData = { cites?: SavedCite[]; answer?: Answer; precedent?: Precedent; brief?: Brief; practice?: Practice; total?: number; words?: number; pages?: number };
-export type Item = { id: number; kind: 'case' | 'check' | 'reading' | 'ask' | 'precedent' | 'brief' | 'practice'; ref: string | null; title: string; data: SavedData | null; seen_at: string };
+export type SavedData = { cites?: SavedCite[]; answer?: Answer; precedent?: Precedent; brief?: Brief; practice?: Practice; guide?: Guide; total?: number; words?: number; pages?: number };
+export type Item = { id: number; kind: 'case' | 'check' | 'reading' | 'ask' | 'precedent' | 'brief' | 'practice' | 'guidance'; ref: string | null; title: string; data: SavedData | null; seen_at: string };
 
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 

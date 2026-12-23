@@ -94,7 +94,7 @@ describe('account database', () => {
     for (const plan of ['free', 'pro'] as const) for (const [k, n] of Object.entries(LIMITS[plan])) expect((await db.query(`select public.plan_limit('${k}', '${plan}') n`)).rows, `${plan} ${k}`).toEqual([{ n }]);
   });
   it('keeps the free budget under $10 a month', async () => {
-    const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 0.5, feedback: 0.2 };
+    const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 0.5, feedback: 0.2, guidance: 4, sort: 0.2 };
     let sum = 0; for (const [k, c] of Object.entries(cents)) sum += c * (await db.query<{ n: number }>(`select public.plan_limit('${k}', 'site') n`)).rows[0].n;
     expect(sum).toBeLessThanOrEqual(1000);
   });

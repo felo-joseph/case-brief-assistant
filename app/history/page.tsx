@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { clearHistory, removeItem, switchHistory } from '@/app/auth/actions';
 import { AnswerView } from '@/components/answer';
+import { GuideView } from '@/components/guide-view';
 import { PrecedentView } from '@/components/precedent-view';
 import { Practice, RoundView } from '@/components/practice';
 import { When } from '@/components/history-parts';
@@ -11,6 +12,7 @@ import { viewer } from '@/lib/auth';
 import { getInfo } from '@/lib/db';
 import { everything, searchMine } from '@/lib/history';
 import { PRECEDENT_ON } from '@/lib/precedent';
+import { isGuide } from '@/lib/guidance-shape';
 import { refresh } from '@/lib/precedent-shape';
 import type { Item, SavedCite } from '@/lib/history-shape';
 import { Found, MyCases } from './saved';
@@ -48,6 +50,7 @@ function Row({ item }: { item: Item }) {
         {item.data?.answer && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the answer</summary><div className="pt-2 pb-3"><AnswerView answer={item.data.answer} id={`h${item.id}`} /></div></details>}
         {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} />{PRECEDENT_ON && <Practice p={found} />}</div></details>}
         {item.data?.practice && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See your answers and notes</summary><div className="pt-2 pb-3"><RoundView r={item.data.practice} /></div></details>}
+        {isGuide(item.data?.guide) && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the guidance</summary><div className="pt-2 pb-3"><GuideView g={item.data.guide} id={`g${item.id}`} /></div></details>}
         {cites.length > 0 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See {cites.length === 1 ? 'the result' : `all ${cites.length} results`}</summary><Cites list={cites} /></details>}
       </div>
       <Remove name="id" value={item.id} what={item.title} />
@@ -67,6 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     { title: 'Precedent I found', rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
     { title: 'Practice rounds', rows: of('practice'), none: <>Search for precedent, then choose Start a round to practice with a judge.</> },
     { title: 'Questions I asked', rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
+    ...(of('guidance').length ? [{ title: 'Legal Guidance', rows: of('guidance'), none: null }] : []),
     { title: 'Citation checks', rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },
     ...(of('reading').length ? [{ title: 'Readings', rows: of('reading'), none: null }] : []),
   ];

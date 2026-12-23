@@ -182,7 +182,7 @@ grant execute on function public.want_pro(boolean) to authenticated;
 -- One counter for everything that costs money. It never stores the question,
 -- the document or the answer.
 alter table public.history drop constraint if exists history_kind_check;
-alter table public.history add constraint history_kind_check check (kind in ('case', 'check', 'reading', 'ask', 'precedent', 'brief', 'practice'));
+alter table public.history add constraint history_kind_check check (kind in ('case', 'check', 'reading', 'ask', 'precedent', 'brief', 'practice', 'guidance'));
 create table if not exists public.ask_log (
   id bigint generated always as identity primary key,
   user_id uuid references auth.users (id) on delete set null,
@@ -190,7 +190,7 @@ create table if not exists public.ask_log (
 );
 alter table public.ask_log add column if not exists kind text not null default 'ask';
 alter table public.ask_log drop constraint if exists ask_log_kind_check;
-alter table public.ask_log add constraint ask_log_kind_check check (kind in ('ask', 'precedent', 'brief', 'practice', 'feedback'));
+alter table public.ask_log add constraint ask_log_kind_check check (kind in ('ask', 'precedent', 'brief', 'practice', 'feedback', 'guidance', 'sort'));
 -- True when the site's own budget pays for it.
 alter table public.ask_log add column if not exists on_us boolean not null default true;
 create index if not exists ask_log_when on public.ask_log (asked_at);
@@ -202,13 +202,14 @@ drop function if exists public.start_precedent();
 
 -- Limits for each calendar month. lib/plans.ts holds the same numbers.
 -- "site" caps what free accounts can use together, so the whole site stays
--- under $10 a month: 160 questions at 3 cents, 200 searches at 1.5 cents, and
--- the rest at 1 cent or less. Paying members are covered by what they pay.
+-- under $10 a month: 160 questions at 3 cents, 155 searches at 1.5 cents, 15
+-- guidance lookups at 4 cents, and the rest at 1 cent or less. Guidance is 0 on
+-- the free plan, so the database itself keeps it to Pro. Paying members are covered by what they pay.
 create or replace function public.plan_limit(p_kind text, p_plan text) returns int language sql immutable set search_path = '' as $$
   select n from (values
-    ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 1), ('feedback', 'free', 5),
-    ('ask', 'pro', 100), ('precedent', 'pro', 60), ('brief', 'pro', 60), ('practice', 'pro', 30), ('feedback', 'pro', 150),
-    ('ask', 'site', 160), ('precedent', 'site', 200), ('brief', 'site', 120), ('practice', 'site', 60), ('feedback', 'site', 240)
+    ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 1), ('feedback', 'free', 5), ('guidance', 'free', 0), ('sort', 'free', 0),
+    ('ask', 'pro', 100), ('precedent', 'pro', 60), ('brief', 'pro', 60), ('practice', 'pro', 30), ('feedback', 'pro', 150), ('guidance', 'pro', 15), ('sort', 'pro', 45),
+    ('ask', 'site', 160), ('precedent', 'site', 155), ('brief', 'site', 120), ('practice', 'site', 60), ('feedback', 'site', 240), ('guidance', 'site', 15), ('sort', 'site', 45)
   ) t (k, p, n) where k = p_kind and p = p_plan
 $$;
 create or replace function public.start_use(p_kind text, p_new boolean default true) returns text language plpgsql security definer set search_path = '' as $$
