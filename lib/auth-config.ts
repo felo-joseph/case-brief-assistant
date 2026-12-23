@@ -9,6 +9,13 @@ export const EMAIL_ON = AUTH_ON && process.env.NEXT_PUBLIC_EMAIL_SIGN_IN === 'on
 export const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '';
 export const isAuthCookie = (name: string) => /^sb-.+-auth-token(\.\d+)?$/.test(name);
 
+/** The session cookie is hidden from scripts, so a stolen script cannot read it. */
+const secure = Boolean(process.env.VERCEL);
+export const safeCookie = <T extends object>(options: T) => ({ ...options, httpOnly: true, secure, sameSite: 'lax' as const });
+/** Says only that someone is signed in, so the menu can show the right links. It opens nothing. */
+export const MARK = 'fj-in';
+export const MARK_COOKIE = { path: '/', secure, sameSite: 'lax' as const, maxAge: 400 * 86_400 };
+
 /** Only paths on this site, so a link can never send someone elsewhere. */
 export function safePath(next: unknown, fallback = '/'): string {
   if (typeof next !== 'string' || next.length > 500 || !next.startsWith('/')) return fallback;

@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { securityHeaders } from './lib/security-headers';
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -10,10 +11,7 @@ const config: NextConfig = {
   headers: async () => [{
     source: '/(.*)',
     headers: [
-      { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'X-Frame-Options', value: 'DENY' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      ...securityHeaders({ dev: process.env.NODE_ENV === 'development', hosted: Boolean(process.env.VERCEL), supabase: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '' }),
       // Testers can open the preview, but it should not turn up in search results.
       ...(process.env.VERCEL_ENV === 'preview' ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
     ],

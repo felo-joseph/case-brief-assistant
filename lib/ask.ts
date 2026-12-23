@@ -43,7 +43,7 @@ export async function lookUp(question: string): Promise<AskResult> {
     }
   } catch (e) {
     // The question itself is never logged.
-    console.error('ask failed', e instanceof Anthropic.APIError ? `${e.status} ${e.message.slice(0, 300)}` : (e as Error).name);
+    console.error('ask failed', e instanceof Anthropic.APIError ? `${e.status} ${e.type ?? ''}` : (e as Error).name);
     return { problem: 'busy' };
   }
   if (blocks.some((b) => b.type === 'text' && b.text.trim() === 'OFFTOPIC')) return { problem: 'offtopic' };

@@ -1,10 +1,28 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { AUTH_ON, SUPABASE, isAuthCookie } from '@/lib/auth-config';
+import { AUTH_ON, MARK, MARK_COOKIE, SUPABASE, isAuthCookie, safeCookie } from '@/lib/auth-config';
+import { PER_MINUTE, tooFast } from '@/lib/brake';
 
-// Keeps signed-in people signed in. Visitors without a session skip all of it.
+const MOST = 1_000_000; // characters in any one request
+const stop = (req: NextRequest, status: number, error: string) => (req.nextUrl.pathname.startsWith('/api/') ? NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...(status === 429 ? { 'Retry-After': '60' } : {}) } }) : new NextResponse(error, { status }));
+
+// Keeps signed-in people signed in, and slows down anyone sending too much. Every form, tool and sign-in link passes here.
 export async function proxy(req: NextRequest) {
-  if (!AUTH_ON || !req.cookies.getAll().some((c) => isAuthCookie(c.name))) return NextResponse.next();
+  const path = req.nextUrl.pathname;
+  // Stripe proves who it is with a signature, and can send many at once.
+  if (path === '/api/billing/webhook') return NextResponse.next();
+  const acts = req.method !== 'GET' && req.method !== 'HEAD';
+  if (acts && Number(req.headers.get('content-length') ?? 0) > MOST) return stop(req, 413, 'That is too much to send at once.');
+  const counted = acts || path.startsWith('/api/') || path.startsWith('/auth/');
+  const address = () => `ip:${(req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()}`;
+  const SLOW = 'That was a lot of requests in one minute. Wait a moment and try again.';
+
+  if (!AUTH_ON || !req.cookies.getAll().some((c) => isAuthCookie(c.name))) {
+    if (counted && tooFast(address(), PER_MINUTE.address)) return stop(req, 429, SLOW);
+    const res = NextResponse.next();
+    if (req.cookies.has(MARK)) res.cookies.delete(MARK);
+    return res;
+  }
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(SUPABASE.url, SUPABASE.key, {
     cookies: {
@@ -12,12 +30,15 @@ export async function proxy(req: NextRequest) {
       setAll: (list, extra) => {
         for (const { name, value } of list) req.cookies.set(name, value);
         res = NextResponse.next({ request: req });
-        for (const { name, value, options } of list) res.cookies.set(name, value, options);
+        for (const { name, value, options } of list) res.cookies.set(name, value, safeCookie(options));
         for (const [k, v] of Object.entries(extra ?? {})) res.headers.set(k, v);
       },
     },
   });
-  await sb.auth.getClaims();
+  const id = (await sb.auth.getClaims()).data?.claims?.sub;
+  if (counted && tooFast(id ? `id:${id}` : address(), id ? PER_MINUTE.person : PER_MINUTE.address)) return stop(req, 429, SLOW);
+  if (id && !req.cookies.has(MARK)) res.cookies.set(MARK, '1', MARK_COOKIE);
+  if (!id && req.cookies.has(MARK)) res.cookies.delete(MARK);
   return res;
 }
 export const config = { matcher: ['/((?!_next/|favicon.ico|icon|.*\\.(?:png|jpg|svg|webp|woff2?|js|css|wasm)$).*)'] };

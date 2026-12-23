@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
-import { SUPABASE } from '@/lib/auth-config';
+import { MARK, MARK_COOKIE, SUPABASE, isAuthCookie, safeCookie } from '@/lib/auth-config';
 
 /** One client per request. Never share it, because it carries one person's session. */
 export async function supabase() {
@@ -9,7 +9,7 @@ export async function supabase() {
   return createServerClient(SUPABASE.url, SUPABASE.key, {
     cookies: {
       getAll: () => jar.getAll(),
-      setAll: (list) => { try { for (const { name, value, options } of list) jar.set(name, value, options); } catch { /* Pages cannot set cookies. proxy.ts already refreshed them. */ } },
+      setAll: (list) => { try { for (const { name, value, options } of list) jar.set(name, value, safeCookie(options)); if (list.some((c) => isAuthCookie(c.name))) { if (list.some((c) => isAuthCookie(c.name) && c.value)) jar.set(MARK, '1', MARK_COOKIE); else jar.delete(MARK); } } catch { /* Pages cannot set cookies. proxy.ts already refreshed them. */ } },
     },
   });
 }

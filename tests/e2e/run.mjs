@@ -9,7 +9,7 @@ import Stripe from 'stripe';
 fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true }); // briefs kept from an earlier run
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
 const fake = start(54399), claude = startClaude(54398), pay = startStripe(54397);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397', RESEND_TEST_URL: 'http://127.0.0.1:54397', RESEND_API_KEY: 'test', BILLING_EMAIL_FROM: 'Future Jurist <billing@site.test>' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: '600', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397', RESEND_TEST_URL: 'http://127.0.0.1:54397', RESEND_API_KEY: 'test', BILLING_EMAIL_FROM: 'Future Jurist <billing@site.test>' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -52,6 +52,10 @@ try {
     assert.match(h, /not on sale yet/); assert.doesNotMatch(h, /Find precedent/); assert.match(h, /href="\/signup"/);
     for (const [from, want] of [['/both-sides', '/precedent'], ['/flip', '/precedent'], ['/read', '/check']]) assert.equal(to(await go(from)), want);
   });
+  await step('every page and tool carries the safety headers', async () => {
+    for (const p of ['/', '/guidance', '/login', '/api/ask']) { const h = (await go(p)).headers; assert.match(h.get('content-security-policy'), /frame-ancestors 'none'/, p); assert.equal(h.get('x-content-type-options'), 'nosniff'); assert.equal(h.get('x-frame-options'), 'DENY'); assert.equal(h.get('x-powered-by'), null); }
+    assert.equal((await go('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(1_000_001) })).status, 413);
+  });
   await step('a made-up session cookie does not unlock anything', async () => {
     const forged = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: 'x', email: 'x@x.test', exp: 9e9 })).toString('base64url')}.`;
     jar.set('sb-127-auth-token', `base64-${Buffer.from(JSON.stringify({ access_token: forged, refresh_token: 'x', expires_at: 9e9, user: { id: 'x' } })).toString('base64url')}`);
@@ -85,6 +89,7 @@ try {
     assert.equal((await keep({ kind: 'check', cites })).status, 200);
     assert.equal((await keep({ kind: 'reading', name: 'essay.pdf' })).status, 400); assert.equal(state.history.length, 2); assert.doesNotMatch(JSON.stringify(state.history), /SECRET/);
     const h = await html('/history'); assert.match(h, /href="\/cases\/us-410-113"/); assert.match(h, />Overruled</); assert.match(h, /href="\/cases\/us-393-503"/);
+    const seen = await fetch(`${SITE}/account`, { redirect: 'manual', headers: { cookie: cookie().replace('fj-in=1', 'x=1') } }); assert.match(seen.headers.getSetCookie().join(), /fj-in=1/); assert.equal(jar.get('fj-in'), '1');
     assert.equal((await keep({ kind: 'case', id: 'nope' })).status, 400); assert.equal((await keep({ kind: 'case', id: 'us-410-113' }, { 'sec-fetch-site': 'cross-site' })).status, 403);
   });
   await step('members look up new questions, and only sourced answers come back', async () => {
@@ -226,6 +231,10 @@ try {
   });
   await step('password reset', async () => { assert.equal(to(await go('/auth/confirm?type=recovery&token_hash=pat@school.test')), '/account/password'); assert.match(await (await submit('/account/password', 'new-password', { password: 'another long one' })).text(), /is saved/); assert.equal(state.users.size && [...state.users.values()].at(-1).password, 'another long one'); });
   await step('bad and stolen links fail safely', async () => { for (const p of ['/auth/callback', '/auth/callback?code=nope', '/auth/confirm?type=email&token_hash=nope', '/auth/confirm?type=magiclink&token_hash=pat@school.test']) assert.equal(to(await go(p)), '/auth/problem', p); });
+  await step('a flood from one place is slowed down', async () => {
+    const seen = new Set(); for (let i = 0; i < 26; i++) for (const r of await Promise.all(Array.from({ length: 25 }, () => fetch(`${SITE}/api/ask`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9' }, body: '{}' })))) seen.add(r.status);
+    assert.deepEqual([...seen].sort(), [401, 429]); assert.equal((await fetch(`${SITE}/api/ask`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.10' }, body: '{}' })).status, 401);
+  });
   await step('deleting an account', async () => {
     const n = state.users.size, id = [...state.users.keys()].at(-1); sold('sub_9', { metadata: { user_id: id } }); await event('sub_9'); assert.match(await (await submit('/account', 'name="confirm"', { confirm: 'no' })).text(), /Type the word delete/); assert.equal(state.users.size, n);
     assert.equal(to(await submit('/account', 'name="confirm"', { confirm: 'delete' })), '/signup?deleted=1'); assert.equal(state.users.size, n - 1); assert.equal(subs.get('sub_9').status, 'canceled'); assert.match(await html('/signup?deleted=1'), /have been deleted/);
