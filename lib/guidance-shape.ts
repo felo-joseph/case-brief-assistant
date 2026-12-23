@@ -16,6 +16,13 @@ export type Sorted = { topic: string; help: Help[]; questions: string[] };
 export const cleanTopic = (v: unknown) => tidy(v, 240).replace(/\S+@\S+/g, '').replace(/\$\s?[\d,.]+/g, 'money').replace(/\b[\d-]{5,}\b/g, '').replace(/\s+/g, ' ').trim();
 export const cleanHelp = (v: unknown): Help[] => (Array.isArray(v) ? [...new Set(v)].filter((h): h is Help => h !== 'none' && (HELPS as readonly unknown[]).includes(h)) : []);
 
+/** Shortens a long point at the end of a sentence. A deadline cut off halfway could mislead someone. */
+export const wholeSentences = (t: string, max: number) => {
+  if (t.length <= max) return t;
+  const ends = [...t.slice(0, max + 1).matchAll(/[a-z0-9)\]](?<!\b(?:v|vs|No|Ann|Stat|Inc|Co|Corp|Art|Sec|Ch|Dist|Dep|St))[.?!]["\u201d\u2019]?(?=\s+[A-Z"\u201c])/g)].map((m) => m.index + m[0].length).filter((n) => n <= max);
+  return ends.length ? t.slice(0, ends[ends.length - 1]) : '';
+};
+
 // Words that point to one certain law, rule or case. They are only shown with a source beside them.
 const LAW = /§|\bU\.?\s?S\.?\s?C\b|\bC\.?\s?F\.?\s?R\b|\b(?:Rule|Section|Chapter|Title|Article)\s+\d|\b(?:Act|Code)\b(?!\s+of\s+conduct)|\bAmendment\b|\bv\.\s+[A-Z]|\bStat(?:utes?|\.)\s+(?:Ann|§|\d)/;
 export const namesLaw = (t: string) => LAW.test(t);
@@ -47,7 +54,7 @@ export function shapeGuide(blocks: Block[], topic: string, place: string, help: 
   for (const l of lines) {
     const mark = /^\W*@@\s*([A-Za-z]+)/.exec(l.text);
     if (mark) { part = PARTS.find((p) => p === mark[1].toLowerCase()) ?? null; continue; }
-    const text = tidy(l.text.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, ''), 700);
+    const text = wholeSentences(tidy(l.text.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, ''), 5000), 700);
     if (!part || !text || (!l.refs.length && (part === 'deadlines' || part === 'laws' || namesLaw(text)))) continue;
     if (out[part].length < 8) out[part].push({ text, refs: l.refs });
   }

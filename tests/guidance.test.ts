@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { STATES, isPlace } from '../lib/guidance-limits';
-import { cleanTopic, isGuide, namesLaw, shapeGuide } from '../lib/guidance-shape';
+import { cleanTopic, isGuide, namesLaw, shapeGuide, wholeSentences } from '../lib/guidance-shape';
 import { SAMPLE_GUIDE } from '../lib/guidance-sample';
 import { okSite, sitesFor } from '../lib/guidance-sites';
 
@@ -28,4 +28,14 @@ it('the sample follows the same rules as a real one', () => {
   expect(isGuide(SAMPLE_GUIDE)).toBe(true);
   for (const l of [...SAMPLE_GUIDE.deadlines, ...SAMPLE_GUIDE.laws]) expect(l.refs.length).toBeGreaterThan(0);
   for (const s of SAMPLE_GUIDE.sources) expect(okSite(s.url, SAMPLE_GUIDE.place), s.url).toBe(true);
+});
+it('never cuts a long point off in the middle of a sentence', () => {
+  expect(wholeSentences('Short.', 700)).toBe('Short.');
+  expect(wholeSentences('The answer is due in 30 days. After that, the court can rule without a hearing.', 50)).toBe('The answer is due in 30 days.');
+  expect(wholeSentences('People can answer. In Phoenix v. Mehta the court ruled on it.', 40)).toBe('People can answer.');
+  expect(wholeSentences('One sentence that never comes to an end', 20)).toBe('');
+  const long = `${'The time limit depends on the kind of contract. '.repeat(20)}`, s = { type: 'web_search_tool_result' };
+  const cite = [{ type: 'web_search_result_location', url: 'https://www.uscourts.gov/x', title: 'x', cited_text: 'x' }];
+  const g = shapeGuide([s, { type: 'text', text: `@@OVERVIEW\n- a\n@@DEADLINES\n- ${long}\n@@STEPS\n- b`, citations: cite }], 'x', 'Georgia', [])!;
+  expect(g.deadlines[0].text.length).toBeLessThanOrEqual(700); expect(g.deadlines[0].text).toMatch(/contract\.$/);
 });
