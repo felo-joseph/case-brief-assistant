@@ -168,3 +168,5 @@ The site used to say they were written by hand. That was wrong, so it was change
 - The price is sent from `lib/plans.ts` with each checkout, so there are no price IDs to copy.
 - When someone returns from Stripe, the account page asks Stripe for the plan right away. The webhook still handles renewals.
 - Test members count against the site's free budget, because nobody paid. This stops a free test card from running up the AI bill.
+- Tried on the preview with Stripe's sandbox on 2026-12-23: buying a month, then canceling. The account page and the database were right both times. Not tried with real Stripe yet: yearly, a failed card, a renewal, the webhook.
+- Pausing is off in Stripe's customer portal. Stripe turns it on by default, and the site has nothing to say about a paused plan.

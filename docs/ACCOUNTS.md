@@ -46,7 +46,7 @@ Stripe's test mode costs nothing and cannot take real money. It accepts only mad
 3. In Vercel, open **Settings > Environment Variables** and add two, for **Preview** only. Never paste them in a chat:
    - `STRIPE_SECRET_KEY`: the key from step 2
    - `SUPABASE_SECRET_KEY`: from Supabase, **Project Settings > API Keys**, the secret key
-4. In Stripe's test mode, open **Settings > Billing > Customer portal**, allow canceling, and save.
+4. In Stripe's test mode, open **Settings > Billing > Customer portal**, allow canceling at the end of the billing period, turn off **Pause**, and save.
 5. Redeploy. The pricing page now says "Test mode". Buy Pro with card 4242 4242 4242 4242, any future date and any three digits. Then cancel it from the Account page.
 
 The product and prices are made by the site from `PRICE` in `lib/plans.ts`, so there is nothing to add in Stripe. Test members share the site's free budget. In test mode, a renewal or a cancellation that takes effect later shows up only after opening Stripe's page from the Account page, or with a webhook.
@@ -60,7 +60,7 @@ Before you start:
 
 Then:
 1. Finish Stripe's business, identity and bank questions.
-2. Set up the customer portal again in live mode.
+2. Set up the customer portal again in live mode: canceling on, **Pause** off.
 3. Under **Developers > Webhooks**, add an endpoint at your public site address followed by `/api/billing/webhook`. Send it `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Stripe cannot get past Vercel's preview login, so the site must be public.
 4. In Vercel, for **Production**, add `STRIPE_SECRET_KEY` (the live one), `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY`. Real payments stay off until all three are there.
 5. Remove practice purchases in the SQL Editor: `delete from subscriptions where test;`
