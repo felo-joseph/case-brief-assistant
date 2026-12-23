@@ -248,8 +248,8 @@ The site used to say they were written by hand. That was wrong, so it was change
 - The landing page shows five cases for each subject. The Cases page shows them all.
 - The Anthropic account now stops at $10 a month, on top of our own limits.
 
-## 2026-12-23: The official site
-- Felo asked for the new site to become the official one. `main` now holds it, and futurejurist.vercel.app shows `main`. New work still goes to `rebuild` first, which has its own locked preview address.
-- The official site has no Stripe key. With a test key anyone could get Pro with a made-up card, and there is no live key yet. So Pro says it is not on sale yet and takes names for a waiting list. `docs/GO-LIVE.md` has the steps to start selling.
-- Search engines may list the official site. `robots.txt` keeps them out of accounts and history, and `sitemap.xml` lists the tools and every case. Previews still ask not to be listed.
-- The official address is `SITE` in `lib/brand.ts`.
+## 2026-12-23: Not launched yet
+- Felo wants to keep improving the site before an official launch. futurejurist.vercel.app still shows the `rebuild` preview, and `main` is unchanged.
+- Ready for launch day: `robots.txt`, `sitemap.xml` and a picture for shared links. Until then the preview still asks search engines not to list it. The address is `SITE` in `lib/brand.ts`.
+- Do not put a Stripe test key on the official site. Anyone could get Pro with a made-up card. Without a key, Pro says it is not on sale yet and takes names for a waiting list. `docs/GO-LIVE.md` has the steps to start selling.
+- Still needed to launch: the two public Supabase settings turned on for Production in Vercel, "Publish app" in Google, `main` moved to this version, and the address pointed at `main`.
