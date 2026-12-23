@@ -17,6 +17,15 @@
         "tests/e2e/look.mjs"
       ],
       "port": 3100
+    },
+    {
+      "name": "look-free",
+      "runtimeExecutable": "/usr/local/bin/node",
+      "runtimeArgs": [
+        "tests/e2e/look.mjs",
+        "free"
+      ],
+      "port": 3100
     }
   ]
 }

@@ -11,6 +11,8 @@ export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // Stripe proves who it is with a signature, and can send many at once.
   if (path === '/api/billing/webhook') return NextResponse.next();
+  // An address that is not valid text, such as /cases/%E0%A4%A, would crash the page.
+  try { decodeURIComponent(path); } catch { return stop(req, 404, 'We could not find that page.'); }
   const acts = req.method !== 'GET' && req.method !== 'HEAD';
   if (acts && Number(req.headers.get('content-length') ?? 0) > MOST) return stop(req, 413, 'That is too much to send at once.');
   const counted = acts || path.startsWith('/api/') || path.startsWith('/auth/');

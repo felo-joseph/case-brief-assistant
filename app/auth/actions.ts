@@ -5,10 +5,11 @@ import { AUTH_ON, EMAIL_ON, safePath } from '@/lib/auth-config';
 import { origin, viewer } from '@/lib/auth';
 import { supabase } from '@/lib/supabase/server';
 import { PRO_ON, stopPaying } from '@/lib/billing';
+import { cut, storable } from '@/lib/clean-text';
 import { getInfo } from '@/lib/db';
 
 export type FormState = { error?: string; done?: string; email?: string };
-const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
+const text = (f: FormData, k: string, max: number) => cut(storable(String(f.get(k) ?? '')).trim(), max);
 const OFF = 'Accounts are not switched on yet.';
 const ROLES = new Set(['undergrad', 'law', 'teacher', 'other']);
 
@@ -103,7 +104,7 @@ export async function saveNote(_: FormState, f: FormData): Promise<FormState> {
   if (!(await viewer()).user) return { error: 'Log in again to save your notes. Copy them first so you do not lose them.' };
   const id = getInfo(text(f, 'case', 30))?.id;
   // Browsers send line breaks as two characters, but count them as one.
-  const body = String(f.get('note') ?? '').replace(/\r\n/g, '\n').trim();
+  const body = storable(String(f.get('note') ?? '')).replace(/\r\n/g, '\n').trim();
   if (!id) return { error: 'We could not tell which case this is for.' };
   if (body.length > 10_000) return { error: 'That is over 10,000 characters. Shorten it and save again.' };
   const { error } = await (await supabase()).rpc('save_note', { p_case: id, p_body: body });

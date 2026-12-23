@@ -25,9 +25,18 @@ export function getInfo(id: string): CaseInfo | null {
 export function getMany(ids: string[]): CaseInfo[] {
   return ids.map(getInfo).filter((c): c is CaseInfo => c !== null);
 }
+// The last 80 cases used stay unpacked in memory, because unpacking is most of the work in a search.
+const opened = new Map<string, Opinion[]>();
 export function getOpinions(id: string): Opinion[] | null {
-  const r = db().prepare('SELECT body FROM cases WHERE id = ?').get(id);
-  return r ? JSON.parse(brotliDecompressSync(r.body as Uint8Array).toString('utf8')) : null;
+  let ops = opened.get(id);
+  if (!ops) {
+    const r = db().prepare('SELECT body FROM cases WHERE id = ?').get(id);
+    if (!r) return null;
+    ops = JSON.parse(brotliDecompressSync(r.body as Uint8Array).toString('utf8')) as Opinion[];
+    if (opened.size >= 80) opened.delete(opened.keys().next().value!);
+  } else opened.delete(id);
+  opened.set(id, ops); // the newest go last
+  return ops;
 }
 export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
 export const countCases = () => db().prepare('SELECT count(*) n FROM cases').get()!.n as number;

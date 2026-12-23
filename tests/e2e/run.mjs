@@ -28,7 +28,7 @@ async function submit(page, marker, fields) {
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
   return go(page, { method: 'POST', body: f, headers: { origin: SITE } });
 }
-const check = async (n) => (await go('/api/check', { method: 'POST', body: JSON.stringify({ cites: Array.from({ length: n }, () => ({ vol: 393, page: 503, reporter: 'U.S.', name: 'Tinker', year: 1969 })) }) })).json();
+const check = async (n) => (await go('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cites: Array.from({ length: n }, () => ({ vol: 393, page: 503, reporter: 'U.S.', name: 'Tinker', year: 1969 })) }) })).json();
 const to = (r) => { const l = r.headers.get('location'); return l && l.replace(SITE, ''); };
 const step = async (name, fn) => { await fn(); console.log(`ok  ${name}`); };
 let failed = false;
@@ -129,7 +129,8 @@ try {
   });
   await step('a brief is made once, keeps only real quotes, and is free to reopen', async () => {
     const n = calls.length; let r = await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.brief.reasoning.length, 1); assert.equal(r.brief.reasoning[0].page, '506'); assert.doesNotMatch(JSON.stringify(r), /FAKEREASON/);
-    await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(calls.length, n + 1); assert.deepEqual(state.uses.slice(-2), [{ kind: 'brief', fresh: true }, { kind: 'brief', fresh: false }]);
+    await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(calls.length, n + 1); assert.deepEqual(state.uses.filter((x) => x.kind === 'brief'), [{ kind: 'brief', fresh: true }], 'opening your own brief again uses nothing');
+    const mine = state.history; state.history = []; await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(calls.length, n + 1); assert.deepEqual(state.uses.at(-1), { kind: 'brief', fresh: false }); state.history = mine;
     assert.match(await html('/cases/us-393-503'), /Students wore armbands to school/); assert.match(await html('/history'), /Brief(<!-- -->)?\. /);
     assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal(calls.length, n + 3); assert.equal((await jpost('/api/brief', { id: 'nope' })).status, 400);
     state.history = state.history.filter((x) => x.kind !== 'brief');

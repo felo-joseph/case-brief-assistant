@@ -10,7 +10,7 @@ describe('what history keeps', () => {
     expect(cleanCites([{ ...good, caseId: '../account' }], isCase)[0].caseId).toBeNull();
     expect(cleanCites('nope', isCase)).toEqual([]);
   });
-  it('stops at 80', () => expect(cleanCites(Array(200).fill(good), isCase)).toHaveLength(80));
+  it('stops at 200', () => expect(cleanCites(Array(500).fill(good), isCase)).toHaveLength(200));
   it('names a check after its first case', () => {
     expect(checkTitle(cleanCites([good], isCase))).toBe('Tinker v. Des Moines');
     expect(checkTitle(cleanCites([good, good, good], isCase))).toBe('Tinker v. Des Moines and 2 more');

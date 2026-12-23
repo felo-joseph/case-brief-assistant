@@ -1,10 +1,10 @@
 // Stands in for the Claude API so tests cost nothing. The question picks the reply.
 import http from 'node:http';
-export const calls = [], pace = { ms: 0 };
+export const calls = [], pace = { ms: 0, fail: 0, junk: false };
 const cite = (url) => ({ type: 'web_search_result_location', url, title: 'Jury service <b>', encrypted_index: 'x', cited_text: 'Jurors are picked at random.' });
 const search = [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } }, { type: 'web_search_tool_result', tool_use_id: 's1', content: [] }];
 export const startClaude = (port) => http.createServer(async (req, res) => {
-  let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw); calls.push(body); if (pace.ms) await new Promise((r) => setTimeout(r, pace.ms));
+  let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw); calls.push(body); if (pace.ms) await new Promise((r) => setTimeout(r, pace.ms)); if (pace.fail) { res.writeHead(pace.fail, { 'content-type': 'application/json' }); return res.end('{"type":"error","error":{"type":"api_error","message":"x"}}'); } if (pace.junk) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"id":"m","type":"message","role":"assistant","model":"x","content":[],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}'); }
   const q = body.messages[0].content;
   if (body.output_config?.format) {
     const reply = (o, stop = 'end_turn') => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o) }], stop_reason: stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } })); };

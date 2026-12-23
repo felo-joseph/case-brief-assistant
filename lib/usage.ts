@@ -11,6 +11,8 @@ export const usage = cache(async (): Promise<Usage | null> => {
 /** Counts one use before anything is spent. `fresh` is false when the result already exists, so it costs nothing. */
 export async function startUse(kind: Use, fresh = true): Promise<{ ok: true } | { ok: false; status: number; error: string; upgrade: boolean }> {
   const { data, error } = await (await supabase()).rpc('start_use', { p_kind: kind, p_new: fresh });
+  // 23503 means the account was deleted, perhaps in another tab.
+  if (error?.code === '23503') return { ok: false, status: 401, error: 'This account was deleted, so nothing was run. Sign up again to keep going.', upgrade: false };
   if (error) return { ok: false, status: 503, error: 'That did not work. Wait a moment and try again.', upgrade: false };
   const r = data as Start;
   if (r === 'ok') return { ok: true };

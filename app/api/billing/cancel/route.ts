@@ -1,4 +1,4 @@
-import { badForm } from '@/lib/api';
+import { badForm, field } from '@/lib/api';
 import { origin, viewer } from '@/lib/auth';
 import { PRO_ON, changeEnding } from '@/lib/billing';
 
@@ -8,6 +8,6 @@ export async function POST(req: Request) {
   if (badForm(req)) return new Response('Not allowed', { status: 403 });
   const { user } = await viewer();
   if (!user || !PRO_ON) return to('');
-  const end = (await req.formData()).get('keep') !== '1';
+  const end = (await field(req, 'keep')) !== '1';
   try { await changeEnding(user.id, end); return to(end ? '?canceled=1' : '?kept=1'); } catch (e) { console.error('cancel failed', (e as Error).name); return to('?problem=1'); }
 }

@@ -17,6 +17,7 @@ export function start(port, db) {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, base(port)); let raw = ''; for await (const c of req) raw += c; const body = raw ? JSON.parse(raw) : {};
     const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json', 'x-supabase-api-version': '2024-01-01' }); res.end(o === undefined ? '' : JSON.stringify(o)); };
+    const sub = () => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { return null; } }; // like the real one, a deleted person's pass still works until it runs out
     const who = () => { try { return state.users.get(JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub); } catch { return null; } };
     const p = u.pathname;
     if (p === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] });
@@ -32,7 +33,7 @@ export function start(port, db) {
     if (p === '/auth/v1/recover') return send(200, {});
     if (p === '/auth/v1/logout') return send(204);
     if (p === '/auth/v1/user') { const x = who(); if (!x) return send(401, { message: 'no' }); if (req.method === 'PUT' && body.password) x.password = body.password; return send(200, pub(x)); }
-    if (db && p.startsWith('/rest/')) { const [status, out] = await rest(db, req, u, body, req.headers.apikey === 'secret-db' ? 'service' : who()?.id); if (p.endsWith('delete_my_account') && status < 300) state.users.delete(who().id); return send(status, out); }
+    if (db && p.startsWith('/rest/')) { const [status, out] = await rest(db, req, u, body, req.headers.apikey === 'secret-db' ? 'service' : sub()); if (p.endsWith('delete_my_account') && status < 300) state.users.delete(sub()); return send(status, out); }
     if (p === '/rest/v1/subscriptions') {
       if (req.headers.apikey !== 'secret-db') return send(401, { message: 'no' });
       if (req.method === 'POST') { state.subs.set(body.user_id, body); return send(201); }
@@ -56,7 +57,7 @@ export function start(port, db) {
     if (p === '/rest/v1/marks' || p === '/rest/v1/case_courses') return send(200, []);
     if (p === '/rest/v1/rpc/my_cases') { const k = { courses: [], marks: 0, latest: [], note: '', brief: null }; return send(200, [...state.notes.filter((n) => n.user_id === me.id).map((n) => ({ ...k, case_id: n.case_id, note: n.body, at: n.updated_at })), ...state.history.filter((h) => h.user_id === me.id && h.kind === 'brief').map((h) => ({ ...k, case_id: h.ref.slice(6), brief: h.id, at: h.seen_at }))]); }
     if (p === '/rest/v1/history' || p === '/rest/v1/notes') {
-      const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id', 'ref'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k));
+      const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id', 'ref'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k) || (/^in\.\((.*)\)$/.exec(u.searchParams.get(k))?.[1].split(',') ?? []).includes(String(x[k])));
       if (req.method === 'DELETE') { state[t] = state[t].filter((x) => !hit(x) || u.searchParams.get('kind') === `neq.${x.kind}`); return send(204); }
       return send(200, state[t].filter((x) => hit(x) && u.searchParams.get('kind') !== `neq.${x.kind}`));
     }

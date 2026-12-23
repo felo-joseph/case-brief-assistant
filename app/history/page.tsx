@@ -10,7 +10,7 @@ import { When } from '@/components/history-parts';
 import { LaterTag, PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { getInfo } from '@/lib/db';
-import { everything, searchMine } from '@/lib/history';
+import { PAGE, everything, searchMine } from '@/lib/history';
 import { PRECEDENT_ON } from '@/lib/precedent';
 import { isGuide } from '@/lib/guidance-shape';
 import { refresh } from '@/lib/precedent-shape';
@@ -18,8 +18,8 @@ import type { Item, SavedCite } from '@/lib/history-shape';
 import { Found, MyCases } from './saved';
 
 export const metadata: Metadata = { title: 'My History' };
+const NAMES = { case: 'Cases I opened', precedent: 'Precedent I found', practice: 'Practice rounds', ask: 'Questions I asked', guidance: 'Legal Guidance', check: 'Citation checks', reading: 'Readings' } as const;
 const LABEL: Record<SavedCite['status'], [string, string]> = { found: ['Found', '#0b7a43'], mismatch: ["Doesn't match", '#9a5b00'], notfound: ['Not found', '#a02a24'], unchecked: ['Could not check', '#4c5870'] };
-const FIRST = 10;
 
 /** Looked up each time, so an old result never hides a newer warning. */
 const Later = ({ id }: { id: string | null }) => { const later = id && getInfo(id)?.later; return later && later.length ? <> <LaterTag later={later} /></> : null; };
@@ -29,14 +29,9 @@ function Remove({ name, value, what }: { name: string; value: string | number; w
 function Cites({ list }: { list: SavedCite[] }) {
   return <ul className="mt-2 grid gap-3 border-l-4 border-line pl-4">{list.map((c, i) => <li key={i} className="[overflow-wrap:anywhere]"><p><span className="font-bold" style={{ color: LABEL[c.status][1] }}>{LABEL[c.status][0]}</span> {c.name ? `${c.name}, ` : ''}{c.cite}</p>{c.actual && <p className="text-[15px] text-soft">At this citation: {c.caseId ? <Link className="link" prefetch={false} href={`/cases/${c.caseId}`}>{c.actual}</Link> : c.actual}<Later id={c.caseId} /></p>}</li>)}</ul>;
 }
-/** Long lists fold after the first few. */
-function List({ rows }: { rows: React.ReactNode[] }) {
-  return (
-    <>
-      <ul className="mt-3 divide-y divide-line border-y border-line">{rows.slice(0, FIRST)}</ul>
-      {rows.length > FIRST && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Show {rows.length - FIRST} more</summary><ul className="divide-y divide-line border-y border-line">{rows.slice(FIRST)}</ul></details>}
-    </>
-  );
+/** The newest few. The rest are a click away, so a long history still opens fast. */
+function List({ rows, kind, n }: { rows: React.ReactNode[]; kind: Item['kind']; n: number }) {
+  return <><ul className="mt-3 divide-y divide-line border-y border-line">{rows}</ul>{n > rows.length && <p className="mt-2"><Link className="link inline-flex min-h-11 items-center font-semibold" prefetch={false} href={`/history?show=${kind}`}>See all {n}</Link></p>}</>;
 }
 function Row({ item }: { item: Item }) {
   const cites = item.data?.cites ?? [];
@@ -57,22 +52,29 @@ function Row({ item }: { item: Item }) {
     </li>
   );
 }
-export default async function Page({ searchParams }: { searchParams: Promise<{ problem?: string; q?: string | string[]; course?: string | string[] }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ problem?: string; q?: string | string[]; course?: string | string[]; show?: string; page?: string }> }) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/history');
   const { problem, ...p } = await searchParams;
   const q = typeof p.q === 'string' ? p.q.trim().slice(0, 200) : '', course = typeof p.course === 'string' ? p.course : '';
   if (q) return <><PageHead title="My History">Your cases, notes and results in one place.</PageHead><div className="wrap"><div className="max-w-4xl"><Found q={q} hits={await searchMine(q)} /></div></div></>;
-  const all = await everything(user.id);
+  const show = Object.hasOwn(NAMES, String(p.show)) ? (p.show as keyof typeof NAMES) : null, page = Math.min(12, Math.max(1, Math.floor(Number(p.page)) || 1));
+  const all = await everything(user.id, show ? { kind: show, page } : undefined);
+  if (show && all) {
+    const n = all.count(show), last = Math.max(1, Math.ceil(n / PAGE)), go = (to: number, label: string) => <Link className="btn-quiet px-5" prefetch={false} href={`/history?show=${show}&page=${to}`}>{label}</Link>;
+    return <><PageHead title="My History">Your cases, notes and results in one place.</PageHead><div className="wrap"><div className="max-w-4xl"><p><Link className="link" href="/history">Back to My History</Link></p><h2 className="mt-4 text-3xl">{NAMES[show]} <span className="font-normal text-soft">({n})</span></h2>
+      {all.items.length ? <ul className="mt-3 divide-y divide-line border-y border-line">{all.items.map((i) => <Row key={i.id} item={i} />)}</ul> : <p className="mt-3 text-soft">Nothing on this page.</p>}
+      {last > 1 && <nav aria-label="Pages" className="mt-5 flex flex-wrap items-center gap-4">{page > 1 && go(Math.min(page - 1, last), 'Newer')}<span>Page {page} of {last}</span>{page < last && go(page + 1, 'Older')}</nav>}</div></div></>;
+  }
   const of = (k: Item['kind']) => (all?.items ?? []).filter((i) => i.kind === k).map((i) => <Row key={i.id} item={i} />);
   const groups = [
-    { title: 'Cases I opened', rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
-    { title: 'Precedent I found', rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
-    { title: 'Practice rounds', rows: of('practice'), none: <>Search for precedent, then choose Start a round to practice with a judge.</> },
-    { title: 'Questions I asked', rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
-    ...(of('guidance').length ? [{ title: 'Legal Guidance', rows: of('guidance'), none: null }] : []),
-    { title: 'Citation checks', rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },
-    ...(of('reading').length ? [{ title: 'Readings', rows: of('reading'), none: null }] : []),
+    { kind: 'case' as const, rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
+    { kind: 'precedent' as const, rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
+    { kind: 'practice' as const, rows: of('practice'), none: <>Search for precedent, then choose Start a round to practice with a judge.</> },
+    { kind: 'ask' as const, rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
+    ...(of('guidance').length ? [{ kind: 'guidance' as const, rows: of('guidance'), none: null }] : []),
+    { kind: 'check' as const, rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },
+    ...(of('reading').length ? [{ kind: 'reading' as const, rows: of('reading'), none: null }] : []),
   ];
   return (
     <>
@@ -82,11 +84,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, searches, briefs, practice rounds and checks are not being saved. Your notes, highlights and courses still are.</p>}
         {all && <MyCases all={all.cases} course={course} />}
         {all && <div className="pt-4"><h2 className="text-3xl">Recent activity</h2><p className="mt-1 text-soft">We keep your latest 300 items here. My cases does not count toward that.</p></div>}
-        {all && groups.map((g) => <section key={g.title}><h3 className="text-2xl font-semibold">{g.title}{g.rows.length > 0 && <span className="font-normal text-soft"> ({g.rows.length})</span>}</h3>{g.rows.length ? <List rows={g.rows} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
+        {all && groups.map((g) => <section key={g.kind}><h3 className="text-2xl font-semibold">{NAMES[g.kind]}{g.rows.length > 0 && <span className="font-normal text-soft"> ({all.count(g.kind)})</span>}</h3>{g.rows.length ? <List rows={g.rows} kind={g.kind} n={all.count(g.kind)} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
         {all && <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Your controls</h2>
           <div className="mt-4 flex flex-wrap items-start gap-3">
             <form action={switchHistory}><input type="hidden" name="on" value={all.on ? '0' : '1'} /><button className="btn-quiet px-5">{all.on ? 'Pause history' : 'Turn history back on'}</button></form>
-            {all.items.length > 0 && <details><summary className="btn-quiet cursor-pointer px-5">Clear history</summary><form action={clearHistory} className="mt-3 max-w-sm"><p>This removes all {all.items.length} items under Recent activity. My cases stays, with your briefs, highlights and notes. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, clear it</button></form></details>}
+            {all.total > 0 && <details><summary className="btn-quiet cursor-pointer px-5">Clear history</summary><form action={clearHistory} className="mt-3 max-w-sm"><p>This removes all {all.total} items under Recent activity. My cases stays, with your briefs, highlights and notes. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, clear it</button></form></details>}
           </div>
           <p className="mt-4 text-[15px] text-soft">See <Link className="link" href="/privacy">what we save and why</Link>.</p></section>}
       </div></div>

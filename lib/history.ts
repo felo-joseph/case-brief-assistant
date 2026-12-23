@@ -1,4 +1,5 @@
 import 'server-only';
+import { cut, storable, storableAll } from './clean-text';
 import type { Brief } from './brief-shape';
 import { supabase } from './supabase/server';
 import type { Item, SavedData } from './history-shape';
@@ -6,7 +7,7 @@ import type { Mark } from './annotations';
 
 /** Returns true when saved, false when history is paused, null when it failed. */
 export async function remember(kind: Item['kind'], title: string, ref: string | null, data: SavedData | null): Promise<boolean | null> {
-  const r = await (await supabase()).rpc('remember', { p_kind: kind, p_title: title, p_ref: ref, p_data: data });
+  const r = await (await supabase()).rpc('remember', { p_kind: kind, p_title: cut(storable(title), 300), p_ref: ref, p_data: storableAll(data) });
   return r.error ? null : r.data === true;
 }
 /** null means we could not load it, which is not the same as having no note. */
@@ -36,13 +37,22 @@ export async function searchMine(q: string): Promise<Hit[] | null> {
   const { data, error } = await (await supabase()).rpc('search_mine', { p_q: q });
   return error ? null : (data as Hit[]);
 }
-export async function everything(userId: string) {
+export const FIRST = 10, PAGE = 25;
+/** My History. Every item is listed, but the long results are loaded only for the ones on screen: the first few of each kind, or one page of `show`. */
+export async function everything(userId: string, show?: { kind: Item['kind']; page: number }) {
   const sb = await supabase();
   const [h, n, p] = await Promise.all([
-    sb.from('history').select('id, kind, ref, title, data, seen_at').eq('user_id', userId).neq('kind', 'brief').order('seen_at', { ascending: false }).limit(300),
+    sb.from('history').select('id, kind, ref, title, seen_at').eq('user_id', userId).neq('kind', 'brief').order('seen_at', { ascending: false }).limit(300),
     sb.rpc('my_cases'),
     sb.from('profiles').select('save_history').eq('id', userId).maybeSingle(),
   ]);
   if (h.error || n.error || p.error) return null;
-  return { items: h.data as Item[], cases: n.data as Kept[], on: p.data?.save_history !== false };
+  const all = h.data as Omit<Item, 'data'>[], groups = Map.groupBy(all, (i) => i.kind);
+  const seen = show ? (groups.get(show.kind) ?? []).slice((show.page - 1) * PAGE, show.page * PAGE) : [...groups.values()].flatMap((g) => g.slice(0, FIRST));
+  const full = seen.filter((i) => i.kind !== 'case').map((i) => i.id);
+  const d = full.length ? await sb.from('history').select('id, data').eq('user_id', userId).in('id', full) : { data: [], error: null };
+  if (d.error) return null;
+  const data = new Map((d.data as Pick<Item, 'id' | 'data'>[]).map((x) => [x.id, x.data]));
+  const count = (k: Item['kind']) => groups.get(k)?.length ?? 0;
+  return { items: seen.map((i): Item => ({ ...i, data: data.get(i.id) ?? null })), total: all.length, count, cases: n.data as Kept[], on: p.data?.save_history !== false };
 }

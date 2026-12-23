@@ -1,4 +1,4 @@
-import { badForm } from '@/lib/api';
+import { badForm, field } from '@/lib/api';
 import { origin, viewer } from '@/lib/auth';
 import { PRO_ON, billingRow, priceFor, stripe } from '@/lib/billing';
 import { usage } from '@/lib/usage';
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const plan = await usage();
   if (!plan) return to('/pricing?problem=1');
   if (plan.pro) return to('/account');
-  const every = (await req.formData()).get('every');
+  const every = await field(req, 'every');
   try {
     const customer = (await billingRow(user.id))?.customer;
     const s = await stripe().checkout.sessions.create({

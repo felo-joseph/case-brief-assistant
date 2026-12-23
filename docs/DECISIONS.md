@@ -231,3 +231,19 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Six long sections became one picker with an example of each tool. Nothing moves by itself, because people skip things that do.
 - There are no reviews, user counts or logos. A section for student quotes is ready in lib/demo.ts and stays hidden until there are real ones.
 - landing-research.md has the evidence.
+
+## 2026-12-23: Ten students try to break the site
+
+- A second test runs 5 free and 5 Pro students who send nonsense, huge files, odd characters, other people's numbers and many clicks at once (tests/e2e/break.mjs). It runs on this computer with stand-ins, so it costs nothing and touches no real account.
+- Fixed: copied text or a PDF with a hidden character could fail to save. Some broken web addresses crashed a page. A broken cancel form crashed. The citation checker accepted requests from other sites. Every tool now stops reading a message once it is too long.
+- Clicking twice for the same brief used two briefs, and a class opening one new case at once paid for it once per student. Both now happen once. This holds within one server, so two servers can still each make a copy.
+- My History sent every saved result to the browser: 3 MB for 200 searches. It now sends the newest 10 of each kind, and the rest are on pages of 25.
+- Still open: when the AI fails, the try counts against the person's monthly limit. Giving it back safely needs a database change.
+
+## 2026-12-23: Drop a paper in Is it real?
+
+- There is a drop box on the home page and on the tool. The home page one finds the citations on the visitor's own device, then hands them to the checker, so someone sees "We found 12 case citations" before they sign up.
+- Free checks one PDF at a time and Pro checks five. Neither has a monthly limit, because a check costs us nothing and it is the best reason to try the site. The number of files is counted in the browser, so it is a convenience for Pro and not a hard wall.
+- Took the notices off the Legal Guidance form and the sample note off the home page at Felo's request. The finished guidance still says that AI wrote it and that it is general information, and Privacy says what is sent to AI.
+- The landing page shows five cases for each subject. The Cases page shows them all.
+- The Anthropic account now stops at $10 a month, on top of our own limits.

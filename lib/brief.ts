@@ -52,9 +52,15 @@ const kept = (id: string, build: boolean) => unstable_cache(async () => { if (!b
 export async function storedBrief(id: string): Promise<Brief | null> {
   try { return await kept(id, false); } catch { return null; }
 }
-export async function makeBrief(id: string): Promise<Brief | null> {
-  try { return await kept(id, true); } catch (e) {
+// When a whole class opens the same case at once, the first request makes the brief and the others wait for it.
+const making = new Map<string, Promise<Brief | null>>();
+export function makeBrief(id: string): Promise<Brief | null> {
+  const now = making.get(id);
+  if (now) return now;
+  const work = kept(id, true).catch((e) => {
     console.error('brief failed', e instanceof Anthropic.APIError ? `${e.status} ${e.type ?? ''}` : (e as Error).name);
     return null;
-  }
+  }).finally(() => making.delete(id));
+  making.set(id, work);
+  return work;
 }

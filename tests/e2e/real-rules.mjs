@@ -14,7 +14,7 @@ const name = (s) => { if (!/^[a-z_]+$/.test(s)) throw new Error(`odd name ${s}`)
 /** The few kinds of request the site makes, turned into SQL and run as that person. */
 export async function rest(db, req, u, body, who) {
   const what = u.pathname.replace('/rest/v1/', ''), args = [], q = u.searchParams, put = (v) => `$${args.push(v)}`;
-  const where = () => { const w = [...q].filter(([k]) => !['select', 'order', 'limit', 'columns', 'on_conflict'].includes(k)).map(([k, v]) => { const [, op, x] = /^(eq|neq)\.(.*)$/s.exec(v) ?? []; if (!op) throw new Error(`odd filter ${v}`); return `${name(k)}::text ${op === 'eq' ? '=' : '<>'} ${put(x)}`; }); return w.length ? ` where ${w.join(' and ')}` : ''; };
+  const where = () => { const w = [...q].filter(([k]) => !['select', 'order', 'limit', 'columns', 'on_conflict'].includes(k)).map(([k, v]) => { if (v.startsWith('in.(')) return `${name(k)}::text in (${v.slice(4, -1).split(',').map(put)})`; const [, op, x] = /^(eq|neq)\.(.*)$/s.exec(v) ?? []; if (!op) throw new Error(`odd filter ${v}`); return `${name(k)}::text ${op === 'eq' ? '=' : '<>'} ${put(x)}`; }); return w.length ? ` where ${w.join(' and ')}` : ''; };
   const cols = Object.keys(body), rpc = what.startsWith('rpc/');
   let sql;
   if (rpc) sql = `select public.${name(what.slice(4))}(${cols.map((k) => `${name(k)} => ${put(body[k])}`).join(', ')}) as out`;
