@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { LIMITS } from '@/lib/plans';
 
 const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b';
 const db = new PGlite();
@@ -11,6 +12,7 @@ const as = async (who: string | null, sql: string) => {
 beforeAll(async () => {
   // The parts of Supabase the script relies on.
   await db.exec(`create role anon; create role authenticated; create schema auth; grant usage on schema auth, public to anon, authenticated;
+    create role service_role;
     create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
@@ -67,27 +69,45 @@ describe('account database', () => {
     await expect(as(A, "select public.remember('reading', 'big', null, to_jsonb(repeat('x', 200001)))")).rejects.toThrow(/check constraint/);
     await expect(as(A, "select public.save_note('us-1-1', repeat('x', 10001))")).rejects.toThrow(/check constraint/);
   });
-  it('counts lookups per person and per month, and hides the count', async () => {
-    const ask = async (who: string | null) => (await as(who, 'select public.start_ask() r')).rows[0].r;
-    for (let i = 0; i < 8; i++) expect(await ask(A)).toBe('ok');
-    expect(await ask(A)).toBe('day'); expect(await ask(B)).toBe('ok');
-    await expect(ask(null)).rejects.toThrow(/permission denied/);
-    for (const q of ['select * from public.ask_log', 'delete from public.ask_log']) await expect(as(A, q)).rejects.toThrow(/permission denied/);
-    await db.exec("insert into public.ask_log (asked_at) select date_trunc('month', now()) from generate_series(1, 151)");
-    expect(await ask(B)).toBe('month');
-    await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await ask(A)).toBe('ok');
-    const find = async (who: string | null) => (await as(who, 'select public.start_precedent() r')).rows[0].r;
-    for (let i = 0; i < 5; i++) expect(await find(A)).toBe('ok');
-    expect(await find(A)).toBe('day'); expect(await ask(B)).toBe('ok'); await expect(find(null)).rejects.toThrow(/permission denied/);
-    await db.exec("insert into public.ask_log (asked_at, kind) select date_trunc('month', now()), 'precedent' from generate_series(1, 195)"); expect(await find(B)).toBe('month'); expect(await ask(B)).toBe('ok');
-    await as(A, "select public.remember('precedent', 'Can a school do this?')");
-    await as(A, "select public.remember('ask', 'What is a jury?', 'ask-jury')");
+  const use = async (who: string | null, kind: string, fresh = true) => (await as(who, `select public.start_use('${kind}', ${fresh}) r`)).rows[0].r;
+  it('uses the same limits as the site shows', async () => {
+    for (const plan of ['free', 'pro'] as const) for (const [k, n] of Object.entries(LIMITS[plan])) expect((await db.query(`select public.plan_limit('${k}', '${plan}') n`)).rows, `${plan} ${k}`).toEqual([{ n }]);
+  });
+  it('keeps the free budget under $10 a month', async () => {
+    const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 0.5, feedback: 0.2 };
+    let sum = 0; for (const [k, c] of Object.entries(cents)) sum += c * (await db.query<{ n: number }>(`select public.plan_limit('${k}', 'site') n`)).rows[0].n;
+    expect(sum).toBeLessThanOrEqual(1000);
+  });
+  it('counts each kind on its own, per person and for the whole site', async () => {
+    for (let i = 0; i < 8; i++) expect(await use(A, 'ask')).toBe('ok');
+    expect(await use(A, 'ask')).toBe('mine'); expect(await use(B, 'ask')).toBe('ok'); expect(await use(A, 'precedent')).toBe('ok');
+    await expect(use(null, 'ask')).rejects.toThrow(/permission denied/); await expect(use(A, 'everything')).rejects.toThrow(/unknown kind/);
+    for (const q of ['select * from public.ask_log', 'delete from public.ask_log', 'select * from public.subscriptions', `insert into public.subscriptions (user_id, status) values ('${A}', 'active')`, `select public.is_pro('${A}')`, "select public.plan_limit('ask', 'free')"]) await expect(as(A, q), q).rejects.toThrow(/permission denied/);
+    expect((await as(A, 'select public.my_usage() u')).rows[0].u).toMatchObject({ pro: false, gift: false, billing: false, told: false, used: { ask: 8, precedent: 1 } });
+    await db.exec("insert into public.ask_log (kind) select 'ask' from generate_series(1, 151)");
+    expect(await use(B, 'ask')).toBe('site'); expect(await use(B, 'ask', false)).toBe('ok'); expect(await use(B, 'precedent')).toBe('ok');
+  });
+  it('gives Pro its own limits, and a paying member is not held back by the free budget', async () => {
+    const plan = (row: string) => db.exec(`delete from public.subscriptions; insert into public.subscriptions (user_id, status, until, gift) values ('${A}', ${row})`);
+    await plan("'active', now() + interval '9 days', false"); expect(await use(A, 'ask')).toBe('ok'); expect((await as(A, 'select public.my_usage() u')).rows[0].u).toMatchObject({ pro: true });
+    await db.exec(`insert into public.ask_log (kind, user_id, on_us) select 'ask', '${A}', false from generate_series(1, 91)`); expect(await use(A, 'ask')).toBe('mine');
+    await db.exec(`delete from public.ask_log where user_id = '${A}'`);
+    await db.exec("insert into public.ask_log (kind) select 'ask' from generate_series(1, 8)"); await plan("'active', null, true"); expect(await use(A, 'ask')).toBe('site'); expect(await use(A, 'brief')).toBe('ok');
+    for (const over of ["'active', now() - interval '1 minute', false", "'canceled', now() + interval '9 days', false", "'unpaid', now() + interval '9 days', false"]) { await plan(over); expect((await as(A, 'select public.my_usage() u')).rows[0].u, over).toMatchObject({ pro: false }); }
+    await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await use(A, 'ask')).toBe('ok');
+  });
+  it('remembers who wants to hear about Pro, and forgets on request', async () => {
+    const told = async () => ((await as(A, 'select public.my_usage() u')).rows[0].u as { told: boolean }).told;
+    await as(A, 'select public.want_pro(true)'); expect(await told()).toBe(true); await as(A, 'select public.want_pro(false)'); expect(await told()).toBe(false);
+    await expect(as(A, 'update public.profiles set wants_pro_at = now()')).rejects.toThrow(/permission denied/);
+    for (const k of ['precedent', 'ask', 'brief', 'practice']) await as(A, `select public.remember('${k}', 'Can a school do this?')`);
   });
   it('deletes only the person who asked, and everything tied to them', async () => {
     await as(A, 'select public.delete_my_account()');
     expect((await db.query('select id from auth.users')).rows).toEqual([{ id: B }]);
     expect((await db.query('select id from public.profiles')).rows).toEqual([{ id: B }]);
     expect((await db.query('select count(*)::int n from public.reports')).rows).toEqual([{ n: 0 }]);
+    expect((await db.query('select * from public.subscriptions')).rows).toEqual([]);
     for (const t of ['history', 'notes']) expect((await db.query(`select distinct user_id from public.${t}`)).rows).toEqual([{ user_id: B }]);
   });
 });

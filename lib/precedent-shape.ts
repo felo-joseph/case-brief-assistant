@@ -1,7 +1,7 @@
 import { findCites, compareNames } from './cite-parse';
-import { findQuote, getInfo, type Excerpt, type Later, type OpinionType } from './db';
+import { byCite, findQuote, getInfo, type Excerpt, type Later, type OpinionType } from './db';
 
-export type Point = { id: string; name: string; cite: string; year: number; page: string; type: OpinionType; author: string; quote: string; why: string; tip: string; cited: boolean; later: Later[] };
+export type Point = { id: string; name: string; cite: string; year: number; page: string; type: OpinionType; author: string; quote: string; why: string; tip: string; cited: boolean; later: Later[]; court?: string; place?: string };
 export type Issue = { question: string; for: Point[]; against: Point[]; turns: string };
 export type Precedent = { state: boolean; about: string; question: string; you: string; them: string; issues: Issue[]; warn: { id: string; name: string; cite: string; later: Later[] }[] };
 export type Plan = { legal: boolean; state_law: boolean; about: string; question: string; you: string; them: string; issues: { question: string; cases: string[]; searches: string[] }[]; same_case: string };
@@ -22,13 +22,13 @@ export function namesAnother(text: string, allowed: string[]): boolean {
   return false;
 }
 
-/** Supreme Court cases the document cites that are in our library. */
+/** Cases the document cites that are in our library. */
 export function citedIn(text: string): string[] {
-  return [...new Set(findCites(text).cites.filter((c) => c.reporter === 'U.S.').map((c) => `us-${c.vol}-${c.page}`))].filter((id) => getInfo(id)).slice(0, 40);
+  return [...new Set(findCites(text).cites.flatMap((c) => byCite(c.reporter, c.vol, c.page)?.id ?? []))].slice(0, 40);
 }
 
 /** The quote if our copy has it word for word. If not, the longest run of whole sentences that we do have. */
-function exact(id: string, quote: string) {
+export function exact(id: string, quote: string) {
   const parts = quote.split(/(?<=[.?!]["\u201d]?)\s+/);
   for (let n = parts.length; n > 0; n--) for (let i = 0; i + n <= parts.length; i++) {
     const text = parts.slice(i, i + n).join(' ');
@@ -50,7 +50,7 @@ export function shapeIssue(question: string, picks: Picks, excerpts: Excerpt[], 
     const why = own(p.why, 600);
     if (!hit || !why || seen.has(`${e.info.id}${hit.text}`)) return [];
     seen.add(`${e.info.id}${hit.text}`);
-    return [{ id: e.info.id, name: e.info.name, cite: e.info.cite, year: e.info.year, page: hit.at.page, type: hit.at.type, author: hit.at.author, quote: hit.text, why, tip: own(p.tip, 500), cited: cited.includes(e.info.id), later: e.info.later }];
+    return [{ id: e.info.id, name: e.info.name, cite: e.info.cite, year: e.info.year, page: hit.at.page, type: hit.at.type, author: hit.at.author, quote: hit.text, why, tip: own(p.tip, 500), cited: cited.includes(e.info.id), later: e.info.later, court: e.info.court, place: e.info.place }];
   }).slice(0, 4);
   return { question: tidy(question, 280), for: side(picks.for), against: side(picks.against), turns: own(picks.turns, 600) };
 }

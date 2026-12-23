@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { PageHead } from '@/components/ui';
+import { SignUpWall } from '@/components/sign-up-wall';
+import { viewer } from '@/lib/auth';
 import { Checker } from './checker';
 export const metadata: Metadata = { title: 'Is this case real?' };
 export default async function Page({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
   const { example } = await searchParams;
+  const { full } = await viewer();
   return (
     <>
-      <PageHead id="check" title="Is this case real?">AI tools sometimes invent cases that sound right. Paste what you have and we will look up each citation.</PageHead>
-      <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"><Checker example={example === '1'} />
+      <PageHead id="check" title="Is this case real?">AI tools sometimes invent cases that sound right. Paste what you have, or open a PDF, and we will look up each citation.</PageHead>
+      <div className="wrap grid items-start gap-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">{full ? <Checker example={example === '1'} /> : <SignUpWall title="Check your citations free" next="/check">An account lets you check up to 80 citations at a time, as often as you like. Your paper stays on your device.</SignUpWall>}
         <section className="rounded-3xl bg-(--t) p-6 sm:p-8"><h2 className="text-2xl font-extrabold">What the answers mean</h2>
           <dl className="mt-4 grid gap-3 [&_dt]:text-lg [&_dt]:font-bold">
             <div><dt>Found</dt><dd>A case with that name starts at that page. It does not mean the case says what someone claims it says. Open it and read.</dd></div>

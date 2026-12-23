@@ -482,7 +482,6 @@ f3d|F.3d|804|202|Google|2015
 f3d|F.3d|239|1004|Napster|2001
 f3d|F.3d|508|1146|Amazon|2007
 f2d|F.2d|982|693|Altai|1992
-f3d|F.3d|888|418|Naruto|2018
 f3d|F.3d|521|1157|Roommates|2008
 f3d|F.3d|631|266|Warshak|2010
 f3d|F.3d|676|854|Nosal|2012

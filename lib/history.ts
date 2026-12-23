@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Brief } from './brief-shape';
 import { supabase } from './supabase/server';
 import type { Item, SavedData } from './history-shape';
 
@@ -12,6 +13,11 @@ export type Note = { case_id: string; body: string; updated_at: string };
 export async function noteFor(caseId: string, userId: string): Promise<string | null> {
   const { data, error } = await (await supabase()).from('notes').select('body').eq('user_id', userId).eq('case_id', caseId).maybeSingle();
   return error ? null : (data?.body ?? '');
+}
+/** A brief this person already opened. */
+export async function briefFor(caseId: string, userId: string): Promise<Brief | null> {
+  const { data } = await (await supabase()).from('history').select('data').eq('user_id', userId).eq('ref', `brief-${caseId}`).maybeSingle();
+  return (data?.data as SavedData | null)?.brief ?? null;
 }
 export async function everything(userId: string) {
   const sb = await supabase();

@@ -1,31 +1,30 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Flips } from './flip/flips';
 import { AskForm } from '@/components/ask-form';
-import { CheckedQuote } from '@/components/checked-quote';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icons';
 import { CaseLine, SearchBox, Steps, toolVars } from '@/components/ui';
-import { PREVIEW_CITES } from '@/lib/access';
+import { LastStep, Plans } from '@/components/plans';
 import { AUTH_ON } from '@/lib/auth-config';
-import { countCases, countCites, getMany } from '@/lib/db';
+import { PRO_ON } from '@/lib/billing';
+import { countCases, countCites, countCourts, getMany } from '@/lib/db';
+import { LIMITS, PRICE } from '@/lib/plans';
 import { COLLECTIONS } from '@/lib/collections';
-import { BOTH_SIDES, FLIP, samplePrecedent } from '@/lib/samples';
+import { samplePrecedent } from '@/lib/samples';
 import { TOOLS, tool, type ToolId } from '@/lib/tools';
 import report from '@/data/check.json';
 
+const total = countCases().toLocaleString('en-US'), many = countCourts();
 const FAQS = [
-  ['Is it really free?', 'Yes. There is nothing to buy and we never ask for a card.'],
-  ['Do I need an account?', AUTH_ON ? `Not to look around. Without one you can search every case, read the opening of each, open every prepared answer and check ${PREVIEW_CITES} citations at a time. A free account opens the rest and keeps your history.` : 'No. The tools are open right now. We plan to add free accounts, which will open the full version of each one.'],
-  ['I have never taken a law class. Can I use this?', 'Yes. Start with Ask a question for basic ideas like what a jury is, then open a famous case such as Miranda v. Arizona and read the opening.'],
-  ['How do I read a Supreme Court case?', "Find what happened, the question the Court had to answer, what it decided and why. Read the Court's opinion first. Then read the dissent to see the best argument against it."],
-  ['What is the difference between a majority opinion and a dissent?', "The majority opinion is the Court's decision, and lower courts must follow it. A dissent explains why some Justices disagreed. It is not the law, but it can shape later cases."],
-  ['Where do the legal answers come from?', 'From court, Congress and government websites, plus free law references such as Cornell Law School. Prepared answers have quotes we checked. New questions are answered by AI from those sites, and every answer links to its sources so you can read them yourself.'],
-  ['How do you know the cases are right?', `We compared all ${report.cases} cases in the library with the Supreme Court Database, a separate record kept by scholars. We fixed what did not match. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
+  ['How does Find Precedent pick cases?', `AI reads your document, works out the legal question and searches our library. It can only pick from that library, and a quote is shown only if those exact words are in the case. It can still misjudge how well a case fits, so open each one.`],
+  ['Which courts do you cover?', `The library has ${total} cases: ${many.us.toLocaleString('en-US')} from the U.S. Supreme Court, plus ${many.fed} well-known cases from other federal courts and ${many.state} from state courts, such as the ones assigned in contracts, torts and property. It does not have everything, so look for cases from your own state and circuit too.`],
+  ['Is it really free?', `Yes. The Free plan costs nothing and never asks for a card. It includes ${LIMITS.free.precedent} precedent searches and ${LIMITS.free.ask} questions a month. ${PRO_ON ? `Pro is $${PRICE.month} a month if you need more.` : `Pro will be $${PRICE.month} a month for people who need more. It is not on sale yet.`}`],
+  ['Why do I need an account?', AUTH_ON ? 'It keeps your searches, notes and results together, and it lets us keep the free limits fair. We ask for your email and what you study. We do not sell your information.' : 'Accounts are not switched on yet. The tools are open right now.'],
+  ['I have never taken a law class. Can I use this?', 'Yes. Open a famous case such as Miranda v. Arizona, read the first few pages, then get the brief to check what you understood. If a word stops you, ask a question.'],
+  ['How do you know the cases are right?', `We compared all ${report.cases.toLocaleString('en-US')} Supreme Court cases with the Supreme Court Database, a separate record kept by scholars, and fixed what did not match. The other ${report.others} have no record like that, so we only matched our own list of names, years and citations to Harvard's files. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
   ['Can I trust a case marked Found?', 'Found means a case with that name starts at that page. It does not mean the case supports your point, so open it and read. It also does not mean the case is still good law.'],
-  ['What major should I pick for law school?', 'There is no required major. Law schools take students from every field, so pick one you like and will do well in, with plenty of reading and writing.'],
-  ['What happens to my PDF or paper?', 'Your PDF file is opened in your browser, and we never save it. Read with me keeps the text on your device and sends only the case names and citations when you check them. Find precedent is different: it sends the text to Claude, an AI model, to run your search, and it asks you first.'],
-  ['How does Find precedent pick cases?', 'AI reads your document, works out the legal question and searches our library of Supreme Court cases. It can only pick from that library, and a quote is shown only if those exact words are in the case. It can still misjudge how well a case fits, so open each one. It does not cover state or lower federal courts.'],
+  ['What happens to my PDF or paper?', 'We never save it. In Is it real?, your paper stays on your device and only case names and citations are sent. In Find Precedent, the text is sent to Claude, an AI model, to run your search, and we ask you first.'],
+  ['Will my professor be fine with this?', 'It depends on the class. Reading cases and checking citations is like using a library. AI briefs, searches and practice may be covered by a rule, so ask first. Never hand in something you have not read yourself.'],
   ['Can you help with my own legal problem?', <>No. This site is for learning and is not legal advice. <a className="link" href="https://www.usa.gov/legal-aid">USA.gov lists free and low-cost legal help</a>.</>],
 ] as const;
 const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
@@ -33,21 +32,21 @@ const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7
 function Side({ label, color, quote, where }: { label: string; color: string; quote: string; where: string }) {
   return <figure className="flex flex-1 flex-col"><p className="self-start rounded-lg px-3 py-1 font-bold text-white" style={{ background: color }}>{label}</p><blockquote className="my-4 font-body text-lg leading-relaxed sm:text-xl">“{quote}”</blockquote><figcaption className="mt-auto text-[15px] text-soft"><Link className="link" href="/cases/us-594-180">Mahanoy v. B. L.</Link>, {where}</figcaption></figure>;
 }
-function Feature({ id, title, demo, cta, href, swap }: { id: ToolId; title: string; demo: React.ReactNode; cta: string; href?: string; swap?: boolean }) {
+function Feature({ id, name, icon, title, what, when, demo, cta, href, swap, steps = true }: { id: ToolId; name?: string; icon?: 'gavel'; title: string; what?: string; when?: string; demo: React.ReactNode; cta: string; href?: string; swap?: boolean; steps?: boolean }) {
   const t = tool(id);
   return (
-    <section className="rounded-3xl bg-(--t) p-6 sm:p-10" style={toolVars(t)} aria-label={t.name}>
+    <section className="rounded-3xl bg-(--t) p-6 sm:p-10" style={toolVars(t)} aria-label={name ?? t.name}>
       <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
         <div className={swap ? 'lg:order-2' : ''}>
-          <p className="flex flex-wrap items-center gap-3 text-lg font-bold text-(--c)"><span className="grid size-12 place-items-center rounded-xl bg-(--c) text-white"><Icon name={id} size={28} /></span>{t.name}{t.sample && <span className="rounded-lg border-2 border-(--c) px-2 text-[15px]">Sample for now</span>}</p>
+          <p className="flex flex-wrap items-center gap-3 text-lg font-bold text-(--c)"><span className="grid size-12 place-items-center rounded-xl bg-(--c) text-white"><Icon name={icon ?? id} size={28} /></span>{name ?? t.name}</p>
           <h3 className="mt-5 text-3xl font-extrabold sm:text-4xl">{title}</h3>
-          <p className="mt-3 max-w-[50ch] text-lg">{t.what}</p>
-          <p className="mt-3 max-w-[50ch]"><strong>Good for when:</strong> {t.when[0].toLowerCase() + t.when.slice(1)}</p>
+          <p className="mt-3 max-w-[50ch] text-lg">{what ?? t.what}</p>
+          <p className="mt-3 max-w-[50ch]"><strong>Good for when:</strong> {(when ?? t.when)[0].toLowerCase() + (when ?? t.when).slice(1)}</p>
           <p className="mt-6"><Link className="btn" href={href ?? t.href}>{cta}<Icon name="arrow" size={20} /></Link></p>
         </div>
         <div className="rounded-2xl bg-white p-5 sm:p-7">{demo}</div>
       </div>
-      <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>
+      {steps && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
     </section>
   );
 }
@@ -57,7 +56,6 @@ const STAMPS = [
   ["Doesn't match", '#9a5b00', 'Smith v. Jones, 347 U.S. 483', 'That page is Brown v. Board of Education.'],
   ["Doesn't match", '#9a5b00', 'Varghese v. China Southern Airlines, 925 F.3d 1339', 'An AI tool made this case up. Lawyers cited it in court.'],
 ];
-const PAGES = [310, 455, 420, 480, 265, 390];
 
 export default function Home() {
   const n = countCases(), PRE = samplePrecedent();
@@ -67,9 +65,11 @@ export default function Home() {
         court={<Side label="The Court said" color="#1c3768" quote="Third, the school itself has an interest in protecting a student's unpopular expression, especially when the expression takes place off campus." where="page 190" />}
         other={<Side label="The dissent said" color="#8f1d2c" quote="it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment." where="page 212" />}
       >
-        <h1 className="text-[2.6rem] font-extrabold sm:text-6xl">Every case has two sides. Know both before class.</h1>
-        <p className="mt-5 max-w-[46ch] text-xl">Read real Supreme Court cases, catch fake citations and practice your arguments. Free for pre-law and law students.</p>
-        <div className="mt-7 max-w-xl text-ink [&_.btn]:bg-sun [&_.btn]:text-ink"><SearchBox big /></div>
+        <h1 className="text-[2.6rem] font-extrabold sm:text-6xl">Find the cases on your side. And the ones that aren&apos;t.</h1>
+        <p className="mt-5 max-w-[46ch] text-xl">Add the case you are arguing. Get real precedent for you and against you, with the exact words from each decision. Made for pre-law and law students.</p>
+        <p className="mt-7"><Link className="btn-sun min-h-14 px-7 text-lg" href="/precedent">Find Precedent<Icon name="arrow" size={22} /></Link></p>
+        <p className="mt-9 mb-3 font-semibold">Or look up a case you were assigned</p>
+        <div className="max-w-xl text-ink [&_.btn]:bg-white [&_.btn]:text-ink"><SearchBox big /></div>
         <p className="mt-3">Try <Link className="font-semibold underline underline-offset-4" href="/cases?q=Tinker">Tinker</Link>, <Link className="font-semibold underline underline-offset-4" href="/cases?q=410+U.S.+113">410 U.S. 113</Link> or <Link className="font-semibold underline underline-offset-4" href="/cases?q=cell+phone+search+warrant">cell phone search warrant</Link></p>
       </Hero>
 
@@ -77,9 +77,9 @@ export default function Home() {
         <h2 className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((t) => (
-            <li key={t.id} style={toolVars(t)} className="first:sm:col-span-2 first:lg:col-span-3">
+            <li key={t.id} style={toolVars(t)} className="first:sm:col-span-2 last:sm:col-span-2 first:lg:col-span-3 last:lg:col-span-1">
               <Link href={t.href} className={`group flex h-full flex-col rounded-3xl p-6 transition-transform hover:-translate-y-1 bg-(--c) text-white`}>
-                <span className="flex items-center justify-between"><Icon name={t.id} size={44} />{t.sample && <span className="rounded-lg bg-white px-2 text-[15px] font-bold text-(--c)">Sample for now</span>}</span>
+                <span className="flex items-center justify-between"><Icon name={t.id} size={44} /></span>
                 <span className="mt-8 text-2xl font-extrabold">{t.name}</span>
                 <span className="mt-1 mb-5 text-lg leading-snug">{t.what}</span>
                 <span className="mt-auto inline-flex items-center gap-2 font-bold group-hover:underline underline-offset-4">Open {t.name.replace('?', '')}<Icon name="arrow" size={20} /></span>
@@ -89,39 +89,25 @@ export default function Home() {
         </ul>
       </section>
 
-      <section aria-labelledby="ask-title" className="relative isolate overflow-clip bg-[#3b0a10]">
-        <Image src="/photos/curtains.jpg" alt="Red velvet curtains open onto the Supreme Court courtroom, with its bench and marble columns" fill sizes="100vw" className="-z-10 object-cover object-[50%_35%]" />
-        <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 sm:pt-80">
-          <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-10" style={toolVars(tool('ask'))}>
-            <h2 id="ask-title" className="text-4xl sm:text-5xl">Step inside. Ask anything about the law.</h2>
-            <p className="mt-3 mb-6 text-lg">Every answer comes with sources you can open, so you can check it yourself.</p>
-            <AskForm />
-            <p className="mt-5 flex flex-wrap gap-2">{['What is a jury?', 'How does a bill become a law?', 'What is judicial review?'].map((q) => <Link key={q} className="inline-flex min-h-11 items-center rounded-xl bg-(--t) px-4 font-semibold hover:underline" href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</p>
-          </div>
-        </div>
-      </section>
-
       <section className="bg-sun">
         <div className="wrap grid items-center gap-10 py-14 lg:grid-cols-[1.2fr_1fr]">
           <div><h2 className="text-4xl font-extrabold sm:text-5xl">AI tools can make up cases that sound real.</h2><p className="mt-4 max-w-[52ch] text-lg">In 2023, a federal judge in New York fined two lawyers and their firm $5,000 after they filed a brief with cases ChatGPT had invented. The case is <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>. Check yours before you turn anything in.</p></div>
           <dl className="grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
-            {[[n.toLocaleString('en-US'), 'Supreme Court cases to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can look up'], ['0', 'PDFs we keep. Your documents are never saved']].map(([a, b]) => <div key={b} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3 lg:grid lg:grid-cols-[14rem_1fr] lg:items-center"><dt className="font-semibold">{b}</dt><dd className="font-display text-4xl font-extrabold lg:order-first sm:text-5xl">{a}</dd></div>)}
+            {[[n.toLocaleString('en-US'), 'cases to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can look up'], ['0', 'PDFs we keep. Your documents are never saved']].map(([a, b]) => <div key={b} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3 lg:grid lg:grid-cols-[14rem_1fr] lg:items-center"><dt className="font-semibold">{b}</dt><dd className="font-display text-4xl font-extrabold lg:order-first sm:text-5xl">{a}</dd></div>)}
           </dl>
         </div>
       </section>
 
       <section className="wrap grid gap-6 py-14 sm:py-20">
-        <div className="mb-4"><h2 className="text-4xl font-extrabold sm:text-5xl">See how each one works</h2><p className="mt-3 max-w-[60ch] text-lg text-soft">A small example of each tool, so you know what to expect.</p></div>
+        <div className="mb-4"><h2 className="text-4xl font-extrabold sm:text-5xl">See how each one works</h2><p className="mt-3 max-w-[60ch] text-lg text-soft">A small example of each one, so you know what to expect.</p></div>
         <Feature id="precedent" title="Know your best cases, and theirs" cta="See the full sample" swap demo={
           <div><p className="text-xl leading-snug font-bold">{PRE.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{([['Helps you', PRE.issues[0].for, 'bg-[#e6ecf7]', 'text-court'], ['Could be used against you', PRE.issues[0].against, 'bg-[#f7e4e4]', 'text-other']] as const).map(([h, list, bg, fg]) => <div key={h} className={`rounded-xl p-4 ${bg}`}><p className={`text-lg font-bold ${fg}`}>{h}</p><ul className="mt-2 grid gap-3">{list.slice(0, 2).map((x) => <li key={x.quote}><span className="font-body font-semibold">{x.name}</span><span className="block text-[15px]">{x.why}</span></li>)}</ul></div>)}</div></div>} />
-        <Feature id="check" title="Find the fake case before your professor does" cta="Try this example" href="/check?example=1" demo={
+        <Feature id="precedent" steps={false} name="Practice with a judge" icon="gavel" title="Hear the hard questions before the real bench does" what="After a search, an AI judge asks you five questions about your own case and the cases against you. You answer, and it tells you what worked and what a judge would press." when="You have a moot court round coming up and nobody to practice with." cta="Find Precedent first" href="/precedent" demo={
+          <div><p className="font-bold text-soft">Example question</p><p className="mt-2 font-body text-2xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p><p className="mt-5 border-t border-line pt-4"><strong>You answer in your own words.</strong> Then you see what worked, what the judge would push back on, and how to make it stronger.</p></div>} />
+        <Feature id="cases" title="Read it, then check what you understood" cta="Find your case" swap demo={
+          <div><p className="text-xl font-bold">What is in a case brief</p><dl className="mt-4 grid gap-3">{[['What happened', 'The facts and how the case got to court'], ['The question', 'What the court had to decide'], ['What the court decided, and why', 'Each reason with the exact words behind it'], ['What the dissent said', 'Labeled, so you never cite it as the law'], ['What your professor might ask', 'Questions to answer out loud']].map(([a, b]) => <div key={a} className="border-t border-line pt-3"><dt className="font-bold">{a}</dt><dd className="text-soft">{b}</dd></div>)}</dl></div>} />
+        <Feature id="check" title="Find the fake case before your professor does" cta="Check your citations" demo={
           <ul className="grid gap-5">{STAMPS.map(([s, c, name, why]) => <li key={name}><span className="stamp" style={{ color: c }}>{s}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></li>)}</ul>} />
-        <Feature id="read" title="Know how long tonight's reading will take" cta="Open a PDF" swap demo={
-          <div><p className="text-xl font-bold">Your reading, page by page</p><p className="text-soft">Example: {PAGES.reduce((a, b) => a + b).toLocaleString('en-US')} words, about {Math.round(PAGES.reduce((a, b) => a + b) / 238)} minutes</p><ol className="mt-5 grid gap-2.5">{PAGES.map((w, i) => <li key={i} className="grid grid-cols-[4rem_minmax(0,1fr)_5.5rem] items-center gap-3"><span className="font-semibold">Page {i + 1}</span><span className="h-6 rounded-md bg-sun" style={{ width: `${(w / 480) * 100}%` }} /><span className="text-right text-soft">{w} words</span></li>)}</ol></div>} />
-        <Feature id="both" title="Argue for the side you disagree with" cta="See the full sample" demo={
-          <div><p className="text-xl leading-snug font-bold">{BOTH_SIDES.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{BOTH_SIDES.sides.map((s, i) => <div key={s.title} className={`rounded-xl p-4 ${i ? 'bg-[#f7e4e4]' : 'bg-[#e6ecf7]'}`}><p className={`text-lg font-bold ${i ? 'text-other' : 'text-court'}`}>{s.title}</p><p className="mt-1">{s.lead}</p></div>)}</div></div>} />
-        <Feature id="flip" title="Get used to “what if” questions" cta="See the full sample" swap demo={
-          <div><p className="text-lg"><strong>Riley v. California.</strong> {FLIP.facts} {FLIP.base.answer}</p><div className="lg:mt-6"><Flips compact items={FLIP.flips.map((f) => ({ label: f.label, verdict: f.verdict, why: f.why, quote: <CheckedQuote q={f.quote} /> }))} /></div></div>} />
       </section>
 
       <section className="bg-tint py-14 sm:py-20">
@@ -129,10 +115,27 @@ export default function Home() {
           <h2 className="text-4xl font-extrabold sm:text-5xl">Cases you will probably be assigned</h2>
           <p className="mt-3 text-lg text-soft">Grouped by topic. Open one and start reading.</p>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.ids).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
+            {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.ids).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
           </div>
-          <p className="mt-8"><Link className="btn" href="/cases">See all {n} cases<Icon name="arrow" size={20} /></Link></p>
+          <p className="mt-8"><Link className="btn" href="/cases">See all {total} cases<Icon name="arrow" size={20} /></Link></p>
         </div>
+      </section>
+
+      <section aria-labelledby="ask-title" className="relative isolate overflow-clip bg-[#3b0a10]">
+        <Image src="/photos/curtains.jpg" alt="Red velvet curtains open onto the Supreme Court courtroom, with its bench and marble columns" fill sizes="100vw" className="-z-10 object-cover object-[50%_35%]" />
+        <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 sm:pt-80">
+          <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-10" style={toolVars(tool('ask'))}>
+            <h2 id="ask-title" className="text-4xl sm:text-5xl">Still stuck on something? Ask.</h2>
+            <p className="mt-3 mb-6 text-lg">Every answer comes with sources you can open, so you can check it yourself.</p>
+            <AskForm />
+            <p className="mt-5 flex flex-wrap gap-2">{['What is a jury?', 'How does a bill become a law?', 'What is judicial review?'].map((q) => <Link key={q} className="inline-flex min-h-11 items-center rounded-xl bg-(--t) px-4 font-semibold hover:underline" href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing" className="relative isolate overflow-clip bg-[#0b1733] text-white">
+        <Image src="/photos/columns.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-25" />
+        <div className="wrap py-16 sm:py-24"><h2 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h2><p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} cases={n} /></div>
       </section>
 
       <section id="faqs" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
@@ -142,7 +145,7 @@ export default function Home() {
 
       <section className="relative isolate overflow-clip bg-[#0b1733] text-white">
         <Image src="/photos/courtroom.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-35" />
-        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-24"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-sun [&_.btn]:text-ink"><Link className="btn" href="/cases">Find a case</Link>{AUTH_ON ? <Link prefetch={false} className="btn-quiet text-ink border-white!" href="/signup">Sign up free</Link> : <Link className="btn-quiet text-ink border-white!" href="/check">Check a citation</Link>}</p></div>
+        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-24"><h2 className="max-w-[20ch] text-4xl font-extrabold sm:text-5xl">Start with the case you have due next.</h2><p className="flex flex-wrap gap-3 [&_.btn]:bg-sun [&_.btn]:text-ink"><LastStep /></p></div>
       </section>
     </div>
   );

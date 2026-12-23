@@ -11,7 +11,7 @@ const source = Source_Serif_4({ subsets: ['latin'], variable: '--font-source' })
 
 export const metadata: Metadata = {
   title: { default: BRAND, template: `%s | ${BRAND}` },
-  description: 'A free study tool for pre-law and law students. Read Supreme Court cases, check that citations are real, and find precedent for and against your argument.',
+  description: 'Find Precedent shows you the cases for and against your side. Read court opinions in full, and check that citations are real. Made for pre-law and law students.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1c3768' };
 
@@ -24,9 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="flex-1 pb-20 has-[.flush]:pb-0">{children}</main>
         <footer className="bg-[#0b1733] text-white">
           <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
-            <div><p className="font-display text-2xl font-extrabold">{BRAND}</p><p className="mt-3 max-w-[48ch] text-white/85">A free study tool for pre-law and law students. It is not legal advice. Follow your school&apos;s academic integrity policy, and never paste or upload confidential client information.</p></div>
+            <div><p className="font-display text-2xl font-extrabold">{BRAND}</p><p className="mt-3 max-w-[48ch] text-white/85">A study tool for pre-law and law students. It is not legal advice. Follow your school&apos;s academic integrity policy, and never paste or upload confidential client information.</p></div>
             <nav aria-label="Tools"><h2 className="text-lg font-bold">Study tools</h2><ul className="mt-2">{TOOLS.map((t) => <li key={t.id}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={t.href}>{t.name}</Link></li>)}</ul></nav>
-            <nav aria-label="About"><h2 className="text-lg font-bold">About</h2><ul className="mt-2">{[['/about', 'Sources, accuracy and limits'], ['/privacy', 'Privacy'], ['/#faqs', 'FAQs']].map(([h, l]) => <li key={h}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={h}>{l}</Link></li>)}</ul></nav>
+            <nav aria-label="About"><h2 className="text-lg font-bold">About</h2><ul className="mt-2">{[['/pricing', 'Pricing'], ['/about', 'Sources, accuracy and limits'], ['/privacy', 'Privacy'], ['/#faqs', 'FAQs']].map(([h, l]) => <li key={h}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={h}>{l}</Link></li>)}</ul></nav>
           </div>
         </footer>
       </body>

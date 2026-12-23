@@ -1,11 +1,15 @@
 // Runs the finished site against the stand-in above. See npm run test:sign-in.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { start, state } from './fake-supabase.mjs';
 import { calls, startClaude } from './fake-claude.mjs';
+import { startStripe, stripeCalls, subs } from './fake-stripe.mjs';
+import Stripe from 'stripe';
+fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true }); // briefs kept from an earlier run
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
-const fake = start(54399), claude = startClaude(54398);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const fake = start(54399), claude = startClaude(54398), pay = startStripe(54397);
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -30,21 +34,28 @@ const step = async (name, fn) => { await fn(); console.log(`ok  ${name}`); };
 let failed = false;
 try {
   for (let i = 0; ; i++) { try { await fetch(SITE); break; } catch { if (i > 60) throw new Error('site did not start'); await new Promise((r) => setTimeout(r, 250)); } }
-  await step('visitors get a preview, and the rest never leaves the server', async () => {
-    const h = await html('/cases/us-410-113');
-    assert.match(h, /Read the rest free/); assert.doesNotMatch(h, /I find myself still in fundamental disagreement/); assert(h.length < 90_000, `page is ${h.length}`);
-    assert.doesNotMatch(await html('/cases/us-393-503'), /Read the rest free/);
-    const r = await check(8); assert.equal(r.results.length, 5); assert.equal(r.preview, true);
-  });
   const ask = async (question, headers = {}) => { const r = await go('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ question }) }); return { status: r.status, ...(await r.json()) }; };
-  await step('visitors read prepared answers, but cannot spend a lookup', async () => {
-    const h = await html('/ask?q=What%20is%20a%20jury%3F'); assert.match(h, /href="https:\/\/www\.uscourts\.gov\/glossary"/); assert.match(h, /render a verdict on matters of fact/);
-    assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Sign up free/); assert.equal((await ask('Can police search my car?')).status, 401); assert.equal((await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401); assert.match(await html('/precedent'), /Sign up free/); assert.equal(calls.length, 0);
+  const jpost = async (path, body, headers = {}) => { const r = await go(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
+  await step('visitors see what each tool does, and nothing behind it', async () => {
+    const h = await html('/cases/us-410-113');
+    assert.match(h, /Read this case free/); assert.match(h, /Overruled/); assert.doesNotMatch(h, /I find myself still in fundamental disagreement|This Texas federal appeal/); assert(h.length < 90_000, `page is ${h.length}`);
+    assert.match(await html('/cases/us-393-503'), /Read this case free/);
+    const list = await html('/cases?q=schoolhouse'); assert.match(list, /Sign up free/); assert.doesNotMatch(list, /shed their constitutional rights/); assert.match(list, /next=%2Fcases%3Fq%3Dschoolhouse/);
+    for (const p of ['/check', '/ask', '/precedent']) assert.match(await html(p), /Sign up free/, p);
+    assert.match(await html('/precedent'), /Sample\./); assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Ask your own question/);
+    for (const p of ['/api/ask', '/api/precedent', '/api/brief', '/api/practice', '/api/check', '/api/history']) assert.equal((await go(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"cites":[],"id":"us-393-503"}' })).status, 401, p);
+    assert.equal(calls.length, 0);
+  });
+  await step('the home page puts Find Precedent first and the plans near the end', async () => {
+    const h = await html('/'); const at = (t) => { const i = h.indexOf(t); assert(i > 0, t); return i; };
+    assert(at('Find the cases on your side') < at('Pick what you need help with')); assert(at('id="ask-title"') < at('id="pricing"')); assert(at('id="pricing"') < at('Start with the case you have due next'));
+    assert.match(h, /not on sale yet/); assert.doesNotMatch(h, /Find precedent/); assert.match(h, /href="\/signup"/);
+    for (const [from, want] of [['/both-sides', '/precedent'], ['/flip', '/precedent'], ['/read', '/check']]) assert.equal(to(await go(from)), want);
   });
   await step('a made-up session cookie does not unlock anything', async () => {
     const forged = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: 'x', email: 'x@x.test', exp: 9e9 })).toString('base64url')}.`;
     jar.set('sb-127-auth-token', `base64-${Buffer.from(JSON.stringify({ access_token: forged, refresh_token: 'x', expires_at: 9e9, user: { id: 'x' } })).toString('base64url')}`);
-    assert.match(await html('/cases/us-410-113'), /Read the rest free/); assert.equal((await check(8)).results.length, 5); jar.clear();
+    assert.match(await html('/cases/us-410-113'), /Read this case free/); assert.match((await check(8)).error, /Log in/); jar.clear();
   });
   await step('Google sign-up returns to the page they were on', async () => {
     let r = await submit('/signup?next=/cases/us-410-113', 'Continue with Google', {});
@@ -57,20 +68,23 @@ try {
     const p = [...state.profiles.values()][0]; assert.equal(p.role, 'undergrad'); assert.equal(p.wants_email, false);
   });
   await step('members get everything', async () => {
-    const h = await html('/cases/us-410-113'); assert.doesNotMatch(h, /Read the rest free/); assert.match(h, /Report a mistake/);
-    const r = await check(8); assert.equal(r.results.length, 8); assert.equal(r.preview, false);
+    const h = await html('/cases/us-410-113'); assert.doesNotMatch(h, /Read this case free/); assert.match(h, /Report a mistake/);
+    const r = await check(8); assert.equal(r.results.length, 8); const s = await html('/cases?q=248+N.Y.+339&from=state'); assert.match(s, /Palsgraf/); assert.match(s, /New York Court of Appeals/); assert.match(await html('/cases/ny-248-339'), /New York state court decision/);
   });
   await step('members can report a mistake and change their answers', async () => {
     const r = await submit('/cases/us-410-113', 'name="message"', { message: 'Page 115 has a scanning error.' }); assert.match(await r.text(), /Thank you/); assert.equal(state.reports[0].case_id, 'us-410-113');
     await submit('/account', 'wants_email', { role: 'law', wants_email: 'on' }); assert.equal([...state.profiles.values()][0].wants_email, true);
   });
   const keep = (body, headers = {}) => go('/api/history', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
-  await step('history saves cases, checks and readings, without extra text', async () => {
+  await step('the sign-up button still leads somewhere when you are signed in', async () => {
+    const h = await html('/signup'); assert.match(h, /You already have an account/); assert.match(h, /href="\/precedent"/); assert.equal(to(await go('/signup?next=/check')), '/check');
+  });
+  await step('history saves cases and checks, without extra text', async () => {
     assert.deepEqual(await (await keep({ kind: 'case', id: 'us-410-113' })).json(), { saved: true }); await keep({ kind: 'case', id: 'us-410-113' });
     const cites = [{ cite: '393 U.S. 503', name: 'Tinker', status: 'found', actual: 'Tinker v. Des Moines, 393 U.S. 503 (1969)', caseId: 'us-393-503', text: 'SECRET' }];
-    assert.equal((await keep({ kind: 'check', cites })).status, 200); assert.equal((await keep({ kind: 'reading', name: 'essay.pdf', words: 900, pages: 3, total: 1, cites, text: 'SECRET' })).status, 200);
-    assert.equal(state.history.length, 3); assert.doesNotMatch(JSON.stringify(state.history), /SECRET/);
-    const h = await html('/history'); assert.match(h, /href="\/cases\/us-410-113"/); assert.match(h, /essay\.pdf/); assert.match(h, />Overruled</); assert.match(h, /href="\/cases\/us-393-503"/);
+    assert.equal((await keep({ kind: 'check', cites })).status, 200);
+    assert.equal((await keep({ kind: 'reading', name: 'essay.pdf' })).status, 400); assert.equal(state.history.length, 2); assert.doesNotMatch(JSON.stringify(state.history), /SECRET/);
+    const h = await html('/history'); assert.match(h, /href="\/cases\/us-410-113"/); assert.match(h, />Overruled</); assert.match(h, /href="\/cases\/us-393-503"/);
     assert.equal((await keep({ kind: 'case', id: 'nope' })).status, 400); assert.equal((await keep({ kind: 'case', id: 'us-410-113' }, { 'sec-fetch-site': 'cross-site' })).status, 403);
   });
   await step('members look up new questions, and only sourced answers come back', async () => {
@@ -82,9 +96,9 @@ try {
     assert.doesNotMatch(JSON.stringify(calls), /school\.test|Sam/);
   });
   await step('lookups stop at the limits, before anything is spent', async () => {
-    const n = calls.length, used = state.asks; state.limit = 'day'; assert.match((await ask('one more question')).error, /for today/); state.limit = 'month'; assert.match((await ask('one more question')).error, /this month/); state.limit = 'ok';
+    const n = calls.length, used = state.uses.length; state.limit = 'mine'; const over = await ask('one more question'); assert.match(over.error, /all 8 questions in your free plan/); assert.equal(over.upgrade, true); state.limit = 'site'; const full = await ask('one more question'); assert.match(full.error, /The site has used up/); assert.equal(full.upgrade, false); state.limit = 'ok';
     assert.equal((await ask('x'.repeat(301))).status, 400); assert.equal((await ask('from another site', { 'sec-fetch-site': 'cross-site' })).status, 403);
-    assert.equal(calls.length, n); assert.equal(state.asks, used); state.history = state.history.filter((x) => x.kind !== 'ask');
+    assert.equal(calls.length, n); assert.equal(state.uses.length, used); state.history = state.history.filter((x) => x.kind !== 'ask');
   });
   const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969) and Roe v. Wade, 410 U.S. 113 (1973). SECRETDOC. '.repeat(3);
   const find = async (body, headers = {}) => { const r = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: essay, side: 'started', focus: '', ok: true, ...body }) }); return { status: r.status, ...(await r.json()) }; };
@@ -97,11 +111,42 @@ try {
     state.history.push({ ...state.history.find((x) => x.kind === 'precedent'), id: 9999, title: 'An older layout', data: { precedent: { for: [] } } }); assert.match(await html('/history'), /An older layout/);
     assert.match(await html('/precedent'), /This is not a real client/);
   });
+  await step('a judge asks about the search result, and answers get notes', async () => {
+    const { precedent } = await find({}); let r = await jpost('/api/practice', { precedent }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.questions.length, 3); assert.doesNotMatch(JSON.stringify(r), /Madeup/);
+    const q = r.questions[0].q; r = await jpost('/api/practice', { precedent, question: q, answer: 'Because Tinker protects what students say.' }); assert.equal(r.feedback.mark, 'close'); assert.deepEqual(state.uses.slice(-2).map((x) => x.kind), ['practice', 'feedback']);
+    const n = calls.length; for (const b of [{ precedent, question: q, answer: 'no' }, { precedent, question: q, answer: 'x'.repeat(1501) }, { precedent, question: 'What about Madeup v. Invented, counsel?', answer: 'It does not matter at all here.' }, { precedent: { question: 'x' } }, {}]) assert.equal((await jpost('/api/practice', b)).status, 400); assert.equal(calls.length, n);
+    assert.equal((await keep({ kind: 'practice', question: precedent.question, turns: [{ q, answer: 'Because Tinker.', feedback: r.feedback }] })).status, 200); const h = await html('/history'); assert.match(h, /Because Tinker\./); assert.match(h, /Almost there/); state.history = state.history.filter((x) => !['precedent', 'practice'].includes(x.kind));
+  });
+  await step('a brief is made once, keeps only real quotes, and is free to reopen', async () => {
+    const n = calls.length; let r = await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.brief.reasoning.length, 1); assert.equal(r.brief.reasoning[0].page, '506'); assert.doesNotMatch(JSON.stringify(r), /FAKEREASON/);
+    await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(calls.length, n + 1); assert.deepEqual(state.uses.slice(-2), [{ kind: 'brief', fresh: true }, { kind: 'brief', fresh: false }]);
+    assert.match(await html('/cases/us-393-503'), /Students wore armbands to school/); assert.match(await html('/history'), /See the brief/);
+    assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal((await jpost('/api/brief', { id: 'us-573-373' })).status, 502); assert.equal(calls.length, n + 3); assert.equal((await jpost('/api/brief', { id: 'nope' })).status, 400);
+    state.history = state.history.filter((x) => x.kind !== 'brief');
+  });
+  const form = (path, f = {}, headers = {}) => go(path, { method: 'POST', body: new URLSearchParams(f), headers: { origin: SITE, ...headers } });
+  const event = async (id, secret = 'whsec_test') => { const payload = JSON.stringify({ id: 'evt', object: 'event', type: 'customer.subscription.updated', data: { object: { id, object: 'subscription' } } }); return fetch(`${SITE}/api/billing/webhook`, { method: 'POST', body: payload, headers: { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) } }); };
+  const me = () => [...state.profiles.keys()][0], month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
+  const sold = (id, o = {}) => subs.set(id, { id, object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: me() }, items: { object: 'list', data: [{ current_period_start: Math.floor(Date.now() / 1000), current_period_end: month() }] }, ...o });
+  await step('checkout goes to Stripe, and only for the person signed in', async () => {
+    assert.equal((await form('/api/billing/checkout', { every: 'year' }, { origin: 'https://evil.test' })).status, 403); assert.equal((await form('/api/billing/checkout', {}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(stripeCalls.length, 0);
+    assert.equal(to(await form('/api/billing/checkout', { every: 'year' })), 'https://checkout.stripe.test/pay'); const b = stripeCalls.at(-1).body; assert.equal(b['line_items[0][price]'], 'price_y'); assert.equal(b['subscription_data[metadata][user_id]'], me()); assert.equal(b.client_reference_id, me());
+    assert.match(await html('/pricing'), /action="\/api\/billing\/checkout"|Sign up, then get Pro/);
+  });
+  await step('Pro starts and stops only when Stripe says so', async () => {
+    sold('sub_1'); assert.equal((await event('sub_1', 'whsec_wrong')).status, 400); assert.match(await html('/account'), /Your plan: Free/);
+    assert.equal((await event('sub_1')).status, 200); let h = await html('/account?pro=1'); assert.match(h, /Your plan: Pro/); assert.match(h, /Welcome to Pro/); assert.match(h, /of (<!-- -->)?60(<!-- -->)? used/); assert.match(await html('/pricing'), /You have Pro/);
+    assert.equal(to(await form('/api/billing/checkout')), '/account'); assert.equal(to(await form('/api/billing/portal')), 'https://billing.stripe.test/me');
+    sold('sub_1', { cancel_at_period_end: true }); await event('sub_1'); assert.match(await html('/account'), /Ends(<!-- -->)? on/);
+    sold('sub_0', { status: 'canceled' }); await event('sub_0'); assert.match(await html('/account'), /Your plan: Pro/);
+    sold('sub_1', { status: 'canceled' }); await event('sub_1'); assert.match(await html('/account'), /Your plan: Free/); assert.equal((await event('sub_gone')).status, 500);
+    sold('sub_1'); await event('sub_1');
+  });
   await step('precedent says no when nothing fits, and stops at its limits', async () => {
     for (const [text, status] of [['A recipe for banana bread with walnuts. '.repeat(9), 422], [`${essay} nothingfits`, 422], [`${essay} cutoff`, 502]]) assert.equal((await find({ text })).status, status, text.slice(-20));
-    const n = calls.length, used = state.finds; state.limit = 'day'; assert.match((await find({})).error, /5 precedent searches for today/); state.limit = 'month'; assert.match((await find({})).error, /this month/); state.limit = 'ok';
+    const n = calls.length, used = state.uses.length; state.limit = 'mine'; assert.match((await find({})).error, /all 60 precedent searches in your Pro plan/); state.limit = 'site'; assert.match((await find({})).error, /The site has used up/); state.limit = 'ok';
     for (const [b, status] of [[{ ok: false }, 400], [{ side: 'x' }, 400], [{ text: 'short' }, 400], [{ text: 'x'.repeat(1_100_000) }, 413]]) assert.equal((await find(b)).status, status);
-    assert.equal((await find({}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(calls.length, n); assert.equal(state.finds, used); state.history = state.history.filter((x) => x.kind !== 'precedent');
+    assert.equal((await find({}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(calls.length, n); assert.equal(state.uses.length, used); state.history = state.history.filter((x) => x.kind !== 'precedent');
   });
   await step('notes are saved, shown again and removed', async () => {
     assert.match(await (await submit('/cases/us-410-113', 'name="note"', { note: 'Ask about viability\r\nin class' })).text(), /Saved\./); assert.equal(state.notes[0].body, 'Ask about viability\nin class');
@@ -110,7 +155,7 @@ try {
   });
   await step('history can be paused, trimmed and cleared', async () => {
     await submit('/history', 'Pause history', {}); assert.deepEqual(await (await keep({ kind: 'case', id: 'us-393-503' })).json(), { saved: false }); assert.match(await html('/history'), /History is paused/);
-    await submit('/history', 'Turn history back on', {}); await submit('/history', 'aria-label="Remove essay.pdf"', {}); assert.equal(state.history.length, 2);
+    await submit('/history', 'Turn history back on', {}); await submit('/history', 'aria-label="Remove Tinker"', {}); assert.equal(state.history.length, 1);
     await submit('/history', 'Yes, clear it', {}); assert.equal(state.history.length, 0);
   });
   await step('cases still open if history is not working', async () => {
@@ -118,23 +163,23 @@ try {
   });
   await step('an old session is renewed on its own', async () => {
     const k = [...jar.keys()].find((x) => x.endsWith('auth-token')); const s = JSON.parse(Buffer.from(jar.get(k).slice(7), 'base64url')); s.expires_at = 1; jar.set(k, `base64-${Buffer.from(JSON.stringify(s)).toString('base64url')}`);
-    const r = await go('/cases/us-410-113'); assert.doesNotMatch(await r.text(), /Read the rest free/); assert(r.headers.getSetCookie().length); assert.match(r.headers.get('cache-control') ?? '', /no-store|private/);
+    const r = await go('/cases/us-410-113'); assert.doesNotMatch(await r.text(), /Read this case free/); assert(r.headers.getSetCookie().length); assert.match(r.headers.get('cache-control') ?? '', /no-store|private/);
   });
-  await step('logging out locks things again', async () => { const r = await submit('/account', 'Log out', {}); assert.equal(to(r), '/'); assert.match(await html('/cases/us-410-113'), /Read the rest free/); assert.equal(to(await go('/account')), '/login?next=/account'); assert.equal(to(await go('/history')), '/login?next=/history'); assert.equal((await go('/api/history', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401); });
+  await step('logging out locks things again', async () => { const r = await submit('/account', 'Log out', {}); assert.equal(to(r), '/'); assert.match(await html('/cases/us-410-113'), /Read this case free/); assert.equal(to(await go('/account')), '/login?next=/account'); assert.equal(to(await go('/history')), '/login?next=/history'); assert.equal((await go('/api/history', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401); });
   await step('email sign-up, confirmation and log-in', async () => {
     assert.match(await (await submit('/signup', 'type="email"', { email: 'pat@school.test', password: 'short' })).text(), /at least 10/i);
     assert.match(await (await submit('/signup', 'type="email"', { email: 'pat@school.test', password: 'a long password' })).text(), /Check .*pat@school\.test/);
     assert.match(await (await submit('/login', 'type="email"', { email: 'pat@school.test', password: 'a long password' })).text(), /Open the link/);
     assert.equal(to(await go('/auth/confirm?type=email&token_hash=pat@school.test')), '/welcome'); await submit('/account', 'Log out', {});
     assert.match(await (await submit('/login', 'type="email"', { email: 'pat@school.test', password: 'wrong password' })).text(), /do not match/);
-    assert.equal(to(await submit('/login?next=/read', 'type="email"', { email: 'pat@school.test', password: 'a long password' })), '/read');
+    assert.equal(to(await submit('/login?next=/check', 'type="email"', { email: 'pat@school.test', password: 'a long password' })), '/check');
   });
   await step('password reset', async () => { assert.equal(to(await go('/auth/confirm?type=recovery&token_hash=pat@school.test')), '/account/password'); assert.match(await (await submit('/account/password', 'new-password', { password: 'another long one' })).text(), /is saved/); assert.equal(state.users.size && [...state.users.values()].at(-1).password, 'another long one'); });
   await step('bad and stolen links fail safely', async () => { for (const p of ['/auth/callback', '/auth/callback?code=nope', '/auth/confirm?type=email&token_hash=nope', '/auth/confirm?type=magiclink&token_hash=pat@school.test']) assert.equal(to(await go(p)), '/auth/problem', p); });
   await step('deleting an account', async () => {
-    const n = state.users.size; assert.match(await (await submit('/account', 'name="confirm"', { confirm: 'no' })).text(), /Type the word delete/); assert.equal(state.users.size, n);
-    assert.equal(to(await submit('/account', 'name="confirm"', { confirm: 'delete' })), '/signup?deleted=1'); assert.equal(state.users.size, n - 1); assert.match(await html('/signup?deleted=1'), /have been deleted/);
+    const n = state.users.size, id = [...state.users.keys()].at(-1); sold('sub_9', { metadata: { user_id: id } }); await event('sub_9'); assert.match(await (await submit('/account', 'name="confirm"', { confirm: 'no' })).text(), /Type the word delete/); assert.equal(state.users.size, n);
+    assert.equal(to(await submit('/account', 'name="confirm"', { confirm: 'delete' })), '/signup?deleted=1'); assert.equal(state.users.size, n - 1); assert.equal(subs.get('sub_9').status, 'canceled'); assert.match(await html('/signup?deleted=1'), /have been deleted/);
   });
-} catch (e) { failed = true; console.error('FAILED', e); }
-next.kill(); fake.close(); fake.closeAllConnections(); claude.close(); claude.closeAllConnections();
+} catch (e) { failed = true; console.error('FAILED', String(e.stack).replace(/[\s\S]{0,}?(?=\n    at file)/, (m) => m.slice(0, 700))); }
+next.kill(); fake.close(); fake.closeAllConnections(); claude.close(); claude.closeAllConnections(); pay.close(); pay.closeAllConnections();
 process.exit(failed ? 1 : 0);

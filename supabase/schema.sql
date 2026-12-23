@@ -145,43 +145,94 @@ end $$;
 revoke execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) from public, anon;
 grant execute on function public.remember(text, text, text, jsonb), public.save_note(text, text) to authenticated;
 
--- Questions looked up live. This counts them and never stores the question.
--- About 3 cents each at most, so 160 a month stays under $5.
+-- Free and Pro. A row here is written only by the site's billing code or by the
+-- person who runs the site. People can read a few columns of their own row.
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  status text not null,
+  until timestamptz,
+  ending boolean not null default false,
+  gift boolean not null default false,
+  customer text unique,
+  subscription text,
+  updated_at timestamptz not null default now()
+);
+alter table public.subscriptions enable row level security;
+revoke all on public.subscriptions from anon, authenticated;
+grant select, insert, update, delete on public.subscriptions to service_role;
+create or replace function public.is_pro(p_user uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.subscriptions where user_id = p_user and (gift or status in ('active', 'trialing', 'past_due')) and (until is null or until > now()))
+$$;
+revoke execute on function public.is_pro(uuid) from public, anon, authenticated;
+
+-- Remembers who asked to hear when Pro opens.
+alter table public.profiles add column if not exists wants_pro_at timestamptz;
+create or replace function public.want_pro(p_on boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  update public.profiles set wants_pro_at = case when p_on then coalesce(wants_pro_at, now()) end where id = auth.uid();
+end $$;
+revoke execute on function public.want_pro(boolean) from public, anon;
+grant execute on function public.want_pro(boolean) to authenticated;
+
+-- One counter for everything that costs money. It never stores the question,
+-- the document or the answer.
 alter table public.history drop constraint if exists history_kind_check;
-alter table public.history add constraint history_kind_check check (kind in ('case', 'check', 'reading', 'ask', 'precedent'));
+alter table public.history add constraint history_kind_check check (kind in ('case', 'check', 'reading', 'ask', 'precedent', 'brief', 'practice'));
 create table if not exists public.ask_log (
   id bigint generated always as identity primary key,
   user_id uuid references auth.users (id) on delete set null,
   asked_at timestamptz not null default now()
 );
-alter table public.ask_log add column if not exists kind text not null default 'ask' check (kind in ('ask', 'precedent'));
+alter table public.ask_log add column if not exists kind text not null default 'ask';
+alter table public.ask_log drop constraint if exists ask_log_kind_check;
+alter table public.ask_log add constraint ask_log_kind_check check (kind in ('ask', 'precedent', 'brief', 'practice', 'feedback'));
+-- True when the site's own budget pays for it.
+alter table public.ask_log add column if not exists on_us boolean not null default true;
 create index if not exists ask_log_when on public.ask_log (asked_at);
+create index if not exists ask_log_who on public.ask_log (user_id, asked_at);
 alter table public.ask_log enable row level security;
 revoke all on public.ask_log from anon, authenticated;
-create or replace function public.start_ask() returns text language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid();
-begin
-  if me is null then raise exception 'not signed in'; end if;
-  perform pg_advisory_xact_lock(7401);
-  if (select count(*) from public.ask_log where kind = 'ask' and asked_at >= date_trunc('month', now())) >= 160 then return 'month'; end if;
-  if (select count(*) from public.ask_log where kind = 'ask' and user_id = me and asked_at >= date_trunc('day', now())) >= 8 then return 'day'; end if;
-  insert into public.ask_log (user_id) values (me);
-  return 'ok';
-end $$;
-revoke execute on function public.start_ask() from public, anon;
-grant execute on function public.start_ask() to authenticated;
+drop function if exists public.start_ask();
+drop function if exists public.start_precedent();
 
--- Precedent searches. Same counter, their own limits. The document is never stored.
--- About 1.5 cents each at most, so 200 a month stays under $3.
-create or replace function public.start_precedent() returns text language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid();
+-- Limits for each calendar month. lib/plans.ts holds the same numbers.
+-- "site" caps what free accounts can use together, so the whole site stays
+-- under $10 a month: 160 questions at 3 cents, 200 searches at 1.5 cents, and
+-- the rest at 1 cent or less. Paying members are covered by what they pay.
+create or replace function public.plan_limit(p_kind text, p_plan text) returns int language sql immutable set search_path = '' as $$
+  select n from (values
+    ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 1), ('feedback', 'free', 5),
+    ('ask', 'pro', 100), ('precedent', 'pro', 60), ('brief', 'pro', 60), ('practice', 'pro', 30), ('feedback', 'pro', 150),
+    ('ask', 'site', 160), ('precedent', 'site', 200), ('brief', 'site', 120), ('practice', 'site', 60), ('feedback', 'site', 240)
+  ) t (k, p, n) where k = p_kind and p = p_plan
+$$;
+create or replace function public.start_use(p_kind text, p_new boolean default true) returns text language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  pro boolean;
+  on_us boolean;
 begin
   if me is null then raise exception 'not signed in'; end if;
-  perform pg_advisory_xact_lock(7402);
-  if (select count(*) from public.ask_log where kind = 'precedent' and asked_at >= date_trunc('month', now())) >= 200 then return 'month'; end if;
-  if (select count(*) from public.ask_log where kind = 'precedent' and user_id = me and asked_at >= date_trunc('day', now())) >= 5 then return 'day'; end if;
-  insert into public.ask_log (user_id, kind) values (me, 'precedent');
+  if public.plan_limit(p_kind, 'free') is null then raise exception 'unknown kind'; end if;
+  perform pg_advisory_xact_lock(7401);
+  pro := public.is_pro(me);
+  on_us := p_new and not (pro and not (select gift from public.subscriptions where user_id = me));
+  if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then return 'mine'; end if;
+  if on_us and (select count(*) from public.ask_log l where l.kind = p_kind and l.on_us and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, 'site') then return 'site'; end if;
+  insert into public.ask_log (user_id, kind, on_us) values (me, p_kind, on_us);
   return 'ok';
 end $$;
-revoke execute on function public.start_precedent() from public, anon;
-grant execute on function public.start_precedent() to authenticated;
+create or replace function public.my_usage() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  s public.subscriptions;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select * into s from public.subscriptions where user_id = me;
+  return jsonb_build_object('pro', public.is_pro(me), 'gift', coalesce(s.gift, false), 'until', s.until, 'ending', coalesce(s.ending, false), 'billing', s.customer is not null,
+    'told', (select wants_pro_at is not null from public.profiles where id = me),
+    'used', coalesce((select jsonb_object_agg(kind, n) from (select kind, count(*) n from public.ask_log where user_id = me and asked_at >= date_trunc('month', now(), 'UTC') group by kind) t), '{}'::jsonb));
+end $$;
+revoke execute on function public.start_use(text, boolean), public.my_usage(), public.plan_limit(text, text) from public, anon, authenticated;
+grant execute on function public.start_use(text, boolean), public.my_usage() to authenticated;

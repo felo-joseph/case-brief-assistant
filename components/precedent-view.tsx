@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { OpinionTag, VERB } from './ui';
+import { isTop, reach, shortCourt } from '@/lib/courts';
 import { nice } from '@/lib/marks-view';
 import type { Later } from '@/lib/db';
 import type { Point, Precedent } from '@/lib/precedent-shape';
@@ -7,9 +8,11 @@ import type { Point, Precedent } from '@/lib/precedent-shape';
 const CARE: Partial<Record<Point['type'], string>> = {
   dissent: 'This is from a dissent. It can persuade, but it is not the law.',
   concurrence: 'This is from a concurrence, which is one writer\u2019s view and not the Court\u2019s ruling.',
-  plurality: 'Fewer than five Justices signed this opinion, so its weight can be debated.',
+  plurality: 'No opinion had a majority in this case, so its weight can be debated.',
   mixed: 'This writer agreed with only part of the ruling. It is not the Court\u2019s opinion.',
 };
+// Results saved before other courts were added have no court on them. Those were all U.S. Supreme Court cases.
+const where = (p: Point) => ({ court: p.court ?? 'U.S. Supreme Court', place: p.place ?? 'U.S.' });
 const Warn = ({ later }: { later: Later[] }) => <>{VERB[later[0].kind]}{later[0].source === 'table' ? ' in whole or part' : ''} by {later[0].by}.</>;
 function Points({ list, answer }: { list: Point[]; answer: boolean }) {
   return (
@@ -17,10 +20,12 @@ function Points({ list, answer }: { list: Point[]; answer: boolean }) {
       <li key={i} className="border-t border-ink/20 pt-4 [overflow-wrap:anywhere]">
         <h5 className="font-body text-xl leading-snug font-semibold"><Link className="link" prefetch={false} href={`/cases/${p.id}#p${p.page}`}>{p.name}</Link></h5>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]"><OpinionTag type={p.type} /><span>{p.cite}, page {p.page} ({p.year}), {nice(p.author)}</span></p>
+        {!isTop(where(p)) && <p className="mt-1 text-[15px] font-semibold">{shortCourt(where(p))}</p>}
         {p.cited && <p className="mt-1 text-[15px] font-semibold">Your document already cites this case.</p>}
         <p className="mt-3">{p.why}</p>
         <blockquote className="reading mt-3 border-l-4 border-ink/25 pl-4 text-[1.05rem]">“{p.quote}”</blockquote>
         {CARE[p.type] && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[15px]"><strong>Careful.</strong> {CARE[p.type]}</p>}
+        {!isTop(where(p)) && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[15px]"><strong>Know its reach.</strong> {reach(where(p))}</p>}
         {p.later.length > 0 && <p className="mt-3 rounded-lg border-2 border-other bg-white px-3 py-2 text-[15px]"><strong className="text-other">Check this one.</strong> <Warn later={p.later} /> {p.later[0].note}</p>}
         {p.tip && <p className="mt-3"><strong>{answer ? 'How you could answer:' : 'How you could use it:'}</strong> {p.tip}</p>}
       </li>))}</ol>
@@ -34,7 +39,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
       <h3 className="max-w-[34ch] text-2xl font-semibold sm:text-3xl [overflow-wrap:anywhere]">{p.question}</h3>
       {p.about && <p className="mt-3 max-w-[68ch] text-lg [overflow-wrap:anywhere]">{p.about}</p>}
       <dl className="mt-4 grid max-w-[68ch] gap-1 text-lg [overflow-wrap:anywhere]">{([['Your side', p.you], ['The other side', p.them]] as const).map(([k, v]) => v && <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>
-      {p.state && <p role="note" className="mt-5 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>This looks like a state law case.</strong> Disputes like this are mostly decided by your state&apos;s own courts, and we do not have those cases. Treat anything below as background, not as your main authority. A law librarian can help you search your state&apos;s cases.</p>}
+      {p.state && <p role="note" className="mt-5 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>This looks like a state law case.</strong> Disputes like this are mostly decided by your state&apos;s own courts. We have only a small set of well-known state cases, so treat anything below as background, not as your main authority. A law librarian can help you search your state&apos;s cases.</p>}
       {p.warn.length > 0 && <div role="note" className="mt-5 max-w-3xl rounded-xl border-2 border-other bg-[#fbe9e9] p-4"><p className="font-bold">Your document cites {p.warn.length === 1 ? 'a case' : 'cases'} later changed by another decision or law.</p><ul className="mt-2 grid gap-1">{p.warn.map((w) => <li key={w.id}><Link className="link" prefetch={false} href={`/cases/${w.id}`}>{w.name}, {w.cite}</Link>: <Warn later={w.later} /></li>)}</ul></div>}
       {p.issues.map((s, n) => (
         <section key={n} className={many ? 'mt-10' : ''}>
@@ -45,7 +50,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
           {s.turns && <div className="mt-6 max-w-3xl"><h4 className="text-xl font-semibold">What it may turn on</h4><p className="mt-2 text-lg [overflow-wrap:anywhere]">{s.turns}</p></div>}
         </section>
       ))}
-      {!sample && <p className="mt-8 max-w-[68ch] text-[15px] text-soft">AI chose these cases and wrote the explanations, and nobody has reviewed them. Every quote was matched word for word to our copy of the case. Open each case and read around the quote before you rely on it. This covers only the Supreme Court cases in our library, so look for state and lower court cases too. This is for learning, not legal advice.</p>}
+      {!sample && <p className="mt-8 max-w-[68ch] text-[15px] text-soft">AI chose these cases and wrote the explanations, and nobody has reviewed them. Every quote was matched word for word to our copy of the case. Open each case and read around the quote before you rely on it. Our library is mostly U.S. Supreme Court cases, so look for cases from your own state and circuit too. This is for learning, not legal advice.</p>}
     </div>
   );
 }

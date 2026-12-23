@@ -6,18 +6,29 @@ import { DeleteForm, ProfileForm } from '@/components/auth-forms';
 import { PageHead } from '@/components/ui';
 import { profile, viewer } from '@/lib/auth';
 import { EMAIL_ON } from '@/lib/auth-config';
+import { Meters } from '@/components/meters';
+import { PRO_ON } from '@/lib/billing';
+import { usage } from '@/lib/usage';
+
 export const metadata: Metadata = { title: 'Your account' };
-export default async function Page() {
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export default async function Page({ searchParams }: { searchParams: Promise<{ pro?: string; problem?: string }> }) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/account');
-  const p = await profile(user.id);
+  const [p, u, q] = await Promise.all([profile(user.id), usage(), searchParams]);
   return (
     <>
       <PageHead title="Your account">Signed in as {user.email}.</PageHead>
       <div className="wrap"><div className="grid max-w-xl gap-12">
+        <section aria-label="Your plan"><h2 className="text-2xl font-semibold">{u ? (u.pro ? 'Your plan: Pro' : 'Your plan: Free') : 'Your plan'}</h2>
+          {q.problem && <p role="alert" className="mt-3 rounded-lg border-2 border-other bg-[#fbe9e9] p-4">That page did not open. Try again in a moment.</p>}
+          {q.pro && <p role="status" className="mt-3 rounded-lg bg-[#e0f0e7] p-4">{u?.pro ? <strong>Welcome to Pro. Your new limits are ready.</strong> : <><strong>Thank you.</strong> Your payment is being confirmed. Reload this page in a minute.</>}</p>}
+          {u ? <><p className="mt-2">{u.gift ? 'Given to you by the site. There is nothing to pay.' : u.pro && u.until ? `${u.ending ? 'Ends' : 'Renews'} on ${day(u.until)}.` : 'Your numbers start over on the 1st of each month.'}</p><Meters u={u} />
+            <div className="mt-6 flex flex-wrap gap-3">{!u.pro && <Link prefetch={false} className="btn" href="/pricing">See what Pro includes</Link>}{u.billing && PRO_ON && <form action="/api/billing/portal" method="post"><button className="btn-quiet px-5">Change card, see receipts or cancel</button></form>}</div></>
+            : <p role="alert" className="mt-2">We could not load your plan. Reload the page in a moment.</p>}</section>
         {p ? <ProfileForm action={saveProfile} email={user.email} value={p} /> : <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">We could not load your details. Reload the page in a moment.</p>}
         <div className="flex flex-wrap gap-3 border-t border-line pt-8"><Link className="btn-quiet px-5" prefetch={false} href="/history">My History and notes</Link><form action={logOut}><button className="btn-quiet px-5">Log out</button></form>{EMAIL_ON && <Link className="btn-quiet px-5" href="/account/password">Change password</Link>}</div>
-        <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Delete your account</h2><p className="mt-2">This removes your profile, email, history, notes and any mistake reports you sent. It cannot be undone.</p><DeleteForm action={deleteAccount} /></section>
+        <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Delete your account</h2><p className="mt-2">This removes your profile, email, history, notes and any mistake reports you sent. It cannot be undone.{u?.billing && ' If you pay for Pro, the payments stop too.'}</p><DeleteForm action={deleteAccount} /></section>
       </div></div>
     </>
   );

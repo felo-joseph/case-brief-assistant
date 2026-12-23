@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AUTH_ON, EMAIL_ON, safePath } from '@/lib/auth-config';
 import { origin, viewer } from '@/lib/auth';
 import { supabase } from '@/lib/supabase/server';
+import { PRO_ON, stopPaying } from '@/lib/billing';
 import { getInfo } from '@/lib/db';
 
 export type FormState = { error?: string; done?: string; email?: string };
@@ -80,6 +81,8 @@ export async function logOut() {
 export async function deleteAccount(_: FormState, f: FormData): Promise<FormState> {
   if (!(await viewer()).user) redirect('/login');
   if (text(f, 'confirm', 20).toLowerCase() !== 'delete') return { error: 'Type the word delete to confirm.' };
+  // Payments stop first, so nobody is charged for an account that is gone.
+  if (PRO_ON) try { await stopPaying((await viewer()).user!.id); } catch { return { error: 'We could not stop your Pro payments, so nothing was deleted. Try again in a moment.' }; }
   const sb = await supabase();
   const { error } = await sb.rpc('delete_my_account');
   if (error) return { error: 'We could not delete your account. Nothing was changed. Try again in a moment.' };
@@ -128,4 +131,10 @@ export async function switchHistory(f: FormData) {
   if (!user) redirect('/login?next=/history');
   const { data, error } = await (await supabase()).from('profiles').update({ save_history: f.get('on') === '1' }).eq('id', user.id).select('id');
   redirect(error || !data?.length ? '/history?problem=1' : '/history');
+}
+/** Remembers who wants to hear when Pro opens. Nothing is charged. */
+export async function wantPro(f: FormData) {
+  if (!(await viewer()).user) redirect('/signup?next=/pricing');
+  const { error } = await (await supabase()).rpc('want_pro', { p_on: f.get('on') !== '0' });
+  redirect(error ? '/pricing?problem=1' : '/pricing');
 }

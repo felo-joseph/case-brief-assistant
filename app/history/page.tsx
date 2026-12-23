@@ -4,11 +4,14 @@ import { redirect } from 'next/navigation';
 import { clearHistory, removeItem, switchHistory } from '@/app/auth/actions';
 import { AnswerView } from '@/components/answer';
 import { PrecedentView } from '@/components/precedent-view';
+import { BriefView } from '@/components/brief';
+import { Practice, RoundView } from '@/components/practice';
 import { When } from '@/components/history-parts';
 import { LaterTag, PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { getInfo } from '@/lib/db';
 import { everything } from '@/lib/history';
+import { PRECEDENT_ON } from '@/lib/precedent';
 import { refresh } from '@/lib/precedent-shape';
 import type { Item, SavedCite } from '@/lib/history-shape';
 
@@ -43,7 +46,9 @@ function Row({ item }: { item: Item }) {
         {item.kind === 'case' && item.ref ? <><Link className="link font-body text-lg" prefetch={false} href={`/cases/${item.ref}`}>{item.title}</Link><Later id={item.ref} /></> : <p className="font-body text-lg">{item.title}</p>}
         <p className="text-[15px] text-soft"><When iso={item.seen_at} />{facts.map((f) => `, ${f}`)}</p>
         {item.data?.answer && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the answer</summary><div className="pt-2 pb-3"><AnswerView answer={item.data.answer} id={`h${item.id}`} /></div></details>}
-        {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} /></div></details>}
+        {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} />{PRECEDENT_ON && <Practice p={found} />}</div></details>}
+        {item.data?.brief && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the brief</summary><div className="pt-2 pb-3"><BriefView b={item.data.brief} base={`/cases/${item.ref?.replace('brief-', '')}`} /></div></details>}
+        {item.data?.practice && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See your answers and notes</summary><div className="pt-2 pb-3"><RoundView r={item.data.practice} /></div></details>}
         {cites.length > 0 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See {cites.length === 1 ? 'the result' : `all ${cites.length} results`}</summary><Cites list={cites} /></details>}
       </div>
       <Remove name="id" value={item.id} what={item.title} />
@@ -64,16 +69,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     { title: 'My notes', rows: notes, none: <>Open <Link className="link" href="/cases">any case</Link> and choose Add notes.</> },
     { title: 'Cases I opened', rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
     { title: 'Precedent I found', rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
+    { title: 'Case briefs', rows: of('brief'), none: <>Open a case and choose Get the brief.</> },
+    { title: 'Practice rounds', rows: of('practice'), none: <>Search for precedent, then choose Start a round to practice with a judge.</> },
     { title: 'Questions I asked', rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
     { title: 'Citation checks', rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },
-    { title: 'Readings', rows: of('reading'), none: <>Open a PDF in <Link className="link" href="/read">Read with me</Link>, then choose Save to my history. We keep the results, not the file.</> },
+    ...(of('reading').length ? [{ title: 'Readings', rows: of('reading'), none: null }] : []),
   ];
   return (
     <>
       <PageHead title="My History">Your notes, questions, cases and results in one place. We keep your latest 300 items.</PageHead>
       <div className="wrap"><div className="grid max-w-3xl gap-12">
         {(!all || problem) && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{all ? 'That did not work, so nothing was changed. Try again in a moment.' : 'We could not load your history. Reload the page in a moment.'}</p>}
-        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, precedent searches and checks are not being saved. Notes and readings you save yourself still are.</p>}
+        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, searches, briefs, practice rounds and checks are not being saved. Your notes still are.</p>}
         {all && groups.map((g) => <section key={g.title}><h2 className="text-2xl font-semibold">{g.title}{g.rows.length > 0 && <span className="font-normal text-soft"> ({g.rows.length})</span>}</h2>{g.rows.length ? <List rows={g.rows} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
         {all && <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Your controls</h2>
           <div className="mt-4 flex flex-wrap items-start gap-3">

@@ -2,7 +2,8 @@ import { viewer } from '@/lib/auth';
 import { asAnswer, ready } from '@/lib/answers';
 import { getInfo } from '@/lib/db';
 import { remember } from '@/lib/history';
-import { checkTitle, cleanCites, readingFrom } from '@/lib/history-shape';
+import { checkTitle, cleanCites } from '@/lib/history-shape';
+import { practiceFrom } from '@/lib/practice-shape';
 
 const reply = (status: number, body: object) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const isCase = (id: string) => Boolean(getInfo(id));
@@ -25,9 +26,9 @@ export async function POST(req: Request) {
   } else if (b?.kind === 'ask') {
     const r = typeof b.id === 'string' ? ready(b.id) : null;
     if (r) saved = await remember('ask', r.q, `ask-${r.id}`, { answer: asAnswer(r) });
-  } else if (b?.kind === 'reading') {
-    const r = readingFrom(b, isCase);
-    if (r) saved = await remember('reading', r.title, null, r.data);
+  } else if (b?.kind === 'practice') {
+    const p = practiceFrom(b);
+    if (p) saved = await remember('practice', p.question, null, { practice: p });
   }
   return saved === undefined ? reply(400, {}) : saved === null ? reply(502, {}) : reply(200, { saved });
 }

@@ -256,7 +256,7 @@ await pool(OTHER, 6, async (o) => {
   const got = splitOther(ops);
   if (got.problem) { problems.push(`Other court, ${got.problem}: ${id} ${c.name_abbreviation}`); return; }
   const key = `${o.slug}-${o.vol}-${o.page}`;
-  others.push({ id: key, cite: id, v: +o.vol, page: +o.page, last: Math.max(+c.last_page || +c.first_page, ...got.opinions.flatMap((x) => x.paras.map((p) => +p.page))), name: OTHER_NAMES[key] ?? tidy(c.name_abbreviation), full: tidy(c.name), date: c.decision_date, source: 'harvard', url, rank: 0, court: tidy(c.court.name), place: /^(f|f2d|f3d|f-supp|f-supp-2d|frd|f-cas)$/.test(o.slug) ? 'U.S.' : tidy(c.jurisdiction.name_long), opinions: got.opinions });
+  others.push({ id: key, cite: id, v: +o.vol, page: +o.page, last: Math.max(+c.last_page || +c.first_page, ...got.opinions.flatMap((x) => x.paras.map((p) => +p.page))), name: OTHER_NAMES[key] ?? tidy(c.name_abbreviation), full: tidy(c.name), date: c.decision_date, source: 'harvard', url, rank: 0, court: tidy(c.court.name).replace(/the Six Circuit$/, 'the Sixth Circuit').replace(/the Ninth$/, 'the Ninth Circuit').replace(/^United States Court of Appeals for the District of Columbia$/, 'Court of Appeals of the District of Columbia'), place: /^(f|f2d|f3d|f-supp|f-supp-2d|frd|f-cas)$/.test(o.slug) ? 'U.S.' : tidy(c.jurisdiction.name_long), opinions: got.opinions });
 });
 console.timeEnd('other courts');
 

@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], asks: 0, finds: 0, limit: 'ok', broken: false, ttl: 3600 };
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), limit: 'ok', broken: false, ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
 export function start(port) {
   const jwt = (u) => { const now = Math.floor(Date.now() / 1000); const h = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', iss: `${base(port)}/auth/v1`, iat: now, exp: now + state.ttl, is_anonymous: false })}`; return `${h}.${sign('sha256', Buffer.from(h), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
@@ -30,6 +30,11 @@ export function start(port) {
     if (p === '/auth/v1/recover') return send(200, {});
     if (p === '/auth/v1/logout') return send(204);
     if (p === '/auth/v1/user') { const x = who(); if (!x) return send(401, { message: 'no' }); if (req.method === 'PUT' && body.password) x.password = body.password; return send(200, pub(x)); }
+    if (p === '/rest/v1/subscriptions') {
+      if (req.headers.apikey !== 'secret-db') return send(401, { message: 'no' });
+      if (req.method === 'POST') { state.subs.set(body.user_id, body); return send(201); }
+      const row = state.subs.get(u.searchParams.get('user_id')?.slice(3)); return send(200, row ? [row] : []);
+    }
     const me = who(); if (!me) return send(401, { message: 'no' });
     if (p === '/rest/v1/profiles') { const row = state.profiles.get(u.searchParams.get('id')?.slice(3)); if (!row || row.id !== me.id) return send(200, []); if (req.method === 'PATCH') Object.assign(row, body); return send(200, [row]); }
     if (p === '/rest/v1/reports') { state.reports.push(body); return send(201); }
@@ -40,11 +45,12 @@ export function start(port) {
       if (old) old.seen_at = new Date().toISOString(); else state.history.push({ id: state.history.length + 1, user_id: me.id, kind: body.p_kind, ref: body.p_ref, title: body.p_title, data: body.p_data, seen_at: new Date().toISOString() });
       return send(200, true);
     }
-    if (p === '/rest/v1/rpc/start_precedent') { if (state.limit === 'ok') state.finds++; return send(200, state.limit); }
-    if (p === '/rest/v1/rpc/start_ask') { if (state.limit === 'ok') state.asks++; return send(200, state.limit); }
+    if (p === '/rest/v1/rpc/start_use') { if (state.limit === 'ok') state.uses.push({ kind: body.p_kind, fresh: body.p_new }); return send(200, state.limit); }
+    if (p === '/rest/v1/rpc/my_usage') { const s = state.subs.get(me.id), used = {}; for (const x of state.uses) used[x.kind] = (used[x.kind] ?? 0) + 1; return send(200, { pro: ['active', 'past_due'].includes(s?.status) && Date.parse(s.until) > Date.now(), gift: false, until: s?.until ?? null, ending: s?.ending ?? false, billing: Boolean(s?.customer), told: Boolean(state.profiles.get(me.id).wants_pro_at), used }); }
+    if (p === '/rest/v1/rpc/want_pro') { state.profiles.get(me.id).wants_pro_at = body.p_on ? 'now' : null; return send(204); }
     if (p === '/rest/v1/rpc/save_note') { state.notes = state.notes.filter((n) => n.user_id !== me.id || n.case_id !== body.p_case); if (body.p_body) state.notes.push({ user_id: me.id, case_id: body.p_case, body: body.p_body, updated_at: new Date().toISOString() }); return send(204); }
     if (p === '/rest/v1/history' || p === '/rest/v1/notes') {
-      const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k));
+      const t = p.slice(9); const hit = (x) => x.user_id === me.id && ['id', 'case_id', 'ref'].every((k) => !u.searchParams.has(k) || `eq.${x[k]}` === u.searchParams.get(k));
       if (req.method === 'DELETE') { state[t] = state[t].filter((x) => !hit(x)); return send(204); }
       return send(200, state[t].filter(hit));
     }

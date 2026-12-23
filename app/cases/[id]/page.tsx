@@ -8,8 +8,12 @@ import { SignUpWall } from '@/components/sign-up-wall';
 import { report, saveNote } from '@/app/auth/actions';
 import { NoteForm } from '@/components/history-parts';
 import { RememberCase } from '@/components/remember';
-import { noteFor } from '@/lib/history';
-import { opening } from '@/lib/access';
+import { BriefBox } from '@/components/brief';
+import { BRIEF_ON } from '@/lib/brief';
+import { briefFor, noteFor } from '@/lib/history';
+import { isTop, reach } from '@/lib/courts';
+import { LIMITS } from '@/lib/plans';
+import { left, usage } from '@/lib/usage';
 import { viewer } from '@/lib/auth';
 import { getInfo, getMeta, getOpinions } from '@/lib/db';
 import { OPINION, nice, prettyDate } from '@/lib/marks-view';
@@ -40,8 +44,10 @@ export default async function CasePage({ params }: P) {
   const all = c && getOpinions(id);
   if (!c || !all) notFound();
   const who = await viewer();
-  const { ops, locked } = who.full ? { ops: all, locked: false } : opening(id, all);
-  const note = who.user ? await noteFor(id, who.user.id) : null;
+  // Without an account, none of the opinion text leaves the server.
+  const ops = who.full ? all : [];
+  const [note, brief, plan] = who.user ? await Promise.all([noteFor(id, who.user.id), briefFor(id, who.user.id), usage()]) : [null, null, null];
+  const top = isTop(c);
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   return (
@@ -49,6 +55,7 @@ export default async function CasePage({ params }: P) {
       <div className="bg-[#e6ecf7]"><div className="wrap py-8 sm:py-10">
       <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
       <h1 className="mt-3 max-w-[22ch] text-4xl font-extrabold sm:text-5xl">{c.name}</h1>
+      {!top && <p className="mt-3 text-lg font-semibold">{c.court}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold"><span>{c.cite}</span><span>Decided {prettyDate(c.date)}</span><span>{c.words.toLocaleString('en-US')} words, about {Math.max(1, Math.round(c.words / 238 / 5) * 5)} minutes</span><CopyButton text={bluebook} label="Copy citation" /></div>
       </div></div>
       <div className="wrap pt-2">
@@ -61,7 +68,11 @@ export default async function CasePage({ params }: P) {
       ))}
       {!c.later.length && <p className="mt-6 max-w-3xl rounded-lg bg-tint px-4 py-3 text-[15px]"><strong>We have not checked everything that happened after this case.</strong> No warning here does not mean it is still good law. Confirm with Westlaw, Lexis or your library.</p>}
 
+      {!top && <p className="mt-4 max-w-3xl rounded-lg bg-tint px-4 py-3 text-[15px]"><strong>Know its reach.</strong> {reach(c)}</p>}
+
+      {!who.full && <div className="mt-8"><SignUpWall title="Read this case free" next={`/cases/${id}`}>An account opens all {c.words.toLocaleString('en-US')} words, a case brief and a place for your notes. It costs nothing. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
       {who.user && <RememberCase id={id} />}
+      {who.user && <BriefBox key={id} id={id} start={brief} live={BRIEF_ON} note={plan ? `${left(plan, 'brief')} of ${LIMITS[plan.pro ? 'pro' : 'free'].brief} briefs left this month.` : ''} />}
       {who.user && (note === null ? <p className="mt-6 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details id="notes" open={note !== ''} className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>)}
 
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
@@ -70,7 +81,7 @@ export default async function CasePage({ params }: P) {
         <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold">In this case</h2>
           <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
-            {all.map((o, i) => <li key={i}><a href={i < ops.length ? `#op${i}` : '#rest'} className="block border-l-4 py-1.5 pl-3 hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
+            {all.map((o, i) => <li key={i}><a href={who.full ? `#op${i}` : undefined} className="block border-l-4 py-1.5 pl-3 [&[href]]:hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
           </ol>
           <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
         </nav>
@@ -78,7 +89,7 @@ export default async function CasePage({ params }: P) {
           {ops.map((o, i) => (
             <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
               {/* Stays in view, so nobody mistakes a dissent for the law. */}
-              <div className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? 'Other Justices' : nice(o.author) || 'Unsigned'}</h2></div>
+              <div className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? (top ? 'Other Justices' : 'Other judges') : nice(o.author) || 'Unsigned'}</h2></div>
               <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
               <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
                 {o.paras.map((p, k) => p.gap ? <p key={k} role="note" className="rounded-lg border-2 border-gold bg-[#fbf0d5] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
@@ -86,7 +97,6 @@ export default async function CasePage({ params }: P) {
               {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
             </section>
           ))}
-          {locked && <div id="rest"><SignUpWall title="Read the rest free" next={`/cases/${id}`}>You have read the opening of the {all[0].type === 'plurality' ? 'lead' : "Court's"} opinion. A free account opens all {c.words.toLocaleString('en-US')} words, including every {all.some((o) => o.type === 'dissent') ? 'dissent' : 'opinion'} in the case. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
         </div>
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>

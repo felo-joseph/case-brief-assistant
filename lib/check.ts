@@ -1,4 +1,4 @@
-import { db, getInfo } from './db';
+import { byCite, db } from './db';
 import { compareNames, reporterInfo, type FoundCite } from './cite-parse';
 
 export type CheckStatus = 'found' | 'mismatch' | 'notfound' | 'unchecked';
@@ -54,8 +54,7 @@ export function judge(c: FoundCite, v: Volume): CheckResult {
   if (v === 'error') return cannot("Harvard's case files did not answer in time. Try again in a minute.");
   if (v === 'missing') return cannot('This volume is not in the free collections we can check. Look it up in your library database.');
   const show = (r: Row) => {
-    const id = c.reporter === 'U.S.' ? `us-${c.vol}-${r.page}` : null;
-    const lib = id ? getInfo(id) : null;
+    const lib = byCite(c.reporter, c.vol, r.page);
     return { name: lib?.name ?? r.name, cite: `${c.vol} ${c.reporter} ${r.page}`, year: r.year, url: r.url, inLibrary: lib ? lib.id : null, later: lib?.later[0] };
   };
   const strip = ({ later: _, ...a }: ReturnType<typeof show>) => a;

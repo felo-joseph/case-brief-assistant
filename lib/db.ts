@@ -1,19 +1,21 @@
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { brotliDecompressSync } from 'node:zlib';
+import { findCites, reporterInfo } from './cite-parse';
+import { fromOf, type From } from './courts';
 import { plain } from './marks.mjs';
 
 export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'votes' | 'other';
 export type Para = { page: string; text: string; quote?: boolean; centered?: boolean; gap?: boolean };
 export type Opinion = { type: OpinionType; author: string; words: number; paras: Para[]; notes: { label: string; text: string }[] };
 export type Later = { kind: 'overruled' | 'partly' | 'limited' | 'replaced'; by: string; byId?: string; note?: string; source: 'checked' | 'table' };
-export type CaseInfo = { id: string; cite: string; name: string; full: string; date: string; year: number; page: number; last: number; source: 'harvard' | 'court'; url: string; words: number; summary: string | null; later: Later[] };
+export type CaseInfo = { id: string; cite: string; name: string; full: string; date: string; year: number; page: number; last: number; source: 'harvard' | 'court'; url: string; words: number; summary: string | null; later: Later[]; court: string; place: string };
 export type Hit = { info: CaseInfo; passage: { text: string; page: string; type: OpinionType; author: string } | null };
 
 let handle: DatabaseSync | null = null;
 export const db = () => (handle ??= new DatabaseSync(path.join(process.cwd(), 'data', 'library.db'), { readOnly: true }));
 
-const COLS = 'id, cite, name, full, date, year, page, last, source, url, words, summary, later';
+const COLS = 'id, cite, name, full, date, year, page, last, source, url, words, summary, later, court, place';
 const info = (r: Record<string, unknown>) => ({ ...r, later: JSON.parse(r.later as string) }) as CaseInfo;
 
 export function getInfo(id: string): CaseInfo | null {
@@ -30,6 +32,12 @@ export function getOpinions(id: string): Opinion[] | null {
 export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
 export const countCases = () => db().prepare('SELECT count(*) n FROM cases').get()!.n as number;
 export const countCites = () => db().prepare('SELECT count(*) n FROM us').get()!.n as number;
+export const countCourts = () => Object.fromEntries((['us', 'fed', 'state'] as const).map((f) => [f, allCases().filter((c) => fromOf(c) === f).length])) as Record<From, number>;
+/** The case in our library that starts at this citation, if we have it. */
+export function byCite(reporter: string, vol: number, page: number): CaseInfo | null {
+  for (const s of reporterInfo(reporter)?.slugs ?? []) { const c = getInfo(`${s}-${vol}-${page}`); if (c) return c; }
+  return null;
+}
 export function allCases(): CaseInfo[] {
   return db().prepare(`SELECT ${COLS} FROM cases ORDER BY name COLLATE NOCASE`).all().map(info);
 }
@@ -37,7 +45,7 @@ export function allCases(): CaseInfo[] {
 const tokens = (q: string) => q.replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}]+/gu)?.slice(0, 24) ?? [];
 const STOP = new Set('a an and are as at be by can do does for from how if in is it of on or that the their this to v was were what when where which who why with you your about case cases law court'.split(' '));
 
-export function search(q: string, courtOnly = false, limit = 15): Hit[] {
+export function search(q: string, courtOnly = false, limit = 15, from?: From): Hit[] {
   const phrases = [...q.matchAll(/["“]([^"”]+)["”]/g)].map((m) => tokens(m[1]).join(' ')).filter(Boolean);
   const loose = tokens(q.replace(/["“][^"”]+["”]/g, ' ')).filter((t) => !STOP.has(t.toLowerCase()));
   const terms = [...phrases, ...loose].map((t) => `"${t}"`);
@@ -45,19 +53,23 @@ export function search(q: string, courtOnly = false, limit = 15): Hit[] {
   if (!names.length) return [];
 
   const found = new Map<string, Hit>();
-  const cite = q.match(/(\d{1,3})\s*U\.?\s?S\.?\s*(\d{1,4})/i);
-  if (cite) {
-    const hit = getInfo(`us-${+cite[1]}-${+cite[2]}`);
-    if (hit) found.set(hit.id, { info: hit, passage: null });
+  const ok = (c: CaseInfo) => !from || fromOf(c) === from;
+  const us = q.match(/(\d{1,3})\s*U\.?\s?S\.?\s*(\d{1,4})/i);
+  const cites = us ? [{ reporter: 'U.S.', vol: +us[1], page: +us[2] }] : findCites(q).cites;
+  for (const c of cites.slice(0, 5)) {
+    const hit = byCite(c.reporter, c.vol, c.page);
+    if (hit && ok(hit)) found.set(hit.id, { info: hit, passage: null });
   }
   if (names.length <= 8) {
-    for (const r of db().prepare('SELECT f.id FROM name_fts f JOIN cases c ON c.id = f.id WHERE name_fts MATCH ? ORDER BY c.rank DESC, c.year DESC LIMIT 8').all(names.join(' '))) {
+    for (const r of db().prepare('SELECT f.id FROM name_fts f JOIN cases c ON c.id = f.id WHERE name_fts MATCH ? ORDER BY c.rank DESC, c.year DESC LIMIT 40').all(names.join(' '))) {
+      if (found.size >= 9) break;
       const c = getInfo(r.id as string);
-      if (c && !found.has(c.id)) found.set(c.id, { info: c, passage: null });
+      if (c && ok(c) && !found.has(c.id)) found.set(c.id, { info: c, passage: null });
     }
   }
   if (terms.length) {
-    const run = (match: string) => db().prepare('SELECT p.case_id, p.op, p.a, p.b, bm25(passage_fts) s FROM passage_fts JOIN passages p ON p.id = passage_fts.rowid WHERE passage_fts MATCH ? ORDER BY s LIMIT 240').all(match);
+    const inside = !from ? '' : ` AND p.case_id IN (SELECT id FROM cases WHERE ${from === 'us' ? "id LIKE 'us-%'" : from === 'fed' ? "id NOT LIKE 'us-%' AND place = 'U.S.'" : "place <> 'U.S.'"})`;
+    const run = (match: string) => db().prepare(`SELECT p.case_id, p.op, p.a, p.b, bm25(passage_fts) s FROM passage_fts JOIN passages p ON p.id = passage_fts.rowid WHERE passage_fts MATCH ?${inside} ORDER BY s LIMIT 240`).all(match);
     let rows = run(terms.join(' AND '));
     if (rows.length < 5 && terms.length > 1 && !phrases.length) rows = [...rows, ...run(terms.join(' OR '))];
     const bodies = new Map<string, Opinion[]>();

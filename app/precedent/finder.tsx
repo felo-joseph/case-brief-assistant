@@ -3,11 +3,13 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
-import { MAX_CHARS, MIN_CHARS, PER_DAY, SIDES, type Side } from '@/lib/precedent-limits';
+import { Practice } from '@/components/practice';
+import { Problem, post, type Trouble } from '@/components/problem';
+import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
 import type { Precedent } from '@/lib/precedent-shape';
 
 type Doc = { name: string; text: string; scanned: number; pages: number };
-export function Finder() {
+export function Finder({ max, note, pro }: { max: number; note: string; pro: boolean }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [pasted, setPasted] = useState('');
   const [side, setSide] = useState<Side | null>(null);
@@ -15,6 +17,7 @@ export function Finder() {
   const [ok, setOk] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [bad, setBad] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<{ p: Precedent; saved: boolean } | null>(null);
@@ -36,19 +39,15 @@ export function Finder() {
     if (input.current) input.current.value = '';
   }
   async function find() {
-    setBusy(true); setError(''); setResult(null);
+    setBusy(true); setError(''); setBad(null); setResult(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
-    try {
-      const r = await fetch('/api/precedent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text.slice(0, MAX_CHARS), side, focus, ok }) });
-      const j = await r.json().catch(() => null);
-      if (r.ok && j?.precedent) { setResult({ p: j.precedent, saved: j.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); }
-      else setError(j?.error ?? 'The search did not finish. Wait a moment and try again.');
-    } catch { setError('We could not reach the server. Check your connection and try again.'); }
+    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: text.slice(0, max), side, focus, ok }, 'The search did not finish. Wait a moment and try again.');
+    if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
     setBusy(false);
   }
   return (
     <div>
-      <form onSubmit={(e) => { e.preventDefault(); if (ready) void find(); }} className="grid max-w-4xl gap-10">
+      <form onSubmit={(e) => { e.preventDefault(); if (ready) void find(); }} className="noprint grid max-w-4xl gap-10">
         <fieldset disabled={busy} className="min-w-0">
           <legend className="text-2xl font-bold">1. Add your case</legend>
           <p className="mt-1 text-soft">A moot court problem, a complaint, a brief, a court opinion, or a few paragraphs you wrote.</p>
@@ -64,7 +63,7 @@ export function Finder() {
             </div>
           )}
           <p aria-live="polite" className="text-soft">{status}</p>
-          {text.length > MAX_CHARS && <p role="note" className="mt-3 rounded-lg bg-[#fbf0d5] p-4">This one is long, so we will read about the first {(Math.round(countWords(text.slice(0, MAX_CHARS)) / 1000) * 1000).toLocaleString('en-US')} words. If the argument comes later, paste just that part.</p>}
+          {text.length > max && <p role="note" className="mt-3 rounded-lg bg-[#fbf0d5] p-4">This one is long, so we will read about the first {(Math.round(countWords(text.slice(0, max)) / 1000) * 1000).toLocaleString('en-US')} words. If the argument comes later, paste just that part.{!pro && <> Pro reads twice as much. <Link className="link" prefetch={false} href="/pricing">See Pro</Link></>}</p>}
         </fieldset>
         <fieldset disabled={busy}>
           <legend className="text-2xl font-bold">2. Pick your side</legend>
@@ -74,13 +73,14 @@ export function Finder() {
         </fieldset>
         <div>
           <label className="flex max-w-3xl cursor-pointer gap-3"><input type="checkbox" checked={ok} disabled={busy} onChange={(e) => setOk(e.target.checked)} className="mt-1 size-5 flex-none accent-(--c)" /><span><strong>This is not a real client&apos;s file and has nothing confidential in it.</strong> I understand the text will be sent to Claude, an AI model made by Anthropic, to run this search. Future Jurist does not save the document.</span></label>
-          <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Searching…' : 'Find precedent'}</button><span className="text-soft">{PER_DAY} searches a day. <Link className="link" prefetch={false} href="/privacy">What happens to my document?</Link></span></p>
+          <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Searching…' : 'Find Precedent'}</button><span className="text-soft">{note} <Link className="link" prefetch={false} href="/privacy">What happens to my document?</Link></span></p>
         </div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
         {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Reading your case and searching our library.</strong> This can take up to a minute.</p>}
+        {bad && <div className="mt-8"><Problem p={bad} /></div>}
         {error && <p role="alert" className="mt-8 max-w-4xl rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}
-        {result && <article className="mt-10 border-t-2 border-(--c) pt-8"><p className="mb-3 font-bold text-(--c)">Your results</p><PrecedentView p={result.p} />{result.saved && <p className="mt-5">These results are saved to <Link className="link" prefetch={false} href="/history">My History</Link>. Your document is not.</p>}</article>}
+        {result && <article className="mt-10 border-t-2 border-(--c) pt-8"><p className="mb-3 font-bold text-(--c)">Your results</p><PrecedentView p={result.p} /><p className="noprint mt-6 flex flex-wrap items-center gap-4"><button type="button" className="btn-quiet px-5" onClick={() => window.print()}>Print or save as PDF</button>{result.saved && <span>Saved to <Link className="link" prefetch={false} href="/history">My History</Link>. Your document is not.</span>}</p><Practice p={result.p} /></article>}
       </div>
     </div>
   );

@@ -22,12 +22,13 @@ export function SiteNav() {
       <div className="wrap flex min-h-[4.75rem] items-center justify-between gap-4 lg:h-[5.5rem]">
         <Link href="/" onClick={close} className="flex min-h-11 items-center gap-3 font-body text-[1.35rem] leading-none font-semibold tracking-tight lg:gap-4 lg:text-[1.75rem]"><Logo size={48} /><span className="max-[23rem]:sr-only">{BRAND}</span></Link>
         <div className="flex items-center gap-2 lg:gap-4">
+          <Link href="/pricing" prefetch={false} onClick={close} aria-current={here('/pricing') ? 'page' : undefined} className="hidden min-h-11 items-center px-3 font-bold underline-offset-4 hover:underline aria-[current=page]:underline sm:inline-flex">Pricing</Link>
           {known ? <><Link href="/account" prefetch={false} onClick={close} className="hidden min-h-11 items-center px-3 font-bold whitespace-nowrap underline-offset-4 hover:underline sm:inline-flex">Account</Link><Link href="/history" prefetch={false} onClick={close} className="btn min-h-11 px-4 whitespace-nowrap lg:px-6">My History</Link></> : AUTH_ON && <><Link href="/login" prefetch={false} onClick={close} className="hidden min-h-11 items-center px-3 font-bold whitespace-nowrap underline-offset-4 hover:underline sm:inline-flex">Log in</Link><Link href="/signup" prefetch={false} onClick={close} className="btn min-h-11 px-4 whitespace-nowrap lg:px-6">Sign up<span className="-ml-1 max-sm:hidden">free</span></Link></>}
           <button type="button" className="btn-quiet gap-2 px-3 sm:px-5 lg:hidden" aria-label="Study tools" aria-expanded={open} aria-controls="tools-menu" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} size={20} /><span className="max-sm:hidden">Study tools</span></button>
         </div>
       </div>
       <nav aria-label="Study tools" className="hidden bg-[#12264f] text-white lg:block">
-        <ul className="wrap flex justify-between">
+        <ul className="wrap flex justify-start gap-10">
           {TOOLS.map((t) => (
             <li key={t.id}><Link href={t.href} aria-current={here(t.href) ? 'page' : undefined} className="flex h-[3.6rem] items-center gap-2.5 border-b-4 border-transparent px-2 pt-1 font-semibold whitespace-nowrap hover:border-white/50 aria-[current=page]:border-sun"><span className="text-sun"><Icon name={t.id} size={21} /></span>{t.name}</Link></li>
           ))}
@@ -38,7 +39,7 @@ export function SiteNav() {
           <ul className="wrap grid gap-3 py-5 sm:grid-cols-2">
             {TOOLS.map((t) => <li key={t.id}><Link href={t.href} onClick={close} aria-current={here(t.href) ? 'page' : undefined} className="flex h-full gap-4 rounded-xl bg-(--t) p-4" style={vars(t)}><span className="text-(--c)"><Icon name={t.id} size={28} /></span><span><span className="block text-lg leading-tight font-bold">{t.name}</span><span className="mt-1 block text-[15px]">{t.what}</span></span></Link></li>)}
           </ul>
-          {known && <p className="wrap pb-5 sm:hidden"><Link href="/account" prefetch={false} onClick={close} className="btn-quiet w-full">Account</Link></p>}
+          <p className="wrap grid gap-3 pb-5 sm:hidden"><Link href="/pricing" prefetch={false} onClick={close} className="btn-quiet w-full">Pricing</Link>{known ? <Link href="/account" prefetch={false} onClick={close} className="btn-quiet w-full">Account</Link> : AUTH_ON && <Link href="/login" prefetch={false} onClick={close} className="btn-quiet w-full">Log in</Link>}</p>
         </nav>
       )}
     </header>

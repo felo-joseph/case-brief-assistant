@@ -32,5 +32,6 @@ it('spots cases the AI was not given', () => {
 });
 it('reads which library cases a document cites', () => {
   expect(citedIn('See Tinker v. Des Moines, 393 U.S. 503 (1969); Fake v. Case, 999 U.S. 1 (2020).')).toEqual(['us-393-503']);
+  expect(citedIn('Palsgraf v. Long Island R.R., 248 N.Y. 339 (1928)')).toEqual(['ny-248-339']);
 });
 it('the sample keeps every one of its quotes', () => { const s = samplePrecedent().issues[0]; expect([s.for.length, s.against.length]).toEqual([3, 3]); });
