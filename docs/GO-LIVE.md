@@ -9,7 +9,7 @@ Do these in order. Never paste a key, password or card number in a chat.
 - [ ] If you are under 18, an adult has to be on the Stripe account with you. Stripe says so in section 1.2 of its [services agreement](https://stripe.com/legal/ssa).
 - [ ] Check with your school if you are on a visa, a scholarship or a program with rules about running a business.
 - [x] Run the newest `supabase/schema.sql` in Supabase's SQL Editor. Done December 23, 2026.
-- [ ] In Supabase, open **Authentication > Rate Limits** and raise sign-ins from 150 to about 1,000 every 5 minutes. The limit is per internet address, and our sign-ins reach Supabase from Vercel's addresses, so many students can share one count.
+- [x] In Supabase, **Authentication > Rate Limits**, sign-ins raised from 150 to 1,000 every 5 minutes. Done December 23, 2026. The limit is per internet address, and our sign-ins reach Supabase from Vercel's addresses, so many students can share one count.
 - [ ] Buy a web domain (often $10 to $15 a year). Billing emails can only be sent from a domain you own.
 - [ ] Move Vercel to a paid plan. The free one is for non-commercial use.
 - [ ] Raise the monthly spend limit in the Anthropic console, or paying members will hit it.
