@@ -32,12 +32,12 @@ export async function lookUp(question: string): Promise<AskResult> {
   try {
     for (let turn = 0; turn < 2; turn++) {
       const r = await client.messages.create({
-        model: MODEL, max_tokens: 4000, system: rules(), messages, output_config: { effort: 'medium' },
+        model: MODEL, max_tokens: 8000, system: rules(), messages, output_config: { effort: 'medium' },
         tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2, allowed_domains: SEARCH_IN, user_location: { type: 'approximate', country: 'US' } }],
       });
       blocks.push(...r.content);
       if (r.stop_reason === 'refusal') return { problem: 'declined' };
-      if (r.stop_reason === 'max_tokens') return { problem: 'busy' };
+      if (r.stop_reason === 'max_tokens') { console.warn(`ask ran out of room: ${r.usage.output_tokens} tokens`); return { problem: 'busy' }; }
       if (r.stop_reason !== 'pause_turn') break;
       messages.push({ role: 'assistant', content: r.content });
     }

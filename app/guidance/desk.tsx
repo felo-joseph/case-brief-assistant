@@ -76,7 +76,7 @@ export function Desk({ note }: { note: string }) {
           <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Working…' : 'Get guidance'}</button><span className="text-soft">{note}</span></p></div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
-        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>Looking up the rules for: {sorted?.topic}.</strong> This can take up to a minute.</>}</p>}
+        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>Looking up the rules for: {sorted?.topic}.</strong> This can take up to two minutes.</>}</p>}
         {!busy && !bad && sorted && sorted.questions.length > 0 && <form onSubmit={(e) => { e.preventDefault(); reply(); }} className="mt-8 max-w-4xl rounded-3xl bg-(--t) p-6 sm:p-8"><h2 className="text-3xl">A quick question first</h2><p className="mt-2">Your answer changes which rules apply. Leave it blank if you are not sure.</p>
           <div className="mt-5 grid gap-5">{sorted.questions.map((q, i) => <div key={q}><label htmlFor={`q${i}`} className="text-lg font-bold">{q}</label><input id={`q${i}`} maxLength={300} autoComplete="off" value={answers[i] ?? ''} onChange={(e) => setAnswers(answers.map((a, k) => (k === i ? e.target.value : a)))} className="field mt-2" /></div>)}</div>
           <p className="mt-6"><button className="btn min-h-14 px-8 text-lg">Continue</button></p></form>}

@@ -64,17 +64,18 @@ export async function sortStory(story: string, place: string, answers: string): 
   } catch (e) { log('sort', e); return { problem: 'busy' }; }
 }
 export async function explain(topic: string, place: string, help: Help[]): Promise<{ guide: Guide } | { problem: 'nosource' | 'declined' | 'busy' }> {
+  // The AI's own thinking counts toward max_tokens, so the limit is far above the length of the guide.
   const client = new Anthropic({ maxRetries: 0 }), began = Date.now();
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: `Kind of situation: ${topic}` }];
   const blocks: Anthropic.ContentBlock[] = [];
   let sites = sitesFor(place);
   try {
     for (let turn = 0; turn < 4; turn++) {
-      const left = 55_000 - (Date.now() - began);
+      const left = 110_000 - (Date.now() - began);
       if (left < 5_000) return { problem: 'busy' };
       let r;
       try {
-        r = await client.messages.create({ model: MODEL, max_tokens: 6000, system: explainRules(place), messages, output_config: { effort: 'medium' }, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: sites, user_location: { type: 'approximate', country: 'US', ...(place === ANYWHERE ? {} : { region: place }) } }] }, { timeout: left });
+        r = await client.messages.create({ model: MODEL, max_tokens: 14_000, system: explainRules(place), messages, output_config: { effort: 'medium' }, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: sites, user_location: { type: 'approximate', country: 'US', ...(place === ANYWHERE ? {} : { region: place }) } }] }, { timeout: left });
       } catch (e) {
         // A site can shut out the search tool, and then the whole request is refused. Try again without that site.
         const said = e instanceof Anthropic.APIError && e.status === 400 ? e.message : '', open = sites.filter((s) => !said.includes(s));
@@ -83,7 +84,7 @@ export async function explain(topic: string, place: string, help: Help[]): Promi
       }
       blocks.push(...r.content);
       if (r.stop_reason === 'refusal') return { problem: 'declined' };
-      if (r.stop_reason === 'max_tokens') return { problem: 'busy' };
+      if (r.stop_reason === 'max_tokens') { console.warn(`guidance ran out of room: ${r.usage.output_tokens} tokens`); return { problem: 'busy' }; }
       if (r.stop_reason !== 'pause_turn') break;
       messages.push({ role: 'assistant', content: r.content });
     }
