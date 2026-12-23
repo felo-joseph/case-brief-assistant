@@ -95,7 +95,7 @@ export default function Home() {
           <h2 className="text-4xl font-extrabold sm:text-5xl">Cases you will probably be assigned</h2>
           <p className="mt-3 mb-5 text-lg text-soft">Look one up by name, citation or topic, or open one below.</p><div className="max-w-xl"><SearchBox big /></div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.top ?? c.ids.slice(0, 5)).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
+            {COLLECTIONS.map((c, i) => <div key={c.title} className={`overflow-hidden rounded-3xl bg-white ${i > 5 ? 'max-sm:hidden' : ''}`}><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.top ?? c.ids.slice(0, 5)).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
           </div>
           <p className="mt-8"><Link className="btn" href="/cases">See all {total} cases<Icon name="arrow" size={20} /></Link></p>
         </div>

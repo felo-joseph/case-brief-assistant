@@ -72,7 +72,7 @@ export function Checker({ example = false, pro = false }: { example?: boolean; p
           {!papers.length && <button type="button" className="min-h-12 px-2 font-semibold underline underline-offset-4" onClick={() => { setText(EXAMPLE); reset(); }}>Use an example</button>}</div>
       </form>
       <div aria-live="polite" className="mt-8">
-        {upsell && <p role="note" className="mb-4 rounded-lg bg-[#fbf0d5] p-4">We opened the first one. Free checks one PDF at a time, as often as you like. Pro checks {PAPERS.pro} at once. <Link className="link" prefetch={false} href="/pricing">See Pro</Link></p>}
+        {upsell && <p role="note" className="mb-4 rounded-lg bg-[#fbf0d5] p-4">Free checks one PDF at a time, as often as you like, so we used only the first one. Pro checks {PAPERS.pro} at once. <Link className="link" prefetch={false} href="/pricing">See Pro</Link></p>}
         {done && done.total > most && <p role="note" className="mb-4 rounded-lg bg-[#fbf0d5] p-4">That has {done.total} citations. We check the first {most}. Paste the rest on their own.</p>}
         {done && saved && <p className="mb-3 text-soft">Saved to <Link className="link" prefetch={false} href="/history">your history</Link>.</p>}
         {done && <CheckResults results={done.list} where={done.where} />}
