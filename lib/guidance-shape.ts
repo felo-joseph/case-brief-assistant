@@ -3,13 +3,14 @@ import { isPlace } from './guidance-limits';
 import { okSite } from './guidance-sites';
 import { tidy } from './precedent-shape';
 
-export const HELPS = ['criminal', 'danger', 'immigration', 'none'] as const;
+export const HELPS = ['criminal', 'danger', 'immigration', 'housing', 'none'] as const;
 export type Help = Exclude<(typeof HELPS)[number], 'none'>;
-export type Line = { text: string; refs: number[] };
+/** `check` marks a time limit whose number is not in the words we found, so the page can say so. */
+export type Line = { text: string; refs: number[]; check?: boolean };
 export const PARTS = ['overview', 'deadlines', 'steps', 'matters', 'laws', 'ask'] as const;
 export type Part = (typeof PARTS)[number];
 /** General information about one kind of situation. It holds nothing from the person's own story. */
-export type Guide = { topic: string; place: string; help: Help[]; sources: Source[] } & Record<Part, Line[]>;
+export type Guide = { topic: string; place: string; help: Help[]; sources: Source[]; on?: string } & Record<Part, Line[]>;
 export type Sorted = { topic: string; help: Help[]; questions: string[] };
 
 /** The kind of situation, with anything that could point to one person taken out. */
@@ -27,26 +28,34 @@ export const wholeSentences = (t: string, max: number) => {
 const LAW = /§|\bU\.?\s?S\.?\s?C\b|\bC\.?\s?F\.?\s?R\b|\b(?:Rule|Section|Chapter|Title|Article)\s+\d|\b(?:Act|Code)\b(?!\s+of\s+conduct)|\bAmendment\b|\bv\.\s+[A-Z]|\bStat(?:utes?|\.)\s+(?:Ann|§|\d)/;
 export const namesLaw = (t: string) => LAW.test(t);
 
+const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** "Thirty-five days" becomes "35 days", so words and digits can be compared. */
+const digits = (t: string) => t.toLowerCase().replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](one|two|three|four|five|six|seven|eight|nine))?\b/g, (_, a: string, b?: string) => String(TENS[a] + (b ? NUMBERS.indexOf(b) : 0))).replace(/\b[a-z]+\b/g, (w) => { const n = NUMBERS.indexOf(w); return n < 0 ? w : String(n); });
+/** True when every time limit in the text, such as "30 days", has its number somewhere in the quoted source. */
+export const limitShown = (text: string, quoted: string) => { const q = digits(quoted); return [...digits(text).matchAll(/\b(\d+)\)?[-\s]+(?:[a-z]+\s+)?(?:hour|day|week|month|year)s?\b/g)].every((m) => new RegExp(`(?<![\\d.])${m[1]}(?!\\.?\\d)`).test(q)); };
+
 type Block = { type: string; text?: string; citations?: { type: string; url?: string; title?: string | null; cited_text?: string }[] | null };
 /** Turns the reply into parts. A deadline or a law with no source beside it is left out, not guessed at. */
 export function shapeGuide(blocks: Block[], topic: string, place: string, help: Help[]): Guide | null {
   const last = blocks.findLastIndex((b) => b.type === 'web_search_tool_result');
   if (last < 0) return null;
-  const sources: Source[] = [], lines: Line[] = [{ text: '', refs: [] }];
+  const sources: Source[] = [], lines: (Line & { said: string })[] = [{ text: '', refs: [], said: '' }];
   for (const b of blocks.slice(last + 1)) {
     if (b.type !== 'text' || !b.text) continue;
-    const refs: number[] = [];
+    const refs: number[] = []; let said = '';
     for (const c of b.citations ?? []) {
       if (c.type !== 'web_search_result_location' || !c.url || !okSite(c.url, place)) continue;
       let i = sources.findIndex((s) => s.url === c.url);
       if (i < 0) i = sources.push({ title: (c.title || site(c.url)).slice(0, 200), url: c.url, quote: (c.cited_text ?? '').replace(/\*+/g, '').replace(/\s+/g, ' ').trim().slice(0, 300) }) - 1;
       if (!refs.includes(i)) refs.push(i);
+      said += ` ${c.cited_text ?? ''}`;
     }
     b.text.split('\n').forEach((t, k) => {
-      if (k) lines.push({ text: '', refs: [] });
+      if (k) lines.push({ text: '', refs: [], said: '' });
       const l = lines[lines.length - 1];
       l.text += t;
-      if (t.trim()) for (const r of refs) if (!l.refs.includes(r)) l.refs.push(r);
+      if (t.trim()) { l.said += said; for (const r of refs) if (!l.refs.includes(r)) l.refs.push(r); }
     });
   }
   const out = Object.fromEntries(PARTS.map((p) => [p, [] as Line[]])) as Record<Part, Line[]>;
@@ -56,7 +65,7 @@ export function shapeGuide(blocks: Block[], topic: string, place: string, help: 
     if (mark) { part = PARTS.find((p) => p === mark[1].toLowerCase()) ?? null; continue; }
     const text = wholeSentences(tidy(l.text.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, ''), 5000), 700);
     if (!part || !text || (!l.refs.length && (part === 'deadlines' || part === 'laws' || namesLaw(text)))) continue;
-    if (out[part].length < 8) out[part].push({ text, refs: l.refs });
+    if (out[part].length < 8) out[part].push({ text, refs: l.refs, ...(part === 'deadlines' && !limitShown(text, l.said) ? { check: true } : {}) });
   }
   if (!sources.length || !out.overview.length || !out.steps.length) return null;
   // Only the sources still used are listed, in the order they come up.

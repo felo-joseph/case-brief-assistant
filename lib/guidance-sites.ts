@@ -13,3 +13,7 @@ export function okSite(url: string, place: string): boolean {
     return u.protocol === 'https:' && !u.username && !/\/docketpdf\//i.test(u.pathname) && sitesFor(place).some((s) => { const [host] = s.split('/'), h = host.replace(/^www\./, ''); return u.hostname === h || u.hostname.endsWith(`.${h}`); });
   } catch { return false; }
 }
+// These answer only without the "www", or keep their courts on a page of a bigger site.
+const HOME: Record<string, string> = { Alabama: 'judicial.alabama.gov', Alaska: 'courts.alaska.gov', Connecticut: 'jud.ct.gov', Idaho: 'isc.idaho.gov', Montana: 'courts.mt.gov', Indiana: 'www.in.gov/courts/', Massachusetts: 'www.mass.gov/orgs/massachusetts-court-system', Nebraska: 'nebraskajudicial.gov', Vermont: 'www.vtcourts.gov' };
+/** The official court site for a state, or null. */
+export const courtSite = (place: string): string | null => { const own = OWN[(STATES as readonly string[]).indexOf(place)]; return own ? `https://${HOME[place] ?? `www.${own[0]}`}` : null; };

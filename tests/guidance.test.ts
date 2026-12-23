@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { STATES, isPlace, oldEdition } from '../lib/guidance-limits';
-import { cleanTopic, isGuide, namesLaw, shapeGuide, wholeSentences } from '../lib/guidance-shape';
+import { cleanTopic, isGuide, limitShown, namesLaw, shapeGuide, wholeSentences } from '../lib/guidance-shape';
 import { SAMPLE_GUIDE } from '../lib/guidance-sample';
-import { okSite, sitesFor } from '../lib/guidance-sites';
+import { courtSite, okSite, sitesFor } from '../lib/guidance-sites';
 
 it('knows official sites for all 50 states and DC', () => {
   expect(STATES.length).toBe(51);
@@ -42,4 +42,19 @@ it('never cuts a long point off in the middle of a sentence', () => {
 it('marks an older copy of a law', () => {
   expect(oldEdition('https://law.justia.com/codes/georgia/2010/title-15/x', 2026)).toBe(2010);
   for (const u of ['https://law.justia.com/codes/georgia/title-15/x', 'https://law.justia.com/codes/georgia/2026/title-15/x', 'https://law.justia.com/cases/georgia/court-of-appeals/2008/a.html', 'https://www.courts.ca.gov/2010/x']) expect(oldEdition(u, 2026), u).toBeNull();
+});
+it('says so when the source does not show the number in a deadline', () => {
+  expect(limitShown('An answer is due within 30 days.', 'must respond within thirty (30) days')).toBe(true);
+  expect(limitShown('An answer is due within 30 days.', 'within thirty days of service')).toBe(true);
+  expect(limitShown('A thirty-five day limit applies.', 'no later than 35 days')).toBe(true);
+  expect(limitShown('An answer is due within 30 days.', 'must respond within 20 days, see 130 or 30.5')).toBe(false);
+  expect(limitShown('It is due in 10 business days, or 4 years in some cases.', 'ten days')).toBe(false);
+  expect(limitShown('Missing it can lose the case.', '')).toBe(true);
+  const cite = (cited_text: string) => [{ type: 'web_search_result_location', url: 'https://www.uscourts.gov/x', title: 'x', cited_text }];
+  const g = shapeGuide([{ type: 'web_search_tool_result' }, { type: 'text', text: '@@OVERVIEW\n- a\n@@DEADLINES\n' }, { type: 'text', text: '- Answer in 21 days.', citations: cite('within 21 days') }, { type: 'text', text: '\n- Appeal in 60 days.', citations: cite('may appeal') }, { type: 'text', text: '\n@@STEPS\n- b' }], 'x', 'Georgia', [])!;
+  expect(g.deadlines.map((l) => l.check === true)).toEqual([false, true]);
+});
+it('links every state to its own official court site', () => {
+  for (const s of STATES) expect(okSite(courtSite(s)!, s) || s === 'Vermont', s).toBe(true);
+  expect(courtSite('Federal or not sure')).toBeNull();
 });

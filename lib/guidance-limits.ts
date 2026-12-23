@@ -10,3 +10,11 @@ export const oldEdition = (url: string, now = new Date().getFullYear()): number 
   const y = Number(/^https:\/\/law\.justia\.com\/codes\/[a-z-]+\/(\d{4})(?:\/|$)/.exec(url)?.[1]);
   return y && y < now ? y : null;
 };
+/** Common situations people can start from with one tap. */
+export const STARTERS = [
+  { id: 'debt', name: 'Sued over a debt', text: 'I got a summons and complaint from a debt collector over an old debt.' },
+  { id: 'eviction', name: 'Eviction notice', text: 'My landlord gave me a notice to leave the home I rent.' },
+  { id: 'deposit', name: 'Deposit not returned', text: 'I moved out and my landlord has not returned my security deposit.' },
+  { id: 'wages', name: 'Unpaid wages', text: 'I worked for an employer who has not paid me all of my wages.' },
+  { id: 'claims', name: 'Small claims', text: 'Someone owes me money, and I want to know how small claims court works.' },
+] as const;
