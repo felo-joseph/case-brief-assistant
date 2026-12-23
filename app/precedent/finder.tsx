@@ -2,10 +2,12 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DropBox, PickPdf } from '@/components/drop-box';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
 import { Practice } from '@/components/practice';
 import { Problem, post, type Trouble } from '@/components/problem';
+import { cut } from '@/lib/clean-text';
 import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
 import type { Precedent } from '@/lib/precedent-shape';
 
@@ -19,10 +21,8 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   const [error, setError] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState(false);
-  const [drag, setDrag] = useState(false);
   const [result, setResult] = useState<{ p: Precedent; saved: boolean } | null>(null);
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
   const out = useRef<HTMLDivElement>(null);
   const text = doc ? doc.text : pasted;
   const ready = text.trim().length >= MIN_CHARS && side && !busy;
@@ -37,12 +37,11 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
       else setDoc({ name: file.name, text: words, scanned: d.scanned.length, pages: d.pages.length });
     } catch (e) { setError(e instanceof PdfProblem ? e.message : 'Something went wrong while reading that file. Try another copy.'); }
     setStatus('');
-    if (input.current) input.current.value = '';
   }
   async function find() {
     setBusy(true); setError(''); setBad(null); setResult(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
-    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: text.slice(0, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
+    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: cut(text, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
     if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
     setBusy(false); router.refresh(); // brings the number of searches left up to date
   }
@@ -56,10 +55,10 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-(--t) p-5"><div className="min-w-0"><p className="text-lg font-bold [overflow-wrap:anywhere]">{doc.name}</p><p>{countWords(doc.text).toLocaleString('en-US')} words in {doc.pages} {doc.pages === 1 ? 'page' : 'pages'}{doc.scanned > 0 && `. ${doc.scanned} ${doc.scanned === 1 ? 'page has' : 'pages have'} no text we can read`}</p></div><button type="button" className="btn-quiet" onClick={() => setDoc(null)}>Remove</button></div>
           ) : (
             <div className="mt-4 grid gap-6 lg:grid-cols-2">
-              <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void open(e.dataTransfer.files[0]); }} className={`grid content-center rounded-3xl border-3 border-dashed border-(--c) px-6 py-10 text-center ${drag ? 'bg-sun' : 'bg-(--t)'}`}>
+              <DropBox onFiles={(f) => void open(f[0])} className="grid content-center rounded-3xl px-6 py-10 text-center">
                 <p className="font-display text-2xl font-extrabold">Drop a PDF here</p><p className="mt-1 text-soft">Up to 150 pages</p>
-                <p className="mt-4"><input ref={input} id="case-file" type="file" accept="application/pdf,.pdf" className="peer sr-only" onChange={(e) => void open(e.target.files?.[0])} /><label htmlFor="case-file" className="btn cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d99a1c]">Choose a PDF</label></p>
-              </div>
+                <p className="mt-4"><PickPdf id="case-file" onFiles={(f) => void open(f[0])}>Choose a PDF</PickPdf></p>
+              </DropBox>
               <div><label htmlFor="case-text" className="font-semibold">Or paste/type it...</label><textarea id="case-text" rows={8} maxLength={600000} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="Who is suing whom, what happened, and what each side wants" className="field mt-2 font-body text-[17px]" /></div>
             </div>
           )}

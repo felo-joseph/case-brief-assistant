@@ -3,7 +3,8 @@ export const MAX_PAGES = 150;
 export const MAX_BYTES = 50 * 1024 * 1024;
 export type PdfPage = { n: number; text: string; words: number };
 export type PdfDoc = { pages: PdfPage[]; words: number; scanned: number[] };
-export class PdfProblem extends Error {}
+/** Something we can explain in plain words. */
+export class PdfProblem extends Error { plain = true; }
 
 export const countWords = (s: string) => s.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu)?.length ?? 0;
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { wantPro } from '@/app/auth/actions';
 import { Icon } from '@/components/icons';
 import { AUTH_ON } from '@/lib/auth-config';
-import { LIMITS, PRICE, type Plan } from '@/lib/plans';
+import { LIMITS, PAPERS, PRICE, type Plan } from '@/lib/plans';
 import { useSignedIn } from '@/lib/signed-in';
 
 type Now = { pro: boolean; told: boolean } | null;
@@ -25,7 +25,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-3 flex items-baseline gap-2"><span className="font-display text-6xl leading-none font-extrabold">$0</span><span className="text-lg">for good</span></p>
         <p className="mt-6 font-bold">Every month</p>
         <div className="-mt-4"><Numbers plan="free" /></div>
-        <ul className="mt-7 grid gap-3"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit</Tick><Tick>Highlight briefs, take notes and sort cases by course</Tick></ul>
+        <ul className="mt-7 grid gap-3"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit, one PDF at a time</Tick><Tick>Highlight briefs, take notes and sort cases by course</Tick></ul>
         <p className="mt-8">{now ? <span className="font-bold">{now.pro ? 'Included in your Pro plan' : 'This is your plan now'}</span> : member ? <Link prefetch={false} className="btn-quiet w-full" href="/account">See what you have used</Link> : <Link prefetch={false} className="btn min-h-14 w-full text-lg" href="/signup">Sign up free</Link>}</p>
       </section>
       <section aria-label="Pro plan" className="relative overflow-clip rounded-3xl bg-sun p-6 shadow-2xl sm:p-9">
@@ -37,7 +37,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-2 min-h-7 font-semibold">{year && `Works out to $${PRICE.year / 12} a month. `}Cancel anytime.</p>
         <p className="mt-5 font-bold">Every month</p>
         <div className="-mt-4"><Numbers plan="pro" /></div>
-        <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Legal Guidance: how a legal situation usually works, with deadlines and sources</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>
+        <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Check up to {PAPERS.pro} papers for fake citations at once</Tick><Tick>Legal Guidance: how a legal situation usually works, with deadlines and sources</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>
         <div className="mt-8">
           {onSale && test && !now?.pro && <p role="note" className="mb-4 rounded-xl bg-white p-4"><strong>Test mode. No real money moves.</strong> Do not use a real card. On the next page, type 4242 4242 4242 4242, any future date and any three digits.</p>}
           {now?.pro ? <Link prefetch={false} className="btn min-h-14 w-full bg-ink! text-lg" href="/account">You have Pro. See your plan</Link>

@@ -4,6 +4,7 @@ import { AskForm } from '@/components/ask-form';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icons';
 import { Showcase, type Show } from '@/components/showcase';
+import { PaperCheck } from '@/components/paper-check';
 import { SpotFake } from '@/components/spot-fake';
 import { CaseLine, SearchBox, toolVars } from '@/components/ui';
 import { LastStep, Plans, StartButton } from '@/components/plans';
@@ -23,7 +24,7 @@ const total = countCases().toLocaleString('en-US'), many = countCourts();
 const FAQS = [
   ['How does Find Precedent pick cases?', `AI reads your document, works out the legal question and searches our library. It can only pick from that library, and a quote is shown only if those exact words are in the case. It can still misjudge how well a case fits, so open each one.`],
   ['Which courts do you cover?', `The library has ${total} cases: ${many.us.toLocaleString('en-US')} from the U.S. Supreme Court, plus ${many.fed} well-known cases from other federal courts and ${many.state} from state courts, such as the ones assigned in contracts, torts and property. It does not have everything, so look for cases from your own state and circuit too.`],
-  ['Is it really free?', `Yes. The Free plan costs nothing and never asks for a card. It includes ${LIMITS.free.precedent} precedent searches and ${LIMITS.free.ask} questions a month. ${PRO_ON ? `Pro is $${PRICE.month} a month if you need more.` : `Pro will be $${PRICE.month} a month for people who need more. It is not on sale yet.`}`],
+  ['Is it really free?', `Yes. The Free plan costs nothing. It includes ${LIMITS.free.precedent} precedent searches and ${LIMITS.free.ask} questions a month. ${PRO_ON ? `Pro is $${PRICE.month} a month if you need more.` : `Pro will be $${PRICE.month} a month for people who need more. It is not on sale yet.`}`],
   ['Why do I need an account?', AUTH_ON ? 'It keeps your searches, notes and results together, and it lets us keep the free limits fair. We ask for your email and what you study. We do not sell your information.' : 'Accounts are not switched on yet. The tools are open right now.'],
   ['I have never taken a law class. Can I use this?', 'Yes. Open a famous case such as Miranda v. Arizona, read the first few pages, then get the brief to check what you understood. If a word stops you, ask a question. AI can help you study, but follow your school’s rules on using it.'],
   ['How do you know the cases are right?', `We compared all ${report.cases.toLocaleString('en-US')} Supreme Court cases with the Supreme Court Database, a separate record kept by scholars, and fixed what did not match. The other ${report.others} have no record like that, so we only matched our own list of names, years and citations to Harvard's files. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
@@ -71,7 +72,6 @@ export default function Home() {
         <h1 className="text-[2.7rem] font-extrabold sm:text-6xl">Walk into class knowing both sides.</h1>
         <p className="mt-5 max-w-[44ch] text-xl">Read real court cases with a clear brief beside them. See the cases for your side and against it. Made for pre-law and law students.</p>
         <p className="mt-7 flex flex-wrap items-center gap-3"><StartButton /><a className="btn min-h-14 border-2 border-white/40 px-6 text-lg lg:hidden" href="#try">Try a case first</a></p>
-        <p className="mt-4 font-semibold">The Free plan never asks for a card.</p>
       </Hero>
 
       <section aria-label="The library" className="border-b border-line"><dl className="wrap grid gap-x-8 gap-y-4 py-7 sm:grid-cols-3">
@@ -84,7 +84,8 @@ export default function Home() {
 
       <section className="bg-sun"><div className="wrap py-14 sm:py-16">
         <h2 className="max-w-[22ch] text-4xl font-extrabold sm:text-5xl">AI made up one of these cases. Which one?</h2>
-        <div className="mt-8"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>. <Link className="font-semibold underline underline-offset-4" href="/check">Check your own paper</Link>.</SpotFake></div>
+        <div className="mt-8"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>.</SpotFake></div>
+        <div className="mt-8" style={toolVars({ ...tool('check'), tint: '#fff' })}><PaperCheck /></div>
       </div></section>
 
       {STUDENT_QUOTES.length > 0 && <section className="wrap py-14 sm:py-20"><h2 className="text-4xl font-extrabold sm:text-5xl">From students who use it</h2><ul className="mt-8 grid gap-5 md:grid-cols-3">{STUDENT_QUOTES.map((x) => <li key={x.quote} className="rounded-3xl bg-tint p-6"><blockquote className="font-body text-xl leading-snug">“{x.quote}”</blockquote><p className="mt-4 font-bold">{x.name}</p><p className="text-soft">{x.school}</p></li>)}</ul></section>}
@@ -94,7 +95,7 @@ export default function Home() {
           <h2 className="text-4xl font-extrabold sm:text-5xl">Cases you will probably be assigned</h2>
           <p className="mt-3 mb-5 text-lg text-soft">Look one up by name, citation or topic, or open one below.</p><div className="max-w-xl"><SearchBox big /></div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.ids).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
+            {COLLECTIONS.map((c, i) => <div key={c.title} className="overflow-hidden rounded-3xl bg-white"><h3 className="px-6 py-4 text-2xl font-extrabold text-white" style={{ background: COLORS[i % COLORS.length][0] }}>{c.title}</h3><ul className="divide-y divide-line px-6 py-2">{getMany(c.top ?? c.ids.slice(0, 5)).map((x) => <li key={x.id}><CaseLine c={x} /></li>)}</ul></div>)}
           </div>
           <p className="mt-8"><Link className="btn" href="/cases">See all {total} cases<Icon name="arrow" size={20} /></Link></p>
         </div>

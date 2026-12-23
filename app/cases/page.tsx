@@ -48,7 +48,7 @@ export default async function Cases({ searchParams }: { searchParams: Promise<Q>
       <div className="wrap">
         {full ? <><div className="max-w-3xl"><SearchBox q={q} courtOnly={own} from={from} /></div>
           <nav aria-label="Which courts" className="mt-5 flex flex-wrap gap-2"><Link className={chip} aria-current={!from} href={link({ from: '' })}>All courts</Link>{(Object.keys(FROM) as From[]).map((f) => <Link key={f} className={chip} aria-current={from === f} href={link({ from: f })}>{FROM[f]} ({n[f].toLocaleString('en-US')})</Link>)}</nav></>
-          : <SignUpWall title={q ? `Sign up free to search for \u201c${q.slice(0, 60)}\u201d` : 'Every case, free to read'} next={link({})}>An account opens every case in full, with dissents clearly labeled. It costs nothing and we never ask for a card.</SignUpWall>}
+          : <SignUpWall title={q ? `Sign up free to search for \u201c${q.slice(0, 60)}\u201d` : 'Every case, free to read'} next={link({})}>An account opens every case in full, with dissents clearly labeled. It costs nothing.</SignUpWall>}
         {q && full ? (
           <section className="mt-8 max-w-3xl" aria-live="polite">
             <h2 className="text-2xl font-semibold">{hits.length ? `Results for \u201c${q}\u201d` : 'Nothing found'}</h2>

@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DropBox, PickPdf } from '@/components/drop-box';
 import { GuideView } from '@/components/guide-view';
 import { Problem, post, type Trouble } from '@/components/problem';
 import { ANYWHERE, MAX_FILES, MAX_STORY, MIN_STORY, STATES } from '@/lib/guidance-limits';
@@ -20,16 +21,15 @@ export function Desk({ note }: { note: string }) {
   const [error, setError] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
   const [result, setResult] = useState<{ guide: Guide; saved: boolean } | null>(null);
-  const [drag, setDrag] = useState(false);
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null), out = useRef<HTMLDivElement>(null);
+  const out = useRef<HTMLDivElement>(null);
   const all = [story.trim(), ...docs.map((d) => `[Paper they received]\n${d.text}`)].filter(Boolean).join('\n\n');
   const ready = all.length >= MIN_STORY && place && !busy;
   const show = () => requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' }));
 
-  async function add(files: FileList | null) {
+  async function add(list: File[]) {
     setError('');
-    const room = MAX_FILES - docs.length, list = [...(files ?? [])];
+    const room = MAX_FILES - docs.length;
     if (list.length > room) setError(`You can add up to ${MAX_FILES} PDFs.`);
     for (const f of list.slice(0, room)) {
       setStatus('Opening…');
@@ -40,7 +40,7 @@ export function Desk({ note }: { note: string }) {
         else setDocs((was) => [...was, { name: f.name, text, pages: d.pages.length }].slice(0, MAX_FILES));
       } catch (e) { setError(e instanceof PdfProblem ? e.message : 'Something went wrong while reading that file. Try another copy.'); }
     }
-    setStatus(''); if (input.current) input.current.value = '';
+    setStatus('');
   }
   async function explain(s: Sorted) {
     setBusy('explain'); setSorted(s);
@@ -61,10 +61,10 @@ export function Desk({ note }: { note: string }) {
         <fieldset disabled={Boolean(busy)} className="min-w-0"><legend className="text-2xl font-bold">1. Say what is going on</legend>
           <label htmlFor="story" className="mt-1 block text-soft">A few sentences is enough. You can leave out names and account numbers.</label>
           <textarea id="story" rows={6} maxLength={MAX_STORY} value={story} onChange={(e) => setStory(e.target.value)} placeholder="I got a summons from a debt collector over an old credit card" className="field mt-3 text-lg" />
-          <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void add(e.dataTransfer.files); }} className={`mt-4 rounded-2xl border-3 border-dashed border-(--c) p-5 ${drag ? 'bg-sun' : 'bg-(--t)'}`}>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-3"><input ref={input} id="papers" type="file" multiple accept="application/pdf,.pdf" disabled={docs.length >= MAX_FILES} className="peer sr-only" onChange={(e) => void add(e.target.files)} /><label htmlFor="papers" className="btn cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#d99a1c]">Add papers</label><span>Got a letter or court papers? Add up to {MAX_FILES} PDFs, or drop them here.</span></p>
+          <DropBox onFiles={(f) => void add(f)} className="mt-4 rounded-2xl p-5">
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-3"><PickPdf id="papers" multiple disabled={docs.length >= MAX_FILES} onFiles={(f) => void add(f)}>Add papers</PickPdf><span>Got a letter or court papers? Add up to {MAX_FILES} PDFs, or drop them here.</span></p>
             {docs.length > 0 && <ul className="mt-4 grid gap-2">{docs.map((d, i) => <li key={i} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2"><span className="min-w-0 [overflow-wrap:anywhere]"><strong>{d.name}</strong>, {d.pages} {d.pages === 1 ? 'page' : 'pages'}</span><button type="button" className="min-h-11 px-2 font-semibold underline underline-offset-4" aria-label={`Remove ${d.name}`} onClick={() => setDocs(docs.filter((_, k) => k !== i))}>Remove</button></li>)}</ul>}
-          </div>
+          </DropBox>
           <p aria-live="polite" className="mt-2 text-soft">{status}</p>
           {error && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}
           {all.length > MAX_STORY && <p role="note" className="rounded-lg bg-[#fbf0d5] p-4">That is a lot of pages, so we will read only the first part. Put the most important paper first.</p>}
@@ -72,8 +72,7 @@ export function Desk({ note }: { note: string }) {
         <fieldset disabled={Boolean(busy)}><legend className="text-2xl font-bold">2. Pick the state</legend>
           <label htmlFor="place" className="mt-1 block text-soft">Rules and deadlines change from state to state.</label>
           <select id="place" value={place} onChange={(e) => setPlace(e.target.value)} className="field mt-3 max-w-sm text-lg"><option value="" disabled>Choose one</option><option>{ANYWHERE}</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></fieldset>
-        <div><p className="max-w-3xl">This is general legal information written by AI, not advice from a lawyer. AI reads what you add only to work out the topic. We do not save it. <Link className="link" prefetch={false} href="/privacy">See how it works</Link></p>
-          <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Working…' : 'Get guidance'}</button><span className="text-soft">{note}</span></p></div>
+        <div><p className="flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Working…' : 'Get guidance'}</button><span className="text-soft">{note}</span></p></div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
         {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>Looking up the rules for: {sorted?.topic}.</strong> This can take up to two minutes.</>}</p>}

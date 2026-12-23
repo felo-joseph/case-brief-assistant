@@ -50,7 +50,6 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
             )}
           </div>
           {vote !== null && <p className="relative z-10 -mt-6 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => setFlipped(!flipped)} className="btn-sun"><Icon name="flipper" />{flipped ? 'Back to the ruling' : 'See the other side'}</button><button type="button" onClick={() => go((at + 1) % demos.length)} className="btn border-2 border-white/40">Next case<Icon name="arrow" size={20} /></button></p>}
-          <p className="mt-4 text-center"><span className="rounded-lg bg-[#0b1733]/80 px-3 py-1 text-[15px]">Samples we wrote ahead of time. The quotes are real.</span></p>
         </div>
       </div>
     </section>
