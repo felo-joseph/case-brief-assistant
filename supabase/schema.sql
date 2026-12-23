@@ -157,6 +157,9 @@ create table if not exists public.subscriptions (
   subscription text,
   updated_at timestamptz not null default now()
 );
+-- True for a practice purchase made with Stripe's test keys. Nobody paid, so the
+-- site's own budget still limits it.
+alter table public.subscriptions add column if not exists test boolean not null default false;
 alter table public.subscriptions enable row level security;
 revoke all on public.subscriptions from anon, authenticated;
 grant select, insert, update, delete on public.subscriptions to service_role;
@@ -217,7 +220,7 @@ begin
   if public.plan_limit(p_kind, 'free') is null then raise exception 'unknown kind'; end if;
   perform pg_advisory_xact_lock(7401);
   pro := public.is_pro(me);
-  on_us := p_new and not (pro and not (select gift from public.subscriptions where user_id = me));
+  on_us := p_new and not (pro and not (select gift or test from public.subscriptions where user_id = me));
   if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then return 'mine'; end if;
   if on_us and (select count(*) from public.ask_log l where l.kind = p_kind and l.on_us and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, 'site') then return 'site'; end if;
   insert into public.ask_log (user_id, kind, on_us) values (me, p_kind, on_us);

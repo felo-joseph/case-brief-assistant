@@ -11,6 +11,6 @@ export async function POST(req: Request) {
   try {
     const customer = (await billingRow(user.id))?.customer;
     if (!customer) return Response.redirect(`${home}/account`, 303);
-    return Response.redirect((await stripe().billingPortal.sessions.create({ customer, return_url: `${home}/account` })).url, 303);
+    return Response.redirect((await stripe().billingPortal.sessions.create({ customer, return_url: `${home}/account?back=1` })).url, 303);
   } catch (e) { console.error('portal failed', (e as Error).name); return Response.redirect(`${home}/account?problem=1`, 303); }
 }

@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons';
 import { CaseLine, SearchBox, Steps, toolVars } from '@/components/ui';
 import { LastStep, Plans } from '@/components/plans';
 import { AUTH_ON } from '@/lib/auth-config';
-import { PRO_ON } from '@/lib/billing';
+import { PRO_ON, TEST } from '@/lib/billing';
 import { countCases, countCites, countCourts, getMany } from '@/lib/db';
 import { LIMITS, PRICE } from '@/lib/plans';
 import { COLLECTIONS } from '@/lib/collections';
@@ -135,7 +135,7 @@ export default function Home() {
 
       <section id="pricing" className="relative isolate overflow-clip bg-[#0b1733] text-white">
         <Image src="/photos/columns.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-25" />
-        <div className="wrap py-16 sm:py-24"><h2 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h2><p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} cases={n} /></div>
+        <div className="wrap py-16 sm:py-24"><h2 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h2><p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} test={TEST} cases={n} /></div>
       </section>
 
       <section id="faqs" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">

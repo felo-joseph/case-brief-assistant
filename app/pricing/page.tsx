@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Plans } from '@/components/plans';
 import { viewer } from '@/lib/auth';
-import { PRO_ON } from '@/lib/billing';
+import { PRO_ON, TEST } from '@/lib/billing';
 import { countCases } from '@/lib/db';
 import { usage } from '@/lib/usage';
 export const metadata: Metadata = { title: 'Pricing' };
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <h1 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h1>
           <p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p>
           {problem && <p role="alert" className="mb-8 max-w-3xl rounded-xl bg-white p-4 text-ink">That did not go through, and nothing was charged. Try again in a moment.</p>}
-          <Plans onSale={PRO_ON} cases={countCases()} now={now} />
+          <Plans onSale={PRO_ON} test={TEST} cases={countCases()} now={now} />
         </div>
       </section>
       <section className="wrap max-w-4xl! py-14 sm:py-20"><h2 className="text-4xl">Questions about the plans</h2><dl className="mt-6 grid gap-7 text-lg">{QUESTIONS.map(([q, a]) => <div key={q}><dt className="text-xl font-bold">{q}</dt><dd className="mt-1 max-w-[62ch]">{a}</dd></div>)}</dl><p className="mt-8">See <Link className="link" href="/privacy">what we save and why</Link>.</p></section>

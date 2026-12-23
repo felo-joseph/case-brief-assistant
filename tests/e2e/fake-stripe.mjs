@@ -6,6 +6,7 @@ export const startStripe = (port) => http.createServer(async (req, res) => {
   const p = new URL(req.url, 'http://x').pathname, body = Object.fromEntries(new URLSearchParams(raw)); stripeCalls.push({ method: req.method, path: p, body });
   const send = (s, o) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (p === '/v1/checkout/sessions') return send(200, { id: 'cs_1', object: 'checkout.session', url: 'https://checkout.stripe.test/pay' });
+  if (p.startsWith('/v1/checkout/sessions/')) { const [, who, sub] = p.split('/').at(-1).split('__'); return send(200, { id: 'cs_1', object: 'checkout.session', client_reference_id: who.replaceAll('_', '-'), subscription: sub }); }
   if (p === '/v1/billing_portal/sessions') return send(200, { id: 'bps_1', object: 'billing_portal.session', url: 'https://billing.stripe.test/me' });
   const s = subs.get(p.split('/').at(-1)); if (!s) return send(404, { error: { message: 'no such subscription', type: 'invalid_request_error' } });
   if (req.method === 'DELETE') s.status = 'canceled';

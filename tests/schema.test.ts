@@ -96,6 +96,11 @@ describe('account database', () => {
     for (const over of ["'active', now() - interval '1 minute', false", "'canceled', now() + interval '9 days', false", "'unpaid', now() + interval '9 days', false"]) { await plan(over); expect((await as(A, 'select public.my_usage() u')).rows[0].u, over).toMatchObject({ pro: false }); }
     await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await use(A, 'ask')).toBe('ok');
   });
+  it('keeps practice purchases inside the free budget', async () => {
+    await db.exec(`delete from public.ask_log; delete from public.subscriptions; insert into public.subscriptions (user_id, status, until, test) values ('${A}', 'active', now() + interval '9 days', true); insert into public.ask_log (kind) select 'ask' from generate_series(1, 160)`);
+    expect((await as(A, 'select public.my_usage() u')).rows[0].u).toMatchObject({ pro: true }); expect(await use(A, 'ask')).toBe('site');
+    await db.exec('delete from public.ask_log; delete from public.subscriptions');
+  });
   it('remembers who wants to hear about Pro, and forgets on request', async () => {
     const told = async () => ((await as(A, 'select public.my_usage() u')).rows[0].u as { told: boolean }).told;
     await as(A, 'select public.want_pro(true)'); expect(await told()).toBe(true); await as(A, 'select public.want_pro(false)'); expect(await told()).toBe(false);

@@ -9,7 +9,7 @@ import Stripe from 'stripe';
 fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true }); // briefs kept from an earlier run
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
 const fake = start(54399), claude = startClaude(54398), pay = startStripe(54397);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -130,10 +130,13 @@ try {
   const sold = (id, o = {}) => subs.set(id, { id, object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: me() }, items: { object: 'list', data: [{ current_period_start: Math.floor(Date.now() / 1000), current_period_end: month() }] }, ...o });
   await step('checkout goes to Stripe, and only for the person signed in', async () => {
     assert.equal((await form('/api/billing/checkout', { every: 'year' }, { origin: 'https://evil.test' })).status, 403); assert.equal((await form('/api/billing/checkout', {}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(stripeCalls.length, 0);
-    assert.equal(to(await form('/api/billing/checkout', { every: 'year' })), 'https://checkout.stripe.test/pay'); const b = stripeCalls.at(-1).body; assert.equal(b['line_items[0][price]'], 'price_y'); assert.equal(b['subscription_data[metadata][user_id]'], me()); assert.equal(b.client_reference_id, me());
-    assert.match(await html('/pricing'), /action="\/api\/billing\/checkout"|Sign up, then get Pro/);
+    assert.equal(to(await form('/api/billing/checkout', { every: 'year' })), 'https://checkout.stripe.test/pay'); const b = stripeCalls.at(-1).body; assert.equal(b['line_items[0][price_data][unit_amount]'], '12000'); assert.equal(b['line_items[0][price_data][recurring][interval]'], 'year'); assert.equal(b['subscription_data[metadata][user_id]'], me()); assert.equal(b.client_reference_id, me());
+    assert.match(await html('/pricing'), /action="\/api\/billing\/checkout"|Sign up, then get Pro/); assert.match(await html('/pricing'), /Test mode\. No real money moves/);
   });
   await step('Pro starts and stops only when Stripe says so', async () => {
+    const back = (who, id) => html(`/account?pro=1&session=cs__${who.replaceAll('-', '_')}__${id}`);
+    sold('sub1'); assert.match(await back('someone-else', 'sub1'), /Your plan: Free/); assert.match(await back(me(), 'sub1'), /Your plan: Pro/); assert.equal(state.subs.get(me()).test, true);
+    sold('sub1', { status: 'canceled' }); assert.match(await html('/account?back=1'), /Your plan: Free/);
     sold('sub_1'); assert.equal((await event('sub_1', 'whsec_wrong')).status, 400); assert.match(await html('/account'), /Your plan: Free/);
     assert.equal((await event('sub_1')).status, 200); let h = await html('/account?pro=1'); assert.match(h, /Your plan: Pro/); assert.match(h, /Welcome to Pro/); assert.match(h, /of (<!-- -->)?60(<!-- -->)? used/); assert.match(await html('/pricing'), /You have Pro/);
     assert.equal(to(await form('/api/billing/checkout')), '/account'); assert.equal(to(await form('/api/billing/portal')), 'https://billing.stripe.test/me');

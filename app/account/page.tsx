@@ -7,15 +7,17 @@ import { PageHead } from '@/components/ui';
 import { profile, viewer } from '@/lib/auth';
 import { EMAIL_ON } from '@/lib/auth-config';
 import { Meters } from '@/components/meters';
-import { PRO_ON } from '@/lib/billing';
+import { PRO_ON, catchUp } from '@/lib/billing';
 import { usage } from '@/lib/usage';
 
 export const metadata: Metadata = { title: 'Your account' };
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-export default async function Page({ searchParams }: { searchParams: Promise<{ pro?: string; problem?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ pro?: string; problem?: string; session?: string | string[]; back?: string }> }) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/account');
-  const [p, u, q] = await Promise.all([profile(user.id), usage(), searchParams]);
+  const q = await searchParams;
+  if (typeof q.session === 'string' && /^cs_\w{1,200}$/.test(q.session)) await catchUp(user.id, q.session); else if (q.back) await catchUp(user.id);
+  const [p, u] = await Promise.all([profile(user.id), usage()]);
   return (
     <>
       <PageHead title="Your account">Signed in as {user.email}.</PageHead>

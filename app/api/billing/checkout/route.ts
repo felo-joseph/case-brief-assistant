@@ -18,9 +18,9 @@ export async function POST(req: Request) {
   try {
     const customer = (await billingRow(user.id))?.customer;
     const s = await stripe().checkout.sessions.create({
-      mode: 'subscription', line_items: [{ price: priceFor(every), quantity: 1 }], client_reference_id: user.id,
+      mode: 'subscription', line_items: [{ price_data: priceFor(every), quantity: 1 }], client_reference_id: user.id,
       ...(customer ? { customer } : { customer_email: user.email }), subscription_data: { metadata: { user_id: user.id } },
-      success_url: `${home}/account?pro=1`, cancel_url: `${home}/pricing`, allow_promotion_codes: true,
+      success_url: `${home}/account?pro=1&session={CHECKOUT_SESSION_ID}`, cancel_url: `${home}/pricing`, allow_promotion_codes: true,
     });
     return to(s.url ?? '/pricing?problem=1');
   } catch (e) { console.error('checkout failed', (e as Error).name); return to('/pricing?problem=1'); }

@@ -14,7 +14,7 @@ function Numbers({ plan }: { plan: Plan }) {
 const Tick = ({ children }: { children: React.ReactNode }) => <li className="flex gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg><span>{children}</span></li>;
 
 /** The two plans, drawn the same way so the numbers can be compared at a glance. `now` is what this person has, when we know. */
-export function Plans({ onSale, cases, now = null }: { onSale: boolean; cases: number; now?: Now }) {
+export function Plans({ onSale, test = false, cases, now = null }: { onSale: boolean; test?: boolean; cases: number; now?: Now }) {
   const [year, setYear] = useState(false);
   const member = useSignedIn();
   return (
@@ -38,6 +38,7 @@ export function Plans({ onSale, cases, now = null }: { onSale: boolean; cases: n
         <div className="-mt-4"><Numbers plan="pro" /></div>
         <ul className="mt-7 grid gap-3"><Tick>Everything in Free</Tick><Tick>Argue in front of a practice judge up to 30 times a month, with notes on every answer</Tick><Tick>Search with longer documents, up to about 40,000 words</Tick></ul>
         <div className="mt-8">
+          {onSale && test && !now?.pro && <p role="note" className="mb-4 rounded-xl bg-white p-4"><strong>Test mode. No real money moves.</strong> Do not use a real card. On the next page, type 4242 4242 4242 4242, any future date and any three digits.</p>}
           {now?.pro ? <Link prefetch={false} className="btn min-h-14 w-full bg-ink! text-lg" href="/account">You have Pro. See your plan</Link>
             : onSale ? (member ? <form action="/api/billing/checkout" method="post"><input type="hidden" name="every" value={year ? 'year' : 'month'} /><button className="btn min-h-14 w-full bg-ink! text-lg">Get Pro</button></form> : <Link prefetch={false} className="btn min-h-14 w-full bg-ink! text-lg" href="/signup?next=/pricing">Sign up, then get Pro</Link>)
             : now?.told ? <form action={wantPro}><input type="hidden" name="on" value="0" /><p role="status" className="text-lg font-bold">You are on the list. We will email you once when Pro opens.</p><button className="mt-2 min-h-11 font-semibold underline underline-offset-4">Take me off the list</button></form>

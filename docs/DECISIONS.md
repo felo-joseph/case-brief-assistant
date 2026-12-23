@@ -161,3 +161,10 @@ The site used to say they were written by hand. That was wrong, so it was change
 
 - A brief is made from the opinions in the case. Each reason needs a quote that is in our copy word for word, or it is dropped, and a dissent cannot be used as the Court's reason. A finished brief is kept and shared, so the same case costs money only once.
 - After a precedent search, an AI judge asks up to five questions and comments on the answers. It may only name cases from that search.
+
+## 2026-12-23: A free way to try payments
+
+- Stripe test keys turn on a clearly labeled test mode with only two settings. Real keys still need the webhook secret too.
+- The price is sent from `lib/plans.ts` with each checkout, so there are no price IDs to copy.
+- When someone returns from Stripe, the account page asks Stripe for the plan right away. The webhook still handles renewals.
+- Test members count against the site's free budget, because nobody paid. This stops a free test card from running up the AI bill.
