@@ -2,8 +2,9 @@ import { findCites, compareNames } from './cite-parse';
 import { findQuote, getInfo, type Excerpt, type Later, type OpinionType } from './db';
 
 export type Point = { id: string; name: string; cite: string; year: number; page: string; type: OpinionType; author: string; quote: string; why: string; tip: string; cited: boolean; later: Later[] };
-export type Precedent = { about: string; question: string; you: string; them: string; for: Point[]; against: Point[]; turns: string; warn: { id: string; name: string; cite: string; later: Later[] }[] };
-export type Plan = { legal: boolean; about: string; question: string; you: string; them: string; cases: string[]; searches: string[]; same_case: string };
+export type Issue = { question: string; for: Point[]; against: Point[]; turns: string };
+export type Precedent = { about: string; question: string; you: string; them: string; issues: Issue[]; warn: { id: string; name: string; cite: string; later: Later[] }[] };
+export type Plan = { legal: boolean; about: string; question: string; you: string; them: string; issues: { question: string; cases: string[]; searches: string[] }[]; same_case: string };
 type RawPoint = { excerpt?: unknown; quote?: unknown; why?: unknown; tip?: unknown };
 export type Picks = { for?: RawPoint[]; against?: RawPoint[]; turns?: unknown };
 
@@ -26,30 +27,42 @@ export function citedIn(text: string): string[] {
   return [...new Set(findCites(text).cites.filter((c) => c.reporter === 'U.S.').map((c) => `us-${c.vol}-${c.page}`))].filter((id) => getInfo(id)).slice(0, 40);
 }
 
+/** The quote if our copy has it word for word. If not, the longest run of whole sentences that we do have. */
+function exact(id: string, quote: string) {
+  const parts = quote.split(/(?<=[.?!]["\u201d]?)\s+/);
+  for (let n = parts.length; n > 0; n--) for (let i = 0; i + n <= parts.length; i++) {
+    const text = parts.slice(i, i + n).join(' ');
+    const at = text.length >= 40 && findQuote(id, text);
+    if (at) return { text, at };
+  }
+  return null;
+}
 /** Keeps a case only if the AI chose it from our list and its quote is in our copy word for word. */
-export function shapePrecedent(plan: Plan, picks: Picks, excerpts: Excerpt[], cited: string[]): Precedent {
+export function shapeIssue(question: string, picks: Picks, excerpts: Excerpt[], cited: string[], same = ''): Issue {
   const names = [...new Set(excerpts.map((e) => e.info.name))];
   const own = (v: unknown, max: number) => { const t = tidy(v, max); return namesAnother(t, names) ? '' : t; };
   const seen = new Set<string>();
   const side = (list: unknown): Point[] => (Array.isArray(list) ? (list as RawPoint[]) : []).flatMap((p) => {
     const e = Number.isInteger(p?.excerpt) ? excerpts[(p.excerpt as number) - 1] : undefined;
-    if (!e || typeof p.quote !== 'string' || gone(e.info.later) || e.info.id === plan.same_case) return [];
+    if (!e || typeof p.quote !== 'string' || gone(e.info.later) || e.info.id === same) return [];
     const quote = p.quote.replace(/\s+/g, ' ').trim().replace(/^["\u201c]+|["\u201d]+$/g, '').replace(/^(?:\.\.\.|\u2026)\s*|\s*(?:\.\.\.|\u2026)$/g, '').trim();
-    if (quote.length < 30 || quote.length > 700) return [];
-    const at = findQuote(e.info.id, quote);
+    const hit = quote.length <= 800 && exact(e.info.id, quote);
     const why = own(p.why, 600);
-    if (!at || !why || seen.has(`${e.info.id}${quote}`)) return [];
-    seen.add(`${e.info.id}${quote}`);
-    return [{ id: e.info.id, name: e.info.name, cite: e.info.cite, year: e.info.year, page: at.page, type: at.type, author: at.author, quote, why, tip: own(p.tip, 500), cited: cited.includes(e.info.id), later: e.info.later }];
-  }).slice(0, 5);
+    if (!hit || !why || seen.has(`${e.info.id}${hit.text}`)) return [];
+    seen.add(`${e.info.id}${hit.text}`);
+    return [{ id: e.info.id, name: e.info.name, cite: e.info.cite, year: e.info.year, page: hit.at.page, type: hit.at.type, author: hit.at.author, quote: hit.text, why, tip: own(p.tip, 500), cited: cited.includes(e.info.id), later: e.info.later }];
+  }).slice(0, 4);
+  return { question: tidy(question, 280), for: side(picks.for), against: side(picks.against), turns: own(picks.turns, 600) };
+}
+export function shapePrecedent(plan: Plan, issues: Issue[], cited: string[]): Precedent {
   return {
-    about: own(plan.about, 700), question: tidy(plan.question, 280), you: own(plan.you, 300), them: own(plan.them, 300),
-    for: side(picks.for), against: side(picks.against), turns: own(picks.turns, 700),
+    about: tidy(plan.about, 700), question: tidy(plan.question, 280), you: tidy(plan.you, 300), them: tidy(plan.them, 300),
+    issues: issues.filter((i) => i.for.length + i.against.length),
     warn: cited.map((id) => getInfo(id)!).filter((c) => c.later.length).slice(0, 12).map((c) => ({ id: c.id, name: c.name, cite: c.cite, later: c.later })),
   };
 }
 /** Saved results get today's warnings, not the ones from the day they were saved. */
 export function refresh(p: Precedent): Precedent {
   const now = <T extends { id: string; later: Later[] }>(x: T): T => ({ ...x, later: getInfo(x.id)?.later ?? x.later });
-  return { ...p, for: p.for.map(now), against: p.against.map(now), warn: p.warn.map(now) };
+  return { ...p, issues: p.issues.map((i) => ({ ...i, for: i.for.map(now), against: i.against.map(now) })), warn: p.warn.map(now) };
 }

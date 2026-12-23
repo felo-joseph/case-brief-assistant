@@ -172,7 +172,7 @@ revoke execute on function public.start_ask() from public, anon;
 grant execute on function public.start_ask() to authenticated;
 
 -- Precedent searches. Same counter, their own limits. The document is never stored.
--- About 1 cent each at most, so 200 a month stays near $2.
+-- About 1.5 cents each at most, so 200 a month stays under $3.
 create or replace function public.start_precedent() returns text language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
