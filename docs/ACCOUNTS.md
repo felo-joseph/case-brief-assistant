@@ -70,6 +70,11 @@ People to email when it opens: `select u.email from auth.users u join profiles p
 
 To give someone Pro for free, with their user ID from **Authentication > Users**: `insert into subscriptions (user_id, status, gift) values ('USER-ID', 'active', true);`
 
+## Letting testers in
+1. In Google Cloud, open **Google Auth Platform > Audience** and add each tester's Google address under **Test users**. Do not choose **Publish app**.
+2. In Vercel, open **Settings > Deployment Protection > Deployment Protection Exceptions**, choose **Add Domain** and enter `futurejurist.vercel.app`. Leave **Vercel Authentication** on.
+3. Send testers the address. To close it again, remove the domain from that list.
+
 ## Seeing who signed up
 In the SQL Editor. Email only the people in this list, because they said yes:
 

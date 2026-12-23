@@ -170,3 +170,9 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Test members count against the site's free budget, because nobody paid. This stops a free test card from running up the AI bill.
 - Tried on the preview with Stripe's sandbox on 2026-12-23: buying a month, then canceling. The account page and the database were right both times. Not tried with real Stripe yet: yearly, a failed card, a renewal, the webhook.
 - Pausing is off in Stripe's customer portal. Stripe turns it on by default, and the site has nothing to say about a paused plan.
+
+## 2026-12-23: Letting 10 testers in
+
+- Plan: a Deployment Protection Exception in Vercel for futurejurist.vercel.app only. It is free, needs no Vercel account, and keeps every other preview address locked. Password protection costs extra, and the free plan allows only one shareable link.
+- Anyone with the address can then see the pages. Only people on Google's test user list can sign in, and every tool that costs money needs a sign-in.
+- The preview tells search engines not to list it.
