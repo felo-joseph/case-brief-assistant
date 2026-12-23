@@ -8,7 +8,7 @@ Study tools for pre-law and law students. Try it at [futurejurist.vercel.app](ht
 - **Ask a question:** Short answers with links to the sources.
 - **Legal Guidance (Pro):** How a legal situation usually works, with deadlines and sources. General information, not advice from a lawyer.
 
-AI writes the briefs, answers and guidance. Cases and citations are checked against public court records. An earlier version is in `legacy/`.
+AI writes the briefs, answers and guidance. Cases and citations are checked against public court records.
 
 ## Run it
 
