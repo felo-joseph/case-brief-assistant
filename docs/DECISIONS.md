@@ -118,3 +118,16 @@ The site used to say they were written by hand. That was wrong, so it was change
 - We save the results of a reading, never the PDF or its text. The site promises documents stay on the reader's device.
 - We added private notes on each case, because there are no question-and-answer tools yet. Answers can go in the same history once Both Sides and Flip the Facts are live.
 - Each person keeps their newest 300 items and notes on up to 500 cases. Everything goes when the account is deleted.
+
+## 2026-12-23: Find precedent, for and against
+
+- Asked for by Felo: add a case as a PDF and get precedent for your argument, plus the cases the other side could use.
+- It can only show the Supreme Court cases in our library. Claude Haiku 5.5 reads the document, picks from the list of cases and suggests search words. We pull the matching passages, and a second call picks the best ones for each side.
+- The site checks the result before showing it. A case must be in the library, the quote must be in our copy word for word, and any sentence that names a case we did not supply is dropped. Pages, opinion labels and warnings come from our records, not from the AI. Overruled cases are not offered as support, and we warn when the document itself cites one.
+- This is the first tool that sends a person's document to an AI. The PDF is opened in the browser, only its text is sent, and it is not saved or logged. People tick a box first that says it is not a real client's file. The privacy page, About page and FAQs say so.
+- A search costs about half a cent. Limits: 5 a day per person and 200 a month for the site, about $2 at most. With live questions that is about $7, inside the $10 cap.
+- It does not search state or lower federal courts. That would need another source, such as CourtListener.
+
+## 2026-12-23: A cursive logo
+
+- Felo wanted something more professional, in cursive. It is now a white F and a brass J woven together on a navy seal. The letters are drawn from Petit Formal Script, which is free to use under the SIL Open Font License.

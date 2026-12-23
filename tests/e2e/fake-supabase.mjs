@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], asks: 0, limit: 'ok', broken: false, ttl: 3600 };
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], asks: 0, finds: 0, limit: 'ok', broken: false, ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
 export function start(port) {
   const jwt = (u) => { const now = Math.floor(Date.now() / 1000); const h = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', iss: `${base(port)}/auth/v1`, iat: now, exp: now + state.ttl, is_anonymous: false })}`; return `${h}.${sign('sha256', Buffer.from(h), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
@@ -40,6 +40,7 @@ export function start(port) {
       if (old) old.seen_at = new Date().toISOString(); else state.history.push({ id: state.history.length + 1, user_id: me.id, kind: body.p_kind, ref: body.p_ref, title: body.p_title, data: body.p_data, seen_at: new Date().toISOString() });
       return send(200, true);
     }
+    if (p === '/rest/v1/rpc/start_precedent') { if (state.limit === 'ok') state.finds++; return send(200, state.limit); }
     if (p === '/rest/v1/rpc/start_ask') { if (state.limit === 'ok') state.asks++; return send(200, state.limit); }
     if (p === '/rest/v1/rpc/save_note') { state.notes = state.notes.filter((n) => n.user_id !== me.id || n.case_id !== body.p_case); if (body.p_body) state.notes.push({ user_id: me.id, case_id: body.p_case, body: body.p_body, updated_at: new Date().toISOString() }); return send(204); }
     if (p === '/rest/v1/history' || p === '/rest/v1/notes') {

@@ -39,7 +39,7 @@ try {
   const ask = async (question, headers = {}) => { const r = await go('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ question }) }); return { status: r.status, ...(await r.json()) }; };
   await step('visitors read prepared answers, but cannot spend a lookup', async () => {
     const h = await html('/ask?q=What%20is%20a%20jury%3F'); assert.match(h, /href="https:\/\/www\.uscourts\.gov\/glossary"/); assert.match(h, /render a verdict on matters of fact/);
-    assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Sign up free/); assert.equal((await ask('Can police search my car?')).status, 401); assert.equal(calls.length, 0);
+    assert.match(await html('/ask?q=Can%20police%20search%20my%20car'), /Sign up free/); assert.equal((await ask('Can police search my car?')).status, 401); assert.equal((await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401); assert.match(await html('/precedent'), /Sign up free/); assert.equal(calls.length, 0);
   });
   await step('a made-up session cookie does not unlock anything', async () => {
     const forged = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: 'x', email: 'x@x.test', exp: 9e9 })).toString('base64url')}.`;
@@ -85,6 +85,22 @@ try {
     const n = calls.length, used = state.asks; state.limit = 'day'; assert.match((await ask('one more question')).error, /for today/); state.limit = 'month'; assert.match((await ask('one more question')).error, /this month/); state.limit = 'ok';
     assert.equal((await ask('x'.repeat(301))).status, 400); assert.equal((await ask('from another site', { 'sec-fetch-site': 'cross-site' })).status, 403);
     assert.equal(calls.length, n); assert.equal(state.asks, used); state.history = state.history.filter((x) => x.kind !== 'ask');
+  });
+  const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969) and Roe v. Wade, 410 U.S. 113 (1973). SECRETDOC. '.repeat(3);
+  const find = async (body, headers = {}) => { const r = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: essay, side: 'started', focus: '', ok: true, ...body }) }); return { status: r.status, ...(await r.json()) }; };
+  await step('precedent shows only real cases and exact quotes, and keeps no document', async () => {
+    const n = calls.length, r = await find({}); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.saved, true); assert.equal(calls.length, n + 2);
+    const p = r.precedent; assert.deepEqual(p.for.map((x) => x.id), ['us-393-503']); assert.equal(p.for[0].type, 'majority'); assert.equal(p.for[0].page, '506'); assert.equal(p.for[0].cited, true); assert.equal(p.for[0].tip, ''); assert.equal(p.turns, '');
+    assert.equal(p.against.length, 1); assert.equal(p.against[0].type, 'dissent'); assert.deepEqual(p.warn.map((x) => x.id), ['us-410-113']);
+    assert.doesNotMatch(calls[n].system, /Plessy|Roe v\. Wade/); assert.doesNotMatch(calls[n + 1].messages[0].content, /Plessy|SECRETDOC/); assert.doesNotMatch(JSON.stringify(calls.slice(n)), /school\.test|Sam\b/);
+    assert.doesNotMatch(JSON.stringify(state.history), /SECRETDOC/); const h = await html('/history'); assert.match(h, /This is from a dissent/); assert.match(h, /href="\/cases\/us-393-503#p506"/);
+    assert.match(await html('/precedent'), /This is not a real client/);
+  });
+  await step('precedent says no when nothing fits, and stops at its limits', async () => {
+    for (const [text, status] of [['A recipe for banana bread with walnuts. '.repeat(9), 422], [`${essay} nothingfits`, 422], [`${essay} cutoff`, 502]]) assert.equal((await find({ text })).status, status, text.slice(-20));
+    const n = calls.length, used = state.finds; state.limit = 'day'; assert.match((await find({})).error, /5 precedent searches for today/); state.limit = 'month'; assert.match((await find({})).error, /this month/); state.limit = 'ok';
+    for (const [b, status] of [[{ ok: false }, 400], [{ side: 'x' }, 400], [{ text: 'short' }, 400], [{ text: 'x'.repeat(1_100_000) }, 413]]) assert.equal((await find(b)).status, status);
+    assert.equal((await find({}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(calls.length, n); assert.equal(state.finds, used); state.history = state.history.filter((x) => x.kind !== 'precedent');
   });
   await step('notes are saved, shown again and removed', async () => {
     assert.match(await (await submit('/cases/us-410-113', 'name="note"', { note: 'Ask about viability\r\nin class' })).text(), /Saved\./); assert.equal(state.notes[0].body, 'Ask about viability\nin class');

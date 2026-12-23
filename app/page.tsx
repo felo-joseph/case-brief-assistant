@@ -10,7 +10,7 @@ import { PREVIEW_CITES } from '@/lib/access';
 import { AUTH_ON } from '@/lib/auth-config';
 import { countCases, countCites, getMany } from '@/lib/db';
 import { COLLECTIONS } from '@/lib/collections';
-import { BOTH_SIDES, FLIP } from '@/lib/samples';
+import { BOTH_SIDES, FLIP, samplePrecedent } from '@/lib/samples';
 import { TOOLS, tool, type ToolId } from '@/lib/tools';
 import report from '@/data/check.json';
 
@@ -24,7 +24,8 @@ const FAQS = [
   ['How do you know the cases are right?', `We compared all ${report.cases} cases in the library with the Supreme Court Database, a separate record kept by scholars. We fixed what did not match. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
   ['Can I trust a case marked Found?', 'Found means a case with that name starts at that page. It does not mean the case supports your point, so open it and read. It also does not mean the case is still good law.'],
   ['What major should I pick for law school?', 'There is no required major. Law schools take students from every field, so pick one you like and will do well in, with plenty of reading and writing.'],
-  ['What happens to my PDF or paper?', 'It is read in your browser and is not uploaded or saved. When you check citations, only the case names and citations are sent.'],
+  ['What happens to my PDF or paper?', 'Your PDF file is opened in your browser, and we never save it. Read with me keeps the text on your device and sends only the case names and citations when you check them. Find precedent is different: it sends the text to Claude, an AI model, to run your search, and it asks you first.'],
+  ['How does Find precedent pick cases?', 'AI reads your document, works out the legal question and searches our library of Supreme Court cases. It can only pick from that library, and a quote is shown only if those exact words are in the case. It can still misjudge how well a case fits, so open each one. It does not cover state or lower federal courts.'],
   ['Can you help with my own legal problem?', <>No. This site is for learning and is not legal advice. <a className="link" href="https://www.usa.gov/legal-aid">USA.gov lists free and low-cost legal help</a>.</>],
 ] as const;
 const COLORS = [['#1c3768', '#e6ecf7'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
@@ -59,7 +60,7 @@ const STAMPS = [
 const PAGES = [310, 455, 420, 480, 265, 390];
 
 export default function Home() {
-  const n = countCases();
+  const n = countCases(), PRE = samplePrecedent();
   return (
     <div className="flush">
       <Hero
@@ -76,7 +77,7 @@ export default function Home() {
         <h2 className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOOLS.map((t) => (
-            <li key={t.id} style={toolVars(t)}>
+            <li key={t.id} style={toolVars(t)} className="first:sm:col-span-2 first:lg:col-span-3">
               <Link href={t.href} className={`group flex h-full flex-col rounded-3xl p-6 transition-transform hover:-translate-y-1 bg-(--c) text-white`}>
                 <span className="flex items-center justify-between"><Icon name={t.id} size={44} />{t.sample && <span className="rounded-lg bg-white px-2 text-[15px] font-bold text-(--c)">Sample for now</span>}</span>
                 <span className="mt-8 text-2xl font-extrabold">{t.name}</span>
@@ -104,13 +105,15 @@ export default function Home() {
         <div className="wrap grid items-center gap-10 py-14 lg:grid-cols-[1.2fr_1fr]">
           <div><h2 className="text-4xl font-extrabold sm:text-5xl">AI tools can make up cases that sound real.</h2><p className="mt-4 max-w-[52ch] text-lg">In 2023, a federal judge in New York fined two lawyers and their firm $5,000 after they filed a brief with cases ChatGPT had invented. The case is <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>. Check yours before you turn anything in.</p></div>
           <dl className="grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
-            {[[n.toLocaleString('en-US'), 'Supreme Court cases to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can look up'], ['0', 'PDFs uploaded. They stay on your device']].map(([a, b]) => <div key={b} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3 lg:grid lg:grid-cols-[14rem_1fr] lg:items-center"><dt className="font-semibold">{b}</dt><dd className="font-display text-4xl font-extrabold lg:order-first sm:text-5xl">{a}</dd></div>)}
+            {[[n.toLocaleString('en-US'), 'Supreme Court cases to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can look up'], ['0', 'PDFs we keep. Your documents are never saved']].map(([a, b]) => <div key={b} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3 lg:grid lg:grid-cols-[14rem_1fr] lg:items-center"><dt className="font-semibold">{b}</dt><dd className="font-display text-4xl font-extrabold lg:order-first sm:text-5xl">{a}</dd></div>)}
           </dl>
         </div>
       </section>
 
       <section className="wrap grid gap-6 py-14 sm:py-20">
         <div className="mb-4"><h2 className="text-4xl font-extrabold sm:text-5xl">See how each one works</h2><p className="mt-3 max-w-[60ch] text-lg text-soft">A small example of each tool, so you know what to expect.</p></div>
+        <Feature id="precedent" title="Know your best cases, and theirs" cta="See the full sample" swap demo={
+          <div><p className="text-xl leading-snug font-bold">{PRE.question}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">{([['Helps you', PRE.for, 'bg-[#e6ecf7]', 'text-court'], ['Could be used against you', PRE.against, 'bg-[#f7e4e4]', 'text-other']] as const).map(([h, list, bg, fg]) => <div key={h} className={`rounded-xl p-4 ${bg}`}><p className={`text-lg font-bold ${fg}`}>{h}</p><ul className="mt-2 grid gap-3">{list.slice(0, 2).map((x) => <li key={x.quote}><span className="font-body font-semibold">{x.name}</span><span className="block text-[15px]">{x.why}</span></li>)}</ul></div>)}</div></div>} />
         <Feature id="check" title="Find the fake case before your professor does" cta="Try this example" href="/check?example=1" demo={
           <ul className="grid gap-5">{STAMPS.map(([s, c, name, why]) => <li key={name}><span className="stamp" style={{ color: c }}>{s}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></li>)}</ul>} />
         <Feature id="read" title="Know how long tonight's reading will take" cta="Open a PDF" swap demo={

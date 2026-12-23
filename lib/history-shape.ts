@@ -1,9 +1,10 @@
 import type { Answer } from './answer-shape';
+import type { Precedent } from './precedent-shape';
 // What a saved check keeps: enough to read later, and none of the person's text.
 export const STATUSES = ['found', 'mismatch', 'notfound', 'unchecked'] as const;
 export type SavedCite = { cite: string; name: string | null; status: (typeof STATUSES)[number]; actual: string | null; caseId: string | null };
-export type SavedData = { cites?: SavedCite[]; answer?: Answer; total?: number; words?: number; pages?: number };
-export type Item = { id: number; kind: 'case' | 'check' | 'reading' | 'ask'; ref: string | null; title: string; data: SavedData | null; seen_at: string };
+export type SavedData = { cites?: SavedCite[]; answer?: Answer; precedent?: Precedent; total?: number; words?: number; pages?: number };
+export type Item = { id: number; kind: 'case' | 'check' | 'reading' | 'ask' | 'precedent'; ref: string | null; title: string; data: SavedData | null; seen_at: string };
 
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 const count = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < 10_000_000 ? (v as number) : 0);

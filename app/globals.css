@@ -44,6 +44,7 @@
   /* Buttons take the color of the tool whose page you are on. */
   main:has(> [data-tool='check']) { --c: #1f6b4a; --t: #e0f0e7; }
   main:has(> [data-tool='read']) { --c: #8a5a00; --t: #fbf0d5; }
+  main:has(> [data-tool='precedent']) { --c: #a33a12; --t: #fbe8de; }
   main:has(> [data-tool='both']) { --c: #8f1d2c; --t: #f7e4e4; }
   main:has(> [data-tool='ask']) { --c: #0e5a66; --t: #dceef0; }
   main:has(> [data-tool='flip']) { --c: #5f3a86; --t: #ece4f5; }

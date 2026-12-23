@@ -1,3 +1,6 @@
+import { findQuote, getInfo } from './db';
+import type { Point, Precedent } from './precedent-shape';
+
 // Sample answers drafted with an AI tool while building the site. Every quote is checked against the library
 // when the page loads and again in the tests.
 export type Quote = { id: string; text: string };
@@ -27,3 +30,16 @@ export const FLIP = {
     { label: 'The files are stored in the cloud', verdict: 'Stays the same', why: 'Reaching files that are not even on the phone goes further, not less far. The government itself gave up this point.', quote: { id: 'us-573-373', text: 'The United States concedes that the search incident to arrest exception may not be stretched to cover a search of files accessed remotely' } },
   ],
 };
+
+/** The same checked quotes, laid out the way a precedent search shows them. */
+export function samplePrecedent(): Precedent {
+  const tips = [
+    ['Start here. It is the rule both sides have to deal with.', 'Point to where and when the post was made.', 'Use it if the school says the post was rude or unpopular.'],
+    ['Agree, then show that none of the exceptions the Court listed fit your facts.', 'That case was about a speech at a school assembly. Yours happened off campus.', 'Eight Justices ruled the other way in this case. Say that the ruling is on your side.'],
+  ];
+  const side = (n: number): Point[] => BOTH_SIDES.sides[n].points.flatMap((p, i) => {
+    const c = getInfo(p.quote.id), at = c && findQuote(c.id, p.quote.text);
+    return c && at ? [{ id: c.id, name: c.name, cite: c.cite, year: c.year, page: at.page, type: at.type, author: at.author, quote: p.quote.text, why: p.say, tip: tips[n][i], cited: false, later: c.later }] : [];
+  });
+  return { about: 'A public high school suspended a student for a post made at home on a weekend. The student says the punishment broke the First Amendment.', question: BOTH_SIDES.question, you: BOTH_SIDES.sides[0].lead, them: BOTH_SIDES.sides[1].lead, for: side(0), against: side(1), turns: 'Look for proof of real disruption, threats or bullying aimed at particular people, and any link to a school activity.', warn: [] };
+}

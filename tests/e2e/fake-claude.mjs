@@ -6,6 +6,18 @@ const search = [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: 
 export const startClaude = (port) => http.createServer(async (req, res) => {
   let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw); calls.push(body);
   const q = body.messages[0].content;
+  if (body.output_config?.format) {
+    const reply = (o, stop = 'end_turn') => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o) }], stop_reason: stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } })); };
+    if (q.startsWith('<document>')) return /banana bread/.test(q) ? reply({ legal: false, about: '', question: '', you: '', them: '', cases: [], searches: [], same_case: '' }) : /cutoff/.test(q) ? reply('{"legal": tr', 'max_tokens')
+      : reply({ legal: true, about: 'A school suspended a student for a post.', question: /nothingfits/.test(q) ? 'Does nothingfits apply?' : 'Can a school punish a student for a post made at home?', you: 'The school went too far.', them: 'The post caused trouble at school.', cases: ['us-393-503', 'us-594-180', 'us-999-999', 'us-163-537'], searches: ['off-campus student speech', 'schoolhouse gate speech'], same_case: '' });
+    const n = (re) => { const all = [...q.matchAll(/<excerpt number="(\d+)" case="([^"]*)" speaker="([^"]*)">\n([\s\S]*?)\n<\/excerpt>/g)]; const m = all.find((x) => re.test(x[2])) ?? all[0]; return +m[1]; };
+    if (/nothingfits/.test(q)) return reply({ for: [{ excerpt: 1, quote: 'These words are not in any case at all, ever.', why: 'x', tip: '' }], against: [], turns: '' });
+    return reply({ for: [
+      { excerpt: n(/Tinker/), quote: 'It can hardly be argued that either students or teachers shed their constitutional rights to freedom of speech or expression at the schoolhouse gate.', why: 'Students keep speech rights at school.', tip: 'See Madeup v. Invented for more.' },
+      { excerpt: n(/Tinker/), quote: 'Students may say whatever they like and no school may ever stop them.', why: 'FAKEQUOTE', tip: '' },
+      { excerpt: 9999, quote: 'It can hardly be argued that either students or teachers shed their constitutional rights', why: 'BADNUMBER', tip: '' },
+    ], against: [{ excerpt: n(/Mahanoy/), quote: 'it was well settled that they still could discipline students for off-campus speech or conduct that had a proximate tendency to harm the school environment.', why: 'History supports the school.', tip: 'It is a dissent.' }], turns: 'Whether the post disrupted school. Under 999 F.3d 123 the school wins.' });
+  }
   if (/broken/.test(q)) { res.writeHead(500, { 'content-type': 'application/json' }); return res.end('{"type":"error","error":{"type":"api_error","message":"x"}}'); }
   let content = [{ type: 'text', text: 'Let me look.' }, ...search, { type: 'text', text: 'Jurors are picked at random.', citations: [cite('https://www.uscourts.gov/jury')] }, { type: 'text', text: '\n\nRules differ by state.' }], stop_reason = 'end_turn';
   if (/unsourced/.test(q)) content = [...search, { type: 'text', text: 'UNSOURCED claim.' }];

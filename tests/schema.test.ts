@@ -76,6 +76,11 @@ describe('account database', () => {
     await db.exec("insert into public.ask_log (asked_at) select date_trunc('month', now()) from generate_series(1, 151)");
     expect(await ask(B)).toBe('month');
     await db.exec("update public.ask_log set asked_at = now() - interval '32 days'"); expect(await ask(A)).toBe('ok');
+    const find = async (who: string | null) => (await as(who, 'select public.start_precedent() r')).rows[0].r;
+    for (let i = 0; i < 5; i++) expect(await find(A)).toBe('ok');
+    expect(await find(A)).toBe('day'); expect(await ask(B)).toBe('ok'); await expect(find(null)).rejects.toThrow(/permission denied/);
+    await db.exec("insert into public.ask_log (asked_at, kind) select date_trunc('month', now()), 'precedent' from generate_series(1, 195)"); expect(await find(B)).toBe('month'); expect(await ask(B)).toBe('ok');
+    await as(A, "select public.remember('precedent', 'Can a school do this?')");
     await as(A, "select public.remember('ask', 'What is a jury?', 'ask-jury')");
   });
   it('deletes only the person who asked, and everything tied to them', async () => {

@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { clearHistory, removeItem, switchHistory } from '@/app/auth/actions';
 import { AnswerView } from '@/components/answer';
+import { PrecedentView } from '@/components/precedent-view';
 import { When } from '@/components/history-parts';
 import { LaterTag, PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { getInfo } from '@/lib/db';
 import { everything } from '@/lib/history';
+import { refresh } from '@/lib/precedent-shape';
 import type { Item, SavedCite } from '@/lib/history-shape';
 
 export const metadata: Metadata = { title: 'My History' };
@@ -40,6 +42,7 @@ function Row({ item }: { item: Item }) {
         {item.kind === 'case' && item.ref ? <><Link className="link font-body text-lg" prefetch={false} href={`/cases/${item.ref}`}>{item.title}</Link><Later id={item.ref} /></> : <p className="font-body text-lg">{item.title}</p>}
         <p className="text-[15px] text-soft"><When iso={item.seen_at} />{facts.map((f) => `, ${f}`)}</p>
         {item.data?.answer && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the answer</summary><div className="pt-2 pb-3"><AnswerView answer={item.data.answer} id={`h${item.id}`} /></div></details>}
+        {item.data?.precedent && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={refresh(item.data.precedent)} /></div></details>}
         {cites.length > 0 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See {cites.length === 1 ? 'the result' : `all ${cites.length} results`}</summary><Cites list={cites} /></details>}
       </div>
       <Remove name="id" value={item.id} what={item.title} />
@@ -59,6 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const groups = [
     { title: 'My notes', rows: notes, none: <>Open <Link className="link" href="/cases">any case</Link> and choose Add notes.</> },
     { title: 'Cases I opened', rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
+    { title: 'Precedent I found', rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
     { title: 'Questions I asked', rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
     { title: 'Citation checks', rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },
     { title: 'Readings', rows: of('reading'), none: <>Open a PDF in <Link className="link" href="/read">Read with me</Link>, then choose Save to my history. We keep the results, not the file.</> },
@@ -68,7 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       <PageHead title="My History">Your notes, questions, cases and results in one place. We keep your latest 300 items.</PageHead>
       <div className="wrap"><div className="grid max-w-3xl gap-12">
         {(!all || problem) && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{all ? 'That did not work, so nothing was changed. Try again in a moment.' : 'We could not load your history. Reload the page in a moment.'}</p>}
-        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions and checks are not being saved. Notes and readings you save yourself still are.</p>}
+        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, precedent searches and checks are not being saved. Notes and readings you save yourself still are.</p>}
         {all && groups.map((g) => <section key={g.title}><h2 className="text-2xl font-semibold">{g.title}{g.rows.length > 0 && <span className="font-normal text-soft"> ({g.rows.length})</span>}</h2>{g.rows.length ? <List rows={g.rows} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
         {all && <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Your controls</h2>
           <div className="mt-4 flex flex-wrap items-start gap-3">

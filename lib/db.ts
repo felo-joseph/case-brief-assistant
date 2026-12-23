@@ -77,6 +77,26 @@ export function search(q: string, courtOnly = false, limit = 15): Hit[] {
   return [...found.values()].slice(0, limit);
 }
 
+export type Excerpt = { info: CaseInfo; type: OpinionType; author: string; page: string; text: string };
+/** The passages in these cases that best match the words given: up to three from the Court and two from anyone else. */
+export function bestPassages(ids: string[], words: string): Excerpt[] {
+  const terms = [...new Set((words.replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => t.toLowerCase()).filter((t) => t.length > 2 && !STOP.has(t)))].slice(0, 60);
+  if (!terms.length || !ids.length) return [];
+  const rows = db().prepare('SELECT p.case_id, p.op, p.a, p.b, bm25(passage_fts) s FROM passage_fts JOIN passages p ON p.id = passage_fts.rowid WHERE passage_fts MATCH ? AND p.case_id IN (SELECT value FROM json_each(?)) ORDER BY s LIMIT 1500').all(terms.map((t) => `"${t}"`).join(' OR '), JSON.stringify(ids));
+  const by = new Map<string, { info: CaseInfo; ops: Opinion[]; court: Excerpt[]; other: Excerpt[] }>();
+  for (const id of ids) { const c = getInfo(id); if (c) by.set(id, { info: c, ops: getOpinions(id)!, court: [], other: [] }); }
+  for (const r of rows) {
+    const k = by.get(r.case_id as string);
+    const op = k?.ops[r.op as number];
+    if (!k || !op || op.type === 'votes') continue;
+    const [list, max] = op.type === 'majority' || op.type === 'plurality' ? [k.court, 3] : [k.other, 2];
+    if (list.length >= max) continue;
+    const paras = op.paras.slice(r.a as number, (r.b as number) + 1).filter((p) => !p.gap);
+    if (paras.length) list.push({ info: k.info, type: op.type, author: op.author, page: paras[0].page, text: paras.map((p) => plain(p.text)).join('\n').slice(0, 2600) });
+  }
+  return [...by.values()].flatMap((k) => [...k.court, ...k.other]);
+}
+
 const norm = (s: string) => plain(s).replace(/[\u2018\u2019`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
 
 /** Finds an exact quote (spacing and quote-mark style aside) and says whose words they are. */

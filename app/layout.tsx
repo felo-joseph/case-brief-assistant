@@ -11,7 +11,7 @@ const source = Source_Serif_4({ subsets: ['latin'], variable: '--font-source' })
 
 export const metadata: Metadata = {
   title: { default: BRAND, template: `%s | ${BRAND}` },
-  description: 'A free study tool for pre-law and law students. Read Supreme Court cases, check that citations are real, and see both sides.',
+  description: 'A free study tool for pre-law and law students. Read Supreme Court cases, check that citations are real, and find precedent for and against your argument.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1c3768' };
 
