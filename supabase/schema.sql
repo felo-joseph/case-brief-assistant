@@ -193,6 +193,8 @@ alter table public.ask_log drop constraint if exists ask_log_kind_check;
 alter table public.ask_log add constraint ask_log_kind_check check (kind in ('ask', 'precedent', 'brief', 'practice', 'feedback', 'guidance', 'sort'));
 -- True when the site's own budget pays for it.
 alter table public.ask_log add column if not exists on_us boolean not null default true;
+-- True when nothing came of it on our side. It stops counting for that person, but the site's own budget still counts it.
+alter table public.ask_log add column if not exists returned boolean not null default false;
 create index if not exists ask_log_when on public.ask_log (asked_at);
 create index if not exists ask_log_who on public.ask_log (user_id, asked_at);
 alter table public.ask_log enable row level security;
@@ -223,11 +225,21 @@ begin
   perform pg_advisory_xact_lock(7401);
   pro := public.is_pro(me);
   on_us := p_new and not (pro and not (select gift or test from public.subscriptions where user_id = me));
-  if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then return 'mine'; end if;
+  if (select count(*) from public.ask_log l where l.kind = p_kind and l.user_id = me and not l.returned and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, case when pro then 'pro' else 'free' end) then return 'mine'; end if;
   if on_us and (select count(*) from public.ask_log l where l.kind = p_kind and l.on_us and l.asked_at >= date_trunc('month', now(), 'UTC')) >= public.plan_limit(p_kind, 'site') then return 'site'; end if;
   insert into public.ask_log (user_id, kind, on_us) values (me, p_kind, on_us);
   return 'ok';
 end $$;
+-- Gives back the newest use after a failure on our side, at most 10 times a month for each person. Only the server may call it.
+create or replace function public.give_back(p_user uuid, p_kind text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(7401);
+  if (select count(*) from public.ask_log where user_id = p_user and returned and asked_at >= date_trunc('month', now(), 'UTC')) >= 10 then return false; end if;
+  update public.ask_log set returned = true where id = (select id from public.ask_log where user_id = p_user and kind = p_kind and not returned and asked_at > now() - interval '10 minutes' order by id desc limit 1);
+  return found;
+end $$;
+revoke execute on function public.give_back(uuid, text) from public, anon, authenticated;
+grant execute on function public.give_back(uuid, text) to service_role;
 create or replace function public.my_usage() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   me uuid := auth.uid();
@@ -237,7 +249,7 @@ begin
   select * into s from public.subscriptions where user_id = me;
   return jsonb_build_object('pro', public.is_pro(me), 'gift', coalesce(s.gift, false), 'until', s.until, 'ending', coalesce(s.ending, false), 'billing', s.customer is not null,
     'told', (select wants_pro_at is not null from public.profiles where id = me),
-    'used', coalesce((select jsonb_object_agg(kind, n) from (select kind, count(*) n from public.ask_log where user_id = me and asked_at >= date_trunc('month', now(), 'UTC') group by kind) t), '{}'::jsonb));
+    'used', coalesce((select jsonb_object_agg(kind, n) from (select kind, count(*) n from public.ask_log where user_id = me and not returned and asked_at >= date_trunc('month', now(), 'UTC') group by kind) t), '{}'::jsonb));
 end $$;
 revoke execute on function public.start_use(text, boolean), public.my_usage(), public.plan_limit(text, text) from public, anon, authenticated;
 grant execute on function public.start_use(text, boolean), public.my_usage() to authenticated;

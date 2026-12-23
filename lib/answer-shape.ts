@@ -37,7 +37,7 @@ export function shape(blocks: Block[]): Answer | null {
       if (t.trim()) for (const r of refs) if (!p.refs.includes(r)) p.refs.push(r);
     });
   }
-  const clean = paras.map((p) => ({ text: p.text.replace(/^\s*[-*]\s+/gm, '').replace(/\*+|__|^#+\s*/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text);
+  const clean = paras.map((p) => ({ text: p.text.replace(/^\s*[-*]\s+/gm, '').replace(/\*+|__|^#+\s*/gm, '').replace(/\s*\u2014\s*/g, ', ').trim(), refs: p.refs })).filter((p) => p.text && p.text.length <= 2500).slice(0, 12); // far more than we ask for, so anything longer went wrong
   // The model writes MORE on its own line between the short answer and the detail.
   const at = clean.findIndex((p) => /^MORE\b:?(?:\s*\n|$)/.test(p.text));
   const kept = at < 0 ? clean : clean.slice(0, at);

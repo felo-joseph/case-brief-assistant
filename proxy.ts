@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { AUTH_ON, MARK, MARK_COOKIE, SUPABASE, isAuthCookie, safeCookie } from '@/lib/auth-config';
+import { patient } from '@/lib/supabase/fetch';
 import { PER_MINUTE, tooFast } from '@/lib/brake';
 
 const MOST = 1_000_000; // characters in any one request
@@ -20,13 +21,15 @@ export async function proxy(req: NextRequest) {
   const SLOW = 'That was a lot of requests in one minute. Wait a moment and try again.';
 
   if (!AUTH_ON || !req.cookies.getAll().some((c) => isAuthCookie(c.name))) {
-    if (counted && tooFast(address(), PER_MINUTE.address)) return stop(req, 429, SLOW);
+    const joining = /^\/(auth|login|signup)(\/|$)/.test(path);
+    if (counted && tooFast(joining ? `in:${address()}` : address(), joining ? PER_MINUTE.signIn : PER_MINUTE.address)) return stop(req, 429, SLOW);
     const res = NextResponse.next();
     if (req.cookies.has(MARK)) res.cookies.delete(MARK);
     return res;
   }
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(SUPABASE.url, SUPABASE.key, {
+    global: { fetch: patient },
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list, extra) => {

@@ -1,11 +1,11 @@
 import 'server-only';
 import Stripe from 'stripe';
-import { createClient } from '@supabase/supabase-js';
-import { AUTH_ON, SUPABASE } from './auth-config';
+import { AUTH_ON } from './auth-config';
+import { ADMIN_KEY, admin } from './supabase/admin';
 import { PRICE } from './plans';
 
 const env = process.env;
-const KEYS = { secret: env.STRIPE_SECRET_KEY ?? '', hook: env.STRIPE_WEBHOOK_SECRET ?? '', db: env.SUPABASE_SECRET_KEY ?? '' };
+const KEYS = { secret: env.STRIPE_SECRET_KEY ?? '', hook: env.STRIPE_WEBHOOK_SECRET ?? '', db: ADMIN_KEY };
 /** Stripe's test keys only accept made-up cards, so no money can move. */
 export const TEST = /^(sk|rk)_test_/.test(KEYS.secret);
 // Nobody can pay until the keys are set. Real payments also need the webhook, which is how we hear about renewals.
@@ -23,8 +23,7 @@ export function readEvent(body: string, signature: string) {
   if (!KEYS.hook) throw new Error('no webhook secret');
   return stripe().webhooks.constructEvent(body, signature, KEYS.hook);
 }
-/** Can change any row, so it is used only here and never with something a visitor typed. */
-export const admin = () => createClient(SUPABASE.url, KEYS.db, { auth: { persistSession: false, autoRefreshToken: false } });
+export { admin };
 
 export async function billingRow(userId: string): Promise<{ customer: string | null; subscription: string | null; status: string } | null> {
   const { data, error } = await admin().from('subscriptions').select('customer, subscription, status, test').eq('user_id', userId).maybeSingle();

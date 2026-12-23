@@ -1,6 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
 import { LIMITS, overLimit, type Start, type Use } from './plans';
+import { ADMIN_KEY, admin } from './supabase/admin';
+import { viewer } from './auth';
 import { supabase } from './supabase/server';
 
 export type Usage = { pro: boolean; gift: boolean; until: string | null; ending: boolean; billing: boolean; told: boolean; used: Record<Use, number> };
@@ -17,5 +19,12 @@ export async function startUse(kind: Use, fresh = true): Promise<{ ok: true } | 
   const r = data as Start;
   if (r === 'ok') return { ok: true };
   return { ok: false, status: 429, ...overLimit(kind, r, (await usage())?.pro ?? false) };
+}
+/** After a failure on our side, the use goes back to the person. Returns what to add to the message. */
+export async function giveBack(kind: Use): Promise<string> {
+  const { user } = await viewer();
+  if (!ADMIN_KEY || !user) return '';
+  const { data, error } = await admin().rpc('give_back', { p_user: user.id, p_kind: kind });
+  return !error && data === true ? ' This one did not count toward your plan.' : '';
 }
 export const left = (u: Usage, k: Use) => Math.max(0, LIMITS[u.pro ? 'pro' : 'free'][k] - (u.used[k] ?? 0));

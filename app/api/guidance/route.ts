@@ -5,7 +5,7 @@ import { MAX_STORY, MIN_STORY, isPlace } from '@/lib/guidance-limits';
 import { cleanHelp, cleanTopic } from '@/lib/guidance-shape';
 import { remember } from '@/lib/history';
 import { overLimit } from '@/lib/plans';
-import { left, startUse, usage } from '@/lib/usage';
+import { giveBack, left, startUse, usage } from '@/lib/usage';
 
 export const maxDuration = 120;
 const PROBLEM = {
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const go = await startUse('guidance');
     if (!go.ok) return say(go.status, go);
     const r = await explain(topic, b.place, cleanHelp(b.help));
-    if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] });
+    if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'declined' ? '' : await giveBack('guidance')) });
     return say(200, { guide: r.guide, saved: (await remember('guidance', topic, null, { guide: r.guide })) === true });
   }
   const story = typeof b.story === 'string' ? b.story.trim() : '';
@@ -40,5 +40,5 @@ export async function POST(req: Request) {
   const go = await startUse('sort');
   if (!go.ok) return say(go.status, go);
   const r = await sortStory(story, b.place, typeof b.answers === 'string' ? b.answers.trim().slice(0, 2000) : '');
-  return 'problem' in r ? say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] }) : say(200, r);
+  return 'problem' in r ? say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'busy' ? await giveBack('sort') : '') }) : say(200, r);
 }

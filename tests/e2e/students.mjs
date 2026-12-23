@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
-import { start } from './fake-supabase.mjs';
+import { start, state } from './fake-supabase.mjs';
+export { state };
 import { realRules } from './real-rules.mjs';
 import { pace, startClaude } from './fake-claude.mjs';
 import { startStripe, subs } from './fake-stripe.mjs';
@@ -11,12 +12,12 @@ export const PORT = 3100, SITE = `http://localhost:${PORT}`, DB = 'http://127.0.
 export const db = await realRules();
 const servers = [start(54399, db), startClaude(54398), startStripe(54397)];
 pace.ms = 150; // the real AI is not instant
-export const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: '600', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'pipe'] });
+export const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: process.env.RATE ?? '600', STRIPE_WEBHOOK_SECRET: 'whsec_test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'pipe'] });
 export const server = { errors: '' }; // the stand-in AI fails one issue on purpose, so that one line is expected
  next.stderr.on('data', (d) => { server.errors += String(d).replace(/^<claude-code-hint.*\n?/gm, '').replace(/^ai stopped early: max_tokens.*\n?/gm, ''); });
 export const times = [];
 export class Student {
-  constructor(i) { Object.assign(this, { i, jar: new Map(), email: `student${i}@school.test`, mark: `Zebra${String.fromCharCode(65 + i)}${i}`, role: ['undergrad', 'law', 'teacher', 'other'][i % 4] }); }
+  constructor(i) { Object.assign(this, { i, jar: new Map(), email: `student${i}@school.test`, mark: `Zebra${String.fromCharCode(65 + (i % 26))}${i}x`, role: ['undergrad', 'law', 'teacher', 'other'][i % 4] }); }
   async go(path, init = {}) {
     const t = performance.now();
     const r = await fetch(new URL(path, SITE), { redirect: 'manual', ...init, headers: { cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '), ...init.headers } });

@@ -2,7 +2,7 @@ import { viewer } from '@/lib/auth';
 import { ASK_ON, lookUp } from '@/lib/ask';
 import { remember } from '@/lib/history';
 import { badRequest, json, say } from '@/lib/api';
-import { startUse } from '@/lib/usage';
+import { giveBack, startUse } from '@/lib/usage';
 
 export const maxDuration = 60;
 const PROBLEM = {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const go = await startUse('ask');
   if (!go.ok) return say(go.status, go);
   const r = await lookUp(q.trim());
-  if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] });
+  if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'busy' || r.problem === 'nosource' ? await giveBack('ask') : '') });
   const saved = await remember('ask', q.trim(), null, { answer: r.answer });
   return say(200, { answer: r.answer, saved: saved === true });
 }

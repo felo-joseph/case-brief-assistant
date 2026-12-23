@@ -1,6 +1,6 @@
 // Stands in for the Claude API so tests cost nothing. The question picks the reply.
 import http from 'node:http';
-export const calls = [], pace = { ms: 0, fail: 0, junk: false };
+export const calls = [], pace = { ms: 0, fail: 0, junk: false, evil: false };
 const cite = (url) => ({ type: 'web_search_result_location', url, title: 'Jury service <b>', encrypted_index: 'x', cited_text: 'Jurors are picked at random.' });
 const search = [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } }, { type: 'web_search_tool_result', tool_use_id: 's1', content: [] }];
 export const startClaude = (port) => http.createServer(async (req, res) => {
@@ -30,6 +30,11 @@ export const startClaude = (port) => http.createServer(async (req, res) => {
   if (q.startsWith('Kind of situation:')) {
     const t = (text, url) => ({ type: 'text', text, ...(url ? { citations: [cite(url)] } : {}) }), GA = 'https://georgiacourts.gov/answer';
     content = [...search, t('@@OVERVIEW\n- '), t('A collector says a person owes money.', GA), t('\n@@DEADLINES\n- '), t('An answer is due within 30 days of service.', GA), t('\n- UNSOURCEDDATE says 5 days.\n- '), t('BADSTATE deadline.', 'https://www.nycourts.gov/x'), t('\n@@STEPS\n- People read the summons.\n- Under the Madeup Act they win.\n@@MATTERS\n- Records matter.\n@@LAWS\n- FAKELAW, Section 12.\n- '), t('The Civil Practice Act sets the time.', GA), t('\n@@ASK\n- When does the clock start?')];
+  }
+  if (pace.evil) { // links that run code, web page code in the text, and a reply far longer than asked for
+    const bad = '<img src=x onerror=alert(1)></script><script>alert(1)</script>', t = (text, url) => ({ type: 'text', text, ...(url ? { citations: [{ ...cite(url), title: bad }] } : {}) });
+    const lines = [['javascript:alert(1)', 'EVILLINK one.'], ['https://www.uscourts.gov.evil.test/x', 'EVILLINK two.'], ['https://user:pw@evil.test/uscourts.gov', 'EVILLINK three.'], ['http://169.254.169.254/latest', 'EVILLINK four.']].flatMap(([u, x]) => [t(x, u), t('\n- ')]);
+    content = q.startsWith('Kind of situation:') ? [...search, t('@@OVERVIEW\n- '), t(`Fine ${bad}.`, 'https://georgiacourts.gov/a'), t('\n@@DEADLINES\n- '), ...lines, t('x'.repeat(200_000)), t('\n@@STEPS\n- '), t('Read it.', 'https://georgiacourts.gov/a'), t('\n@@MATTERS\n- '), t('Records.', 'https://georgiacourts.gov/a'), t('\n@@LAWS\n- '), t('A law.', 'https://georgiacourts.gov/a'), t('\n@@ASK\n- When?')] : [...search, t(`Fine ${bad}.`, 'https://www.uscourts.gov/jury'), t('\n\n'), ...lines, t(`\n\n${'y'.repeat(200_000)}`)];
   }
   if (/unsourced/.test(q)) content = [...search, { type: 'text', text: 'UNSOURCED claim.' }];
   if (/badsite/.test(q)) content = [...search, { type: 'text', text: 'BADSITE claim.', citations: [cite('https://uscourts.gov.evil.test/x')] }];

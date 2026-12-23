@@ -3,7 +3,7 @@ import { viewer } from '@/lib/auth';
 import { BRIEF_ON, makeBrief, storedBrief } from '@/lib/brief';
 import { getInfo, type CaseInfo } from '@/lib/db';
 import { briefFor, remember } from '@/lib/history';
-import { startUse } from '@/lib/usage';
+import { giveBack, startUse } from '@/lib/usage';
 
 export const maxDuration = 60;
 export async function POST(req: Request) {
@@ -32,7 +32,7 @@ async function make(c: CaseInfo, userId: string): Promise<Reply> {
   const go = await startUse('brief', !old);
   if (!go.ok) return { status: go.status, body: go };
   const brief = old ?? (await makeBrief(c.id));
-  if (!brief) return { status: 502, body: { error: 'We could not make a brief we trust for this case. Try again in a moment.' } };
+  if (!brief) return { status: 502, body: { error: `We could not make a brief we trust for this case. Try again in a moment.${await giveBack('brief')}` } };
   const saved = await remember('brief', `${c.name}, ${c.cite}`, `brief-${c.id}`, { brief });
   return { status: 200, body: { brief, saved: saved === true } };
 }

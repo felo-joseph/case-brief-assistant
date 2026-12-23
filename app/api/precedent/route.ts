@@ -4,7 +4,7 @@ import { PRECEDENT_ON, findPrecedent } from '@/lib/precedent';
 import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
 import { badRequest, json, say } from '@/lib/api';
 import { DOC_CHARS } from '@/lib/plans';
-import { startUse, usage } from '@/lib/usage';
+import { giveBack, startUse, usage } from '@/lib/usage';
 
 export const maxDuration = 60;
 const PROBLEM = {
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const go = await startUse('precedent');
   if (!go.ok) return say(go.status, go);
   const r = await findPrecedent(b.text.trim(), b.side as Side, typeof b.focus === 'string' ? b.focus.trim().slice(0, 300) : '', DOC_CHARS[plan?.pro ? 'pro' : 'free']);
-  if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] });
+  if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'busy' ? await giveBack('precedent') : '') });
   const saved = await remember('precedent', r.precedent.question, null, { precedent: r.precedent });
   return say(200, { precedent: r.precedent, saved: saved === true });
 }

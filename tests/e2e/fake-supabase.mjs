@@ -5,7 +5,7 @@ import { generateKeyPairSync, randomUUID, sign, createHash } from 'node:crypto';
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256', use: 'sig', key_ops: ['verify'] };
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), emails: new Map(), limit: 'ok', broken: false, ttl: 3600 };
+export const state = { users: new Map(), profiles: new Map(), codes: new Map(), refresh: new Map(), reports: [], history: [], notes: [], uses: [], subs: new Map(), emails: new Map(), limit: 'ok', broken: false, down: '', ttl: 3600 };
 const base = (port) => `http://127.0.0.1:${port}`;
 // With a database, rows and limits follow the real supabase/schema.sql instead of the shortcuts below.
 export function start(port, db) {
@@ -15,6 +15,9 @@ export function start(port, db) {
   const make = (email, password, ok) => { const u = { id: randomUUID(), email, password, ok }; state.users.set(u.id, u); state.profiles.set(u.id, { id: u.id, email, name: null, role: null, school: null, wants_email: false, save_history: true, created_at: new Date().toISOString() }); return u; };
   const by = (email) => [...state.users.values()].find((u) => u.email === email);
   return http.createServer(async (req, res) => {
+    if (state.down === 'cut') return req.socket.destroy();
+    if (state.down === 'error') { res.writeHead(503, { 'Content-Type': 'application/json' }); return res.end('{"message":"x"}'); }
+    if (state.down === 'hang') return;
     const u = new URL(req.url, base(port)); let raw = ''; for await (const c of req) raw += c; const body = raw ? JSON.parse(raw) : {};
     const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json', 'x-supabase-api-version': '2024-01-01' }); res.end(o === undefined ? '' : JSON.stringify(o)); };
     const sub = () => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { return null; } }; // like the real one, a deleted person's pass still works until it runs out

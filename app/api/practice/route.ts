@@ -4,7 +4,7 @@ import { askLikeAJudge, judgeAnswer } from '@/lib/practice';
 import { MAX_ANSWER, caseNames, cleanResult } from '@/lib/practice-shape';
 import { PRECEDENT_ON } from '@/lib/precedent';
 import { namesAnother, tidy } from '@/lib/precedent-shape';
-import { startUse } from '@/lib/usage';
+import { giveBack, startUse } from '@/lib/usage';
 
 export const maxDuration = 60;
 const BUSY = 'The judge did not answer. Wait a moment and try again.';
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const go = await startUse('practice');
     if (!go.ok) return say(go.status, go);
     const questions = await askLikeAJudge(p);
-    return questions ? say(200, { questions }) : say(502, { error: BUSY });
+    return questions ? say(200, { questions }) : say(502, { error: BUSY + (await giveBack('practice')) });
   }
   const question = tidy(b.question, 400);
   const answer = typeof b.answer === 'string' ? b.answer.trim() : '';
@@ -29,5 +29,5 @@ export async function POST(req: Request) {
   const go = await startUse('feedback');
   if (!go.ok) return say(go.status, go);
   const feedback = await judgeAnswer(p, question, answer);
-  return feedback ? say(200, { feedback }) : say(502, { error: BUSY });
+  return feedback ? say(200, { feedback }) : say(502, { error: BUSY + (await giveBack('feedback')) });
 }

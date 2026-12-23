@@ -62,7 +62,8 @@ export function findCites(input: string): { cites: FoundCite[]; others: OtherCit
     seen.add(id);
     cites.push({ raw: `${m[1]} ${info.label} ${m[3]}`, name, vol: +m[1], reporter: info.label, page: +m[3], year: year ? +year : null });
   }
-  for (const m of text.matchAll(/\d+ (?:U\.? ?S\.? ?C\.?|C\.? ?F\.? ?R\.?)(?: ?A\.?)? ?§* ?[\d.]+[\w()]*/g)) others.push({ raw: m[0], why: 'statute' });
+  // At most four digits, and never from the middle of a number. Without that, a page of digits froze the server.
+  for (const m of text.matchAll(/(?<!\d)\d{1,4} (?:U\.? ?S\.? ?C\.?|C\.? ?F\.? ?R\.?)(?: ?A\.?)? ?§* ?[\d.]+[\w()]*/g)) others.push({ raw: m[0], why: 'statute' });
   return { cites, others };
 }
 

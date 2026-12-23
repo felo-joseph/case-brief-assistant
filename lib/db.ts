@@ -39,17 +39,17 @@ export function getOpinions(id: string): Opinion[] | null {
   return ops;
 }
 export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
-export const countCases = () => db().prepare('SELECT count(*) n FROM cases').get()!.n as number;
-export const countCites = () => db().prepare('SELECT count(*) n FROM us').get()!.n as number;
-export const countCourts = () => Object.fromEntries((['us', 'fed', 'state'] as const).map((f) => [f, allCases().filter((c) => fromOf(c) === f).length])) as Record<From, number>;
+// The library never changes while the site is running, so these are worked out once and kept.
+const once = <T>(make: () => T) => { let kept: T | undefined; return () => (kept ??= make()); };
+export const countCases = once(() => db().prepare('SELECT count(*) n FROM cases').get()!.n as number);
+export const countCites = once(() => db().prepare('SELECT count(*) n FROM us').get()!.n as number);
+export const countCourts = once(() => Object.fromEntries((['us', 'fed', 'state'] as const).map((f) => [f, allCases().filter((c) => fromOf(c) === f).length])) as Record<From, number>);
 /** The case in our library that starts at this citation, if we have it. */
 export function byCite(reporter: string, vol: number, page: number): CaseInfo | null {
   for (const s of reporterInfo(reporter)?.slugs ?? []) { const c = getInfo(`${s}-${vol}-${page}`); if (c) return c; }
   return null;
 }
-export function allCases(): CaseInfo[] {
-  return db().prepare(`SELECT ${COLS} FROM cases ORDER BY name COLLATE NOCASE`).all().map(info);
-}
+export const allCases: () => readonly CaseInfo[] = once(() => db().prepare(`SELECT ${COLS} FROM cases ORDER BY name COLLATE NOCASE`).all().map(info));
 
 const tokens = (q: string) => q.replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}]+/gu)?.slice(0, 24) ?? [];
 const STOP = new Set('a an and are as at be by can do does for from how if in is it of on or that the their this to v was were what when where which who why with you your about case cases law court'.split(' '));
