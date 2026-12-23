@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: BRAND, type: 'website', images: [{ url: '/photos/facade.jpg', alt: 'The front of the U.S. Supreme Court building' }] },
   twitter: { card: 'summary_large_image' },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1c3768' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#12264f' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
