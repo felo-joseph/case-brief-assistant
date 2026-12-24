@@ -23,8 +23,9 @@ Do these in order. Never paste a key, password or card number in a chat.
 
 ## 2. Activate Stripe
 - [ ] In Stripe, leave the sandbox and finish the business, identity and bank questions.
-- [ ] Under **Settings > Business > Branding**, add the logo and color. Under **Public details**, add a support email.
-- [ ] Under **Settings > Billing > Customer portal**, in live mode: allow canceling at the end of the billing period, turn **Pause** off, and save.
+- [x] Under **Settings > Business > Branding**, add the logo and color. Done December 23, 2026.
+- [ ] Under **Public details**, add a support email.
+- [x] Under **Settings > Billing > Customer portal**, in live mode: allow canceling at the end of the billing period, turn **Pause** off, and save. Done December 23, 2026.
 
 ## 3. Turn on billing emails
 - [ ] Make a free account at https://resend.com (100 emails a day). Add your domain and the DNS records it gives you, and wait for "Verified".
@@ -46,7 +47,7 @@ Under **Developers > Webhooks**, in live mode, add `https://your-site/api/billin
 
 Without the invoice and refund events there are no receipts, no failed payment emails, no yearly reminders and no refund emails.
 
-Then open **[Settings > Billing > Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic)** and set **Upcoming renewal events** to 30 days. California asks for a yearly reminder 15 to 45 days ahead. Leave Stripe's own upcoming renewal email off, or people get two.
+Then open **[Settings > Billing > Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic)** and set **Upcoming renewal events** to 30 days. California asks for a yearly reminder 15 to 45 days ahead. Leave Stripe's own upcoming renewal email off, or people get two. Both set in the live account on December 23, 2026.
 
 ## 5. Switch the keys
 - [ ] In Vercel, for **Production** only: `STRIPE_SECRET_KEY` (starts with `sk_live_`), `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY`. Pro stays off until all three are there.
