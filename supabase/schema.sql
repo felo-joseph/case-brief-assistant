@@ -366,12 +366,14 @@ end $$;
 revoke execute on function public.save_brief_mark(text, text, text, int, text) from public, anon;
 grant execute on function public.save_brief_mark(text, text, text, int, text) to authenticated;
 -- Files a case under a course. "con law" and "Con Law" are the same course.
+-- Part of Pro. When Pro ends the courses stay saved, but none can be added to.
 create or replace function public.save_course(p_case text, p_course text) returns void language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := auth.uid();
   clean text := regexp_replace(btrim(p_course), '\s+', ' ', 'g');
 begin
   if me is null then raise exception 'not signed in'; end if;
+  if not public.is_pro(me) then raise exception 'courses are part of Pro'; end if;
   clean := coalesce((select course from public.case_courses where user_id = me and lower(course) = lower(clean) limit 1), clean);
   if (select count(*) from public.case_courses where user_id = me) >= 5000 then raise exception 'too many courses'; end if;
   insert into public.case_courses (user_id, case_id, course) values (me, p_case, clean) on conflict do nothing;
@@ -384,6 +386,7 @@ declare
 begin
   if me is null then raise exception 'not signed in'; end if;
   if clean <> '' then
+    if not public.is_pro(me) then raise exception 'courses are part of Pro'; end if;
     clean := coalesce((select course from public.case_courses where user_id = me and lower(course) = lower(clean) and course <> p_from limit 1), clean);
     if clean = p_from then return; end if;
     insert into public.case_courses (user_id, case_id, course) select me, case_id, clean from public.case_courses where user_id = me and course = p_from on conflict do nothing;

@@ -25,7 +25,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-3 flex items-baseline gap-2"><span className="font-display text-6xl leading-none font-extrabold">$0</span><span className="text-lg">for good</span></p>
         <p className="mt-6 font-bold">Every month</p>
         <Numbers plan="free" />
-        <ul className="mt-5 grid gap-2"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit, one PDF at a time</Tick><Tick>Highlight cases, take notes and sort them by course</Tick></ul>
+        <ul className="mt-5 grid gap-2"><Tick>Read all {cases.toLocaleString('en-US')} cases in full</Tick><Tick>Check citations with no monthly limit, one PDF at a time</Tick><Tick>Highlight cases and take notes</Tick></ul>
         <p className="mt-6">{now ? <span className="font-bold">{now.pro ? 'Included in your Pro plan' : 'This is your plan now'}</span> : member ? <Link prefetch={false} className="btn-quiet w-full" href="/account">See what you have used</Link> : <Link prefetch={false} className="btn min-h-14 w-full text-lg" href="/signup">Sign up free</Link>}</p>
       </section>
       <section aria-label="Pro plan" className="relative overflow-clip aura rounded-3xl p-6 shadow-2xl sm:p-8">
@@ -36,7 +36,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-6xl leading-none font-extrabold">${year ? PRICE.year : PRICE.month}</span><span className="text-lg">{year ? `a year, so you save $${PRICE.month * 12 - PRICE.year}` : 'a month'}</span></p>
         <p className="mt-5 font-bold">Every month</p>
         <Numbers plan="pro" />
-        <ul className="mt-5 grid gap-2"><Tick>Everything in Free, plus papers up to 40,000 words</Tick><Tick>Check {PAPERS.pro} papers for fake citations at once</Tick></ul>
+        <ul className="mt-5 grid gap-2"><Tick>Everything in Free, plus papers up to 40,000 words</Tick><Tick>My Courses, to sort your cases by class</Tick><Tick>Check {PAPERS.pro} papers for fake citations at once</Tick></ul>
         <div className="mt-6">
           {onSale && test && !now?.pro && <p role="note" className="mb-3 text-[15px]"><strong>Test mode. No real money moves.</strong> Do not use a real card. Type 4242 4242 4242 4242, any future date and any three digits.</p>}
           {onSale && !now?.pro && <p className="mb-4 text-[15px]">You pay ${year ? `${PRICE.year} today and every year` : `${PRICE.month} today and every month`} until you cancel. Cancel in two clicks on your billing page. <Link prefetch={false} className="underline underline-offset-4" href="/terms#paying">Terms</Link></p>}

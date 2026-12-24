@@ -128,25 +128,25 @@ export async function removeCase(f: FormData) {
   const sb = await supabase(), id = text(f, 'case', 30);
   const done = await Promise.all([sb.from('history').delete().eq('user_id', user.id).eq('ref', `brief-${id}`), sb.from('marks').delete().eq('user_id', user.id).eq('case_id', id), sb.from('notes').delete().eq('user_id', user.id).eq('case_id', id), sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id)]);
   if (done.some((r) => r.error)) redirect('/history?problem=1');
-  revalidatePath('/history'); revalidatePath('/courses');
+  revalidatePath('/history'); revalidatePath('/cases/courses');
 }
-/** Adds a case to a course, or takes it out when `off` is set. */
+/** Adds a case to a course, or takes it out when `off` is set. Adding is part of Pro, and the database checks that too. */
 export async function fileCase(_: FormState, f: FormData): Promise<FormState> {
   const { user } = await viewer();
   if (!user) return { error: 'Log in again to change this.' };
   const id = getInfo(text(f, 'case', 30))?.id, off = text(f, 'off', 60), course = text(f, 'into', 60) || text(f, 'course', 60), sb = await supabase();
   if (!id || (!off && !course)) return { error: 'Type a course name first.' };
   const { error } = off ? await sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id).eq('course', off) : await sb.rpc('save_course', { p_case: id, p_course: course });
-  if (error) return { error: 'We could not save that. Try again in a moment.' };
-  revalidatePath(`/cases/${id}`); revalidatePath('/history'); revalidatePath('/courses');
+  if (error) return { error: /part of Pro/.test(error.message) ? 'My Courses is part of Pro.' : 'We could not save that. Try again in a moment.' };
+  revalidatePath(`/cases/${id}`); revalidatePath('/history'); revalidatePath('/cases/courses');
   return {};
 }
 export async function renameCourse(f: FormData) {
-  if (!(await viewer()).user) redirect('/login?next=/courses');
+  if (!(await viewer()).user) redirect('/login?next=/cases/courses');
   const to = f.get('drop') === '1' ? '' : text(f, 'to', 60);
   if (!to && f.get('drop') !== '1') return;
   const { error } = await (await supabase()).rpc('rename_course', { p_from: text(f, 'from', 60), p_to: to });
-  redirect(error ? '/courses?problem=1' : to ? `/courses?name=${encodeURIComponent(to.replace(/\s+/g, ' '))}` : '/courses');
+  redirect(error ? '/cases/courses?problem=1' : to ? `/cases/courses?name=${encodeURIComponent(to.replace(/\s+/g, ' '))}` : '/cases/courses');
 }
 export async function clearHistory() {
   const { user } = await viewer();

@@ -4,10 +4,12 @@ import { redirect } from 'next/navigation';
 import { fileCase, renameCourse } from '@/app/auth/actions';
 import { Rows, named } from '@/app/history/saved';
 import { AddSaved } from '@/components/courses';
+import { CaseTabs } from '@/components/case-tabs';
 import { PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { courseHref } from '@/lib/courses';
 import { myCases } from '@/lib/history';
+import { usage } from '@/lib/usage';
 
 export const metadata: Metadata = { title: 'My Courses' };
 const cases = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'case' : 'cases'}`;
@@ -15,19 +17,21 @@ const cases = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'case' : 
 export default async function Page({ searchParams }: { searchParams: Promise<{ name?: string | string[]; problem?: string }> }) {
   const p = await searchParams, asked = typeof p.name === 'string' ? p.name : '';
   const { user } = await viewer();
-  if (!user) redirect(`/login?next=${encodeURIComponent(asked ? courseHref(asked) : '/courses')}`);
-  const all = await myCases();
+  if (!user) redirect(`/login?next=${encodeURIComponent(asked ? courseHref(asked) : '/cases/courses')}`);
+  const [all, plan] = await Promise.all([myCases(), usage()]);
+  // Someone whose Pro ended, or a free member with the address, sees why it is closed. Nothing is deleted.
+  if (plan && !plan.pro) return <><PageHead id="cases" steps={false} title="My Courses">Every case you saved, sorted by class.</PageHead><div className="wrap"><aside aria-label="Pro" className="max-w-4xl aura rounded-3xl p-6 sm:p-8"><h2 className="text-3xl font-extrabold">My Courses is part of Pro</h2><p className="mt-2 max-w-[52ch] text-lg">Sort your cases by class and open each class in one click.{all?.some((k) => k.courses.length) && ' The courses you already made are saved, and they come back with Pro.'} Your highlights, notes and briefs are in <Link className="underline underline-offset-4" prefetch={false} href="/history">My History</Link> on any plan.</p><p className="mt-5"><Link prefetch={false} className="btn bg-ink!" href="/pricing">See what Pro includes</Link></p></aside></div></>;
   const by = new Map<string, NonNullable<typeof all>>(); for (const k of all ?? []) for (const c of k.courses) by.set(c, [...(by.get(c) ?? []), k]);
   const mine = [...by.keys()].sort((a, b) => a.localeCompare(b)), loose = (all ?? []).filter((k) => !k.courses.length);
   const name = mine.find((c) => c === asked) ?? mine.find((c) => c.toLowerCase() === asked.toLowerCase()) ?? asked;
   const here = by.get(name), rest = here ? all!.filter((k) => !k.courses.includes(name)).filter((k) => named(k.case_id).href).map((k) => ({ id: k.case_id, name: named(k.case_id).name })) : [];
   return (
     <>
-      <PageHead title="My Courses">Every case you saved, sorted by class.</PageHead>
+      <PageHead id="cases" steps={false} title="My Courses" tabs={<CaseTabs at="courses" />}>Every case you saved, sorted by class.</PageHead>
       <div className="wrap"><div className={here ? 'max-w-4xl' : ''}>
         {(!all || p.problem) && <p role="alert" className="mb-8 rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{all ? 'That did not work, so nothing was changed. Try again in a moment.' : 'We could not load your courses. Reload the page in a moment.'}</p>}
         {here ? <>
-          <p><Link className="link inline-flex min-h-11 items-center" href="/courses">All my courses</Link></p>
+          <p><Link className="link inline-flex min-h-11 items-center" href="/cases/courses">All my courses</Link></p>
           <h2 className="mt-2 text-3xl [overflow-wrap:anywhere] sm:text-4xl">{name}</h2><p className="mt-2 text-lg text-soft">{cases(here.length)}</p>
           <Rows rows={here} mine={mine} course={name} />
           <section className="mt-10"><h3 className="text-2xl font-semibold">Add more cases</h3>

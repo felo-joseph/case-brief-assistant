@@ -15,12 +15,12 @@ function Title({ id, to }: { id: string; to: string }) {
   const c = named(id);
   return c.href ? <><Link className="link font-body text-xl" prefetch={false} href={`${c.href}${to}`}>{c.name}</Link>{c.later.length > 0 && <> <LaterTag later={c.later} /></>}</> : <p className="font-body text-xl">{c.name}</p>;
 }
-function Row({ k, mine, course }: { k: Kept; mine: string[]; course?: string }) {
+function Row({ k, mine, course }: { k: Kept; mine: string[] | null; course?: string }) {
   const { name } = named(k.case_id), has = [k.brief && 'Brief', k.marks > 0 && many(k.marks, 'highlight or comment', 'highlights and comments'), k.note && 'Notes'].filter(Boolean);
   return (
     <li className="py-4">
       <Title id={k.case_id} to={k.marks > 0 ? '#opinion' : k.brief ? '#brief' : k.note ? '#notes' : ''} />
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-soft"><span>{has.length ? `${has.join(', ')}. ` : ''}<When iso={k.at} /></span>{k.courses.map((c) => <Link key={c} prefetch={false} href={courseHref(c)} className="rounded-md bg-[#e8eafc] px-2 font-semibold text-ink underline-offset-4 hover:underline [overflow-wrap:anywhere]">{c}</Link>)}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-soft"><span>{has.length ? `${has.join(', ')}. ` : ''}<When iso={k.at} /></span>{mine && k.courses.map((c) => <Link key={c} prefetch={false} href={courseHref(c)} className="rounded-md bg-[#e8eafc] px-2 font-semibold text-ink underline-offset-4 hover:underline [overflow-wrap:anywhere]">{c}</Link>)}</p>
       <div className="mt-1 grid gap-x-6 sm:flex sm:flex-wrap">
         {(k.marks > 0 || k.note) && <details className="group min-w-0 open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See highlights and notes</summary>
           <div className="max-w-[68ch] pt-1 pb-3 [overflow-wrap:anywhere]">
@@ -28,23 +28,23 @@ function Row({ k, mine, course }: { k: Kept; mine: string[]; course?: string }) 
             {k.latest.length > 0 && <ul className="grid gap-3">{k.latest.map((m) => <li key={m.id}><p className="border-l-4 border-line pl-3"><span className="sr-only">{STYLE_NAME[m.style]}: </span><span className={m.style === 'underline' ? 'underline decoration-other decoration-2 underline-offset-4' : ''} style={isColor(m.style) ? { background: COLORS[m.style] } : undefined}>{m.quote}</span></p>{m.note && <p className="mt-1 pl-4 font-semibold whitespace-pre-line">{m.note}</p>}</li>)}</ul>}
             {k.marks > k.latest.length && <p className="mt-3"><Link className="link" prefetch={false} href={`/cases/${k.case_id}#opinion`}>See all {k.marks} on the case</Link></p>}
           </div></details>}
-        <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">{k.courses.length ? 'Change courses' : 'Add to a course'}</summary><div className="pt-1 pb-3"><CourseBox action={fileCase} caseId={k.case_id} name={name} courses={k.courses} mine={mine} /></div></details>
-        {course ? <TakeOut action={fileCase} course={course} caseId={k.case_id} name={name} /> : <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-soft">Remove<span className="sr-only"> {name}</span></summary><form action={removeCase} className="max-w-md pb-3"><input type="hidden" name="case" value={k.case_id} /><p>This removes {has.length ? `${[k.brief && 'the brief', k.marks > 0 && many(k.marks, 'highlight or comment', 'highlights and comments'), k.note && 'your notes'].filter(Boolean).join(', ')} and its place in your courses` : 'it from your courses'}. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, remove it</button></form></details>}
+        {mine && <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">{k.courses.length ? 'Change courses' : 'Add to a course'}</summary><div className="pt-1 pb-3"><CourseBox action={fileCase} caseId={k.case_id} name={name} courses={k.courses} mine={mine} /></div></details>}
+        {course ? <TakeOut action={fileCase} course={course} caseId={k.case_id} name={name} /> : <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-soft">Remove<span className="sr-only"> {name}</span></summary><form action={removeCase} className="max-w-md pb-3"><input type="hidden" name="case" value={k.case_id} /><p>This removes {has.length ? `${[k.brief && 'the brief', k.marks > 0 && many(k.marks, 'highlight or comment', 'highlights and comments'), k.note && 'your notes'].filter(Boolean).join(', ')}${k.courses.length ? ' and its place in your courses' : ''}` : 'it from your courses'}. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, remove it</button></form></details>}
       </div>
     </li>
   );
 }
 const FIRST = 15;
-/** One row for each case someone kept something about. Inside a course, a case can be taken out but not erased. */
-export function Rows({ rows, mine, course }: { rows: Kept[]; mine: string[]; course?: string }) {
+/** One row for each case someone kept something about. `mine` is null without Pro, which hides courses. Inside a course, a case can be taken out but not erased. */
+export function Rows({ rows, mine, course }: { rows: Kept[]; mine: string[] | null; course?: string }) {
   const list = (r: Kept[]) => r.map((k) => <Row key={k.case_id} k={k} mine={mine} course={course} />);
   return <><ul className="mt-4 divide-y divide-line border-y border-line">{list(rows.slice(0, FIRST))}</ul>{rows.length > FIRST && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Show {rows.length - FIRST} more</summary><ul className="divide-y divide-line border-y border-line">{list(rows.slice(FIRST))}</ul></details>}</>;
 }
-export function MyCases({ all }: { all: Kept[] }) {
-  const mine = [...new Set(all.flatMap((k) => k.courses))].sort((a, b) => a.localeCompare(b));
+export function MyCases({ all, pro }: { all: Kept[]; pro: boolean }) {
+  const mine = pro ? [...new Set(all.flatMap((k) => k.courses))].sort((a, b) => a.localeCompare(b)) : null;
   return (
-    <section aria-label="My cases"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-3xl">My cases</h2><Link prefetch={false} href="/courses" className="btn-quiet px-5">{mine.length ? `My Courses (${mine.length})` : 'My Courses'}</Link></div>
-      {!all.length ? <p className="mt-2 text-lg text-soft">Cases you highlight, briefs you get, notes you write and cases you add to a course are kept here. <Link className="link" href="/cases">Find a case</Link></p> : <><SearchForm /><Rows rows={all} mine={mine} /></>}
+    <section aria-label="My cases"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-3xl">My cases</h2>{mine && <Link prefetch={false} href="/cases/courses" className="btn-quiet px-5">{mine.length ? `My Courses (${mine.length})` : 'My Courses'}</Link>}</div>
+      {!all.length ? <p className="mt-2 text-lg text-soft">Cases you highlight, briefs you get and notes you write are kept here. <Link className="link" href="/cases">Find a case</Link></p> : <><SearchForm /><Rows rows={all} mine={mine} /></>}
     </section>
   );
 }

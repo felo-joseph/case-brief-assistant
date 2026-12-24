@@ -47,24 +47,24 @@ try {
     const q = judge.questions[0].q, answer = `Because Tinker protects what ${s.mark} said.`; const notes = await Promise.all(Array.from({ length: 6 }, () => s.post('/api/practice', { precedent, question: q, answer }))); assert.deepEqual(tally(notes), { 200: 5, 429: 1 });
     assert.equal((await s.post('/api/history', { kind: 'practice', question: precedent.question, turns: [{ q, answer, feedback: notes.find((n) => n.feedback).feedback }] })).saved, true);
   }));
-  await step('everyone marks up an opinion, files it under a course and finds it again', () => each(async (s) => {
-    const id = 'us-393-503', h = await s.page(`/cases/${id}`); assert.match(h, /Your highlights and comments/); assert.match(h, /Save to a course/);
+  await step('everyone marks up an opinion and finds it again, with no courses on Free', () => each(async (s) => {
+    const id = 'us-393-503', h = await s.page(`/cases/${id}`); assert.match(h, /Your highlights and comments/); assert.doesNotMatch(h, /Save to a course/); assert.doesNotMatch(await s.page('/cases'), /My Courses/); assert.match(await s.page('/cases/courses'), /My Courses is part of Pro/);
     const put = (b) => s.post('/api/marks', { case: id, id: null, style: 'yellow', quote: 'the student', start: 3, note: '', ...b });
     const one = await put({}), two = await put({ style: 'note', note: `Ask ${s.mark} about vests` }); assert.equal(one.status, 200, JSON.stringify(one)); assert.equal((await put({ id: one.id, style: 'pink' })).id, one.id);
     const other = await put({ case: 'us-410-113' }); assert.equal(other.status, 200, 'an opinion can be marked up without a brief'); await s.post('/api/marks', { remove: other.id }); assert.equal((await put({ case: 'us-0-0' })).status, 400); assert.equal((await put({ style: 'red' })).status, 400); assert.equal((await s.go('/api/marks', { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, body: '{}' })).status, 403);
     const onBrief = await put({ brief: true, quote: 'armbands' }); assert.equal(onBrief.status, 200, 'a saved brief can be marked up too'); assert.equal((await put({ id: onBrief.id, style: 'blue', brief: true })).id, onBrief.id); await s.post('/api/marks', { remove: onBrief.id }); assert.equal((await put({ case: 'us-410-113', brief: true })).status, 409); assert.match(h, /View brief/);
-    const course = `Con Law ${s.mark}`; assert((await s.form(`/cases/${id}`, 'name="course"', { course })).status < 400); let mine = await s.page('/history'); assert(mine.includes(course)); assert(mine.includes(`Ask ${s.mark} about vests`)); assert.match(mine, /2 highlights and comments/);
-    assert.match(await s.page(`/courses?name=${encodeURIComponent(course)}`), /Rename or remove this course/); const next = '/cases/us-410-113'; assert((await s.page(next)).includes(course), 'a saved course is offered on the next case'); assert((await s.form(next, 'name="into"', {})).status < 400); assert.match(await s.page('/courses'), /2 cases/); assert((await s.form(`/courses?name=${encodeURIComponent(course)}`, 'value="us-410-113"/><input type="hidden" name="off"', {})).status < 400); assert.match(await s.page('/courses'), /1 case</); const found = await s.page('/history?q=vests'); assert.match(found, /In your highlights and comments/); assert.match(await s.page('/history?q=nosuchword'), /Nothing in your briefs/);
+    const mine0 = await s.page('/history'); assert(mine0.includes(`Ask ${s.mark} about vests`)); assert.match(mine0, /2 highlights and comments/); assert.doesNotMatch(mine0, /My Courses|Add to a course/); let mine;
+    const found = await s.page('/history?q=vests'); assert.match(found, /In your highlights and comments/); assert.match(await s.page('/history?q=nosuchword'), /Nothing in your briefs/);
     assert.match(await s.page('/history?q=armband%20student'), /Search my cases/); await s.form('/history', 'Yes, clear it', {}); mine = await s.page('/history'); assert(mine.includes(`Ask ${s.mark} about vests`), 'clearing recent activity kept the marks');
     assert.equal((await s.post('/api/marks', { remove: one.id })).status, 200); assert.match(await s.page('/history'), /1 highlight or comment/); assert(two.id);
-    if (s === shopper) { await s.form('/history', 'value="us-393-503"/><p>', {}); assert(!(await s.page('/history')).includes(course)); }
+    if (s === shopper) { await s.form('/history', 'value="us-393-503"/><p>', {}); assert(!(await s.page('/history')).includes('about vests')); }
     assert.equal((await s.post('/api/history', { kind: 'practice', question: 'Can a school do this?', turns: [{ q: 'Why does Tinker help you here?', answer: `what ${s.mark} said`, feedback: { mark: 'close', good: 'ok', push: 'Say more about Tinker.', better: '' } }] })).status, 200);
   }));
   await step('nobody can see anyone else, even by asking the database directly', () => each(async (s) => {
     const h = `${await s.page('/history')}${await s.page('/cases/us-410-113')}${await s.page('/account')}`; assert(h.includes(`Private note ${s.mark}`)); assert(h.includes(`what ${s.mark} said`));
     for (const o of all) if (o !== s) assert(!h.includes(o.mark) && !h.includes(o.email), `${s.email} saw ${o.email}`);
     const raw = async (t) => (await fetch(`${DB}/rest/v1/${t}?select=*`, { headers: { authorization: `Bearer ${s.token()}`, apikey: 'test' } })).text();
-    for (const t of ['history', 'notes', 'profiles', ...(s === shopper ? [] : ['marks', 'case_courses'])]) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
+    for (const t of ['history', 'notes', 'profiles', ...(s === shopper ? [] : ['marks'])]) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
     for (const t of ['reports', 'subscriptions', 'ask_log']) assert.match(await raw(t), /permission denied/);
   }));
   await step('one student buys Pro in test mode and only they get it', async () => {
@@ -82,6 +82,16 @@ try {
     for (const kind of ['guidance', 'sort']) { const r = await (await fetch(`${DB}/rest/v1/rpc/start_use`, { method: 'POST', headers: { authorization: `Bearer ${free.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: kind, p_new: true }) })).json(); assert.equal(r, 'mine', kind); }
     const s = await shopper.post('/api/guidance', { story, place: 'Georgia' }); assert.equal(s.status, 200, JSON.stringify(s)); const g = await shopper.post('/api/guidance', { topic: s.topic, place: 'Georgia', help: [] }); assert.equal(g.status, 200, JSON.stringify(g)); assert.equal(g.saved, true);
     assert.equal(await count("select count(*) n from public.ask_log where kind in ('guidance', 'sort')"), 2); assert.equal((await db.query("select user_id from public.history where kind = 'guidance'")).rows[0].user_id, await id(shopper));
+  });
+  await step('courses are Pro only, in the pages and in the database', async () => {
+    const rpc = async (s, fn, body) => (await fetch(`${DB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { authorization: `Bearer ${s.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+    const no = await rpc(all[0], 'save_course', { p_case: 'us-393-503', p_course: 'Sneaky' }); assert.equal(no.status, 400); assert.match(await no.text(), /part of Pro/); assert.equal(await count('select count(*) n from public.case_courses'), 0);
+    const s = shopper, course = 'Con Law', at = `/cases/courses?name=${encodeURIComponent(course)}`, next = '/cases/us-410-113', id = (await db.query('select id from public.profiles where email = $1', [s.email])).rows[0].id;
+    assert.match(await s.page('/cases'), /My Courses/); assert((await s.form('/cases/us-393-503', 'name="course"', { course })).status < 400); assert.match(await s.page(at), /Rename or remove this course/); assert((await s.page('/history')).includes(course));
+    assert((await s.page(next)).includes(course), 'a saved course is offered on the next case'); assert((await s.form(next, 'name="into"', {})).status < 400); assert.match(await s.page('/cases/courses'), /2 cases/);
+    assert((await s.form(at, 'value="us-410-113"/><input type="hidden" name="off"', {})).status < 400); assert.match(await s.page('/cases/courses'), /1 case</); assert.equal((await s.go('/courses')).headers.get('location').replace(SITE, ''), '/cases/courses');
+    await db.query("update public.subscriptions set until = now() - interval '1 day' where user_id = $1", [id]); const over = await s.page('/cases/courses'); assert.match(over, /courses you already made are saved/); assert.doesNotMatch(await s.page('/cases/us-393-503'), /Save to a course|In Con Law/);
+    await db.query("update public.subscriptions set until = now() + interval '30 days' where user_id = $1", [id]); assert.match(await s.page('/cases/courses'), /1 case</, 'courses come back with Pro');
   });
   await step('a Pro member who runs out can add one pack, and nobody else can', async () => {
     const id = (await db.query('select id from public.profiles where email = $1', [shopper.email])).rows[0].id, buy = (s, headers = {}) => s.go('/api/billing/pack', { method: 'POST', body: new URLSearchParams(), headers: { origin: SITE, ...headers } }), where = (r) => r.headers.get('location').replace(SITE, '');

@@ -330,3 +330,10 @@ The site used to say they were written by hand. That was wrong, so it was change
 - My Courses (`/courses`) shows each course, what is in it, and saved cases that are not in a course. The course buttons on My History were replaced by a link to it, and old links still work.
 - Inside a course, a case can only be taken out. Erasing its notes and highlights is done from My History, so nobody loses them by accident.
 - No database change was needed. A course still exists only while a case is in it.
+
+## My Courses moves into Cases and becomes part of Pro (December 24, 2026)
+
+- Felo asked for both. My Courses is now a tab beside "Find a case" at `/cases/courses`, because it only holds cases. The old address still works.
+- Free members do not see the tab, the course box on a case, or course names on My History. The address itself explains that it is part of Pro.
+- The database checks this too: `save_course` and `rename_course` refuse anyone without Pro. That part of `supabase/schema.sql` has to be run in the real database.
+- When Pro ends, courses are hidden, not deleted, and come back with Pro. Highlights, notes and briefs stay open to everyone.

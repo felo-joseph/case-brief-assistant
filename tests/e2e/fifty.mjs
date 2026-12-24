@@ -26,7 +26,7 @@ const speed = (ms) => { const t = [...ms].sort((a, b) => a - b); return `half wi
 const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969). '.repeat(3);
 const story = 'I got a summons in Georgia from a debt collector over an old credit card.';
 let seed = 7; const dice = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; }, pick = (a) => a[dice(a.length)];
-const PAGES = ['/', '/precedent', '/cases', '/cases?q=speech', '/cases/us-393-503', '/cases/us-410-113', '/check', '/ask', '/guidance', '/pricing', '/history', '/courses', '/account', '/about', '/terms'];
+const PAGES = ['/', '/precedent', '/cases', '/cases?q=speech', '/cases/us-393-503', '/cases/us-410-113', '/check', '/ask', '/guidance', '/pricing', '/history', '/cases/courses', '/account', '/about', '/terms'];
 
 const join = async () => {
   const came = await each(async (s) => { try { await s.form(await s.google('/signup'), 'wants_email', { role: s.role, name: s.mark, school: 'Test College' }); return true; } catch (e) { return String(e.message).slice(0, 120); } });

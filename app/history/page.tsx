@@ -11,6 +11,7 @@ import { LaterTag, PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { getInfo } from '@/lib/db';
 import { PAGE, everything, searchMine } from '@/lib/history';
+import { usage } from '@/lib/usage';
 import { PRECEDENT_ON } from '@/lib/precedent';
 import { isGuide } from '@/lib/guidance-shape';
 import { refresh } from '@/lib/precedent-shape';
@@ -57,10 +58,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   if (!user) redirect('/login?next=/history');
   const { problem, ...p } = await searchParams;
   const q = typeof p.q === 'string' ? p.q.trim().slice(0, 200) : '';
-  if (typeof p.course === 'string') redirect(`/courses?name=${encodeURIComponent(p.course)}`);
+  if (typeof p.course === 'string') redirect(`/cases/courses?name=${encodeURIComponent(p.course)}`);
   if (q) return <><PageHead title="My History">Your cases, notes and results in one place.</PageHead><div className="wrap"><div className="max-w-4xl"><Found q={q} hits={await searchMine(q)} /></div></div></>;
   const show = Object.hasOwn(NAMES, String(p.show)) ? (p.show as keyof typeof NAMES) : null, page = Math.min(12, Math.max(1, Math.floor(Number(p.page)) || 1));
-  const all = await everything(user.id, show ? { kind: show, page } : undefined);
+  const [all, plan] = await Promise.all([everything(user.id, show ? { kind: show, page } : undefined), usage()]), pro = plan?.pro === true;
   if (show && all) {
     const n = all.count(show), last = Math.max(1, Math.ceil(n / PAGE)), go = (to: number, label: string) => <Link className="btn-quiet px-5" prefetch={false} href={`/history?show=${show}&page=${to}`}>{label}</Link>;
     return <><PageHead title="My History">Your cases, notes and results in one place.</PageHead><div className="wrap"><div className="max-w-4xl"><p><Link className="link" href="/history">Back to My History</Link></p><h2 className="mt-4 text-3xl">{NAMES[show]} <span className="font-normal text-soft">({n})</span></h2>
@@ -82,8 +83,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       <PageHead title="My History">Your cases, notes and results in one place.</PageHead>
       <div className="wrap"><div className="grid max-w-4xl gap-12">
         {(!all || problem) && <p role="alert" className="rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{all ? 'That did not work, so nothing was changed. Try again in a moment.' : 'We could not load your history. Reload the page in a moment.'}</p>}
-        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, searches, briefs, practice rounds and checks are not being saved. Your notes, highlights and courses still are.</p>}
-        {all && <MyCases all={all.cases} />}
+        {all && !all.on && <p role="status" className="rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>History is paused.</strong> New cases, questions, searches, briefs, practice rounds and checks are not being saved. Your notes and highlights still are.</p>}
+        {all && <MyCases all={all.cases} pro={pro} />}
         {all && <div className="pt-4"><h2 className="text-3xl">Recent activity</h2><p className="mt-1 text-soft">We keep your latest 300 items here. My cases does not count toward that.</p></div>}
         {all && groups.map((g) => <section key={g.kind}><h3 className="text-2xl font-semibold">{NAMES[g.kind]}{g.rows.length > 0 && <span className="font-normal text-soft"> ({all.count(g.kind)})</span>}</h3>{g.rows.length ? <List rows={g.rows} kind={g.kind} n={all.count(g.kind)} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
         {all && <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Your controls</h2>

@@ -37,7 +37,7 @@ export function Steps({ id }: { id: ToolId }) {
   return <ol className="grid gap-3 sm:grid-cols-3">{tool(id).steps.map((s, i) => <li key={s} className="flex items-center gap-3 font-semibold leading-snug"><span className="grid size-9 flex-none place-items-center rounded-full bg-(--c) text-white">{i + 1}</span>{s}</li>)}</ol>;
 }
 const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtains', check: 'bench', precedent: 'steps', guidance: 'courtroom' };
-export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
+export function PageHead({ title, id, steps = true, tabs, children }: { title: string; id?: ToolId; steps?: boolean; tabs?: React.ReactNode; children: React.ReactNode }) {
   const t = id && tool(id);
   return (
     <div data-tool={id} className="dots relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#2b35a8', tint: '#e8eafc' })}>
@@ -47,8 +47,9 @@ export function PageHead({ title, id, children }: { title: string; id?: ToolId; 
           {id && <span className="grid size-16 flex-none place-items-center rounded-[20px] bg-(--c) shadow-[0_14px_24px_-14px_var(--c)] text-white"><Icon name={id} size={34} /></span>}
           <div><h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1><p className="mt-3 max-w-[62ch] text-lg">{children}</p></div>
         </div>
-        {id && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
+        {id && steps && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}
       </div></div>
+      {tabs && <div className="wrap relative">{tabs}</div>}
     </div>
   );
 }

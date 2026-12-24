@@ -71,7 +71,7 @@ export default async function CasePage({ params }: P) {
   const notes = (
     <div className="grid gap-2">
       {note === null ? <p className="text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details open={note !== ''} className={fold}><summary className={head}>{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-4"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>}
-      {courses && <details open={courses.mine.length > 0} className={fold}><summary className={head}>{courses.here.length ? `In ${courses.here.join(', ')}` : 'Save to a course'}</summary><div className="pb-4"><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></div></details>}
+      {plan?.pro && courses && <details open={courses.mine.length > 0} className={fold}><summary className={head}>{courses.here.length ? `In ${courses.here.join(', ')}` : 'Save to a course'}</summary><div className="pb-4"><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></div></details>}
     </div>
   );
   return (

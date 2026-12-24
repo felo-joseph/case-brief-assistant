@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CaseLine, LaterTag, OpinionTag, PageHead, SearchBox } from '@/components/ui';
 import { SignUpWall } from '@/components/sign-up-wall';
+import { CaseTabs } from '@/components/case-tabs';
 import { viewer } from '@/lib/auth';
+import { usage } from '@/lib/usage';
 import { COLLECTIONS } from '@/lib/collections';
 import { FROM, fromOf, isTop, shortCourt, type From } from '@/lib/courts';
 import { allCases, countCases, countCourts, getMany, search } from '@/lib/db';
@@ -33,7 +35,7 @@ export default async function Cases({ searchParams }: { searchParams: Promise<Q>
   const q = String(Array.isArray(p.q) ? p.q[0] : p.q ?? '').slice(0, 200).trim();
   const own = p.own === '1';
   const from = (['us', 'fed', 'state'] as const).find((f) => f === p.from);
-  const { full } = await viewer();
+  const { full, user } = await viewer(), pro = user ? (await usage())?.pro : false;
   const n = countCourts();
   const hits = q && full ? search(q, own, 20, from) : [];
   const link = (o: Partial<Record<keyof Q, string>>) => { const s = new URLSearchParams(Object.entries({ q, own: own ? '1' : '', from: from ?? '', ...o }).filter(([, v]) => v)); return `/cases${s.size ? `?${s}` : ''}`; };
@@ -41,10 +43,10 @@ export default async function Cases({ searchParams }: { searchParams: Promise<Q>
   const first = (name: string) => { const l = name[0].toUpperCase(); return /[A-Z]/.test(l) ? l : '#'; };
   const letters = [...new Set(list.map((c) => first(c.name)))].sort();
   const letter = letters.find((l) => l === p.letter);
-  const chip = 'inline-flex min-h-11 items-center rounded-xl border-2 border-line px-4 font-semibold hover:bg-tint aria-[current=true]:border-brand aria-[current=true]:bg-brand aria-[current=true]:text-white';
+  const chip = 'inline-flex min-h-11 items-center rounded-xl border-2 border-line px-4 font-semibold hover:bg-tint aria-[current=true]:border-(--c) aria-[current=true]:bg-(--c) aria-[current=true]:text-white';
   return (
     <>
-      <PageHead id="cases" title="Cases">Search {countCases().toLocaleString('en-US')} cases by name, citation, or the words inside them. Put a phrase in quotation marks to match it exactly.</PageHead>
+      <PageHead id="cases" title="Cases" tabs={pro && <CaseTabs at="find" />}>Search {countCases().toLocaleString('en-US')} cases by name, citation, or the words inside them. Put a phrase in quotation marks to match it exactly.</PageHead>
       <div className="wrap">
         {full ? <><div className="max-w-3xl"><SearchBox q={q} courtOnly={own} from={from} /></div>
           <nav aria-label="Which courts" className="mt-5 flex flex-wrap gap-2"><Link className={chip} aria-current={!from} href={link({ from: '' })}>All courts</Link>{(Object.keys(FROM) as From[]).map((f) => <Link key={f} className={chip} aria-current={from === f} href={link({ from: f })}>{FROM[f]} ({n[f].toLocaleString('en-US')})</Link>)}</nav></>

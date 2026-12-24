@@ -6,8 +6,8 @@ const config: NextConfig = {
   // The case library is a file, so it has to travel with the server code.
   outputFileTracingIncludes: { '/**': ['./data/library.db'] },
   outputFileTracingExcludes: { '/**': ['./.cache/**', './scripts/**', './docs/**'] },
-  // Tools we retired. Old links still land somewhere useful.
-  redirects: async () => [['/both-sides', '/precedent'], ['/flip', '/precedent'], ['/read', '/check']].map(([source, destination]) => ({ source, destination, permanent: false })),
+  // Tools we retired or moved. Old links still land somewhere useful.
+  redirects: async () => [['/both-sides', '/precedent'], ['/flip', '/precedent'], ['/read', '/check'], ['/courses', '/cases/courses']].map(([source, destination]) => ({ source, destination, permanent: false })),
   headers: async () => [{
     source: '/(.*)',
     headers: [

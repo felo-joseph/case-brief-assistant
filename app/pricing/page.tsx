@@ -14,7 +14,7 @@ const QUESTIONS = [
   ['Why does Free have limits?', 'Searches, briefs and answers use AI, and each one costs us money. Reading cases, checking citations and taking notes do not, so those have no monthly limit.'],
   ['What if I run out on Pro?', `Most people will not. If you do, you can add one pack for $${PACK_PRICE} from your account page. It is about half a month of Pro. You pay once, and the extras stay until you use them, as long as you have Pro.`],
   ['What is Legal Guidance?', 'A Pro tool for real situations, such as being sued or getting a legal notice. It explains how that kind of situation usually works in your state, with deadlines and sources. It is general information and does not replace a lawyer.'],
-  ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. You keep Pro until the end of what you paid for, and we show you the exact date. Then you go back to Free. Your notes and history stay.'],
+  ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. You keep Pro until the end of what you paid for, and we show you the exact date. Then you go back to Free. Your notes, highlights and history stay. My Courses is hidden, but your courses are saved and come back if you do.'],
   ['Who sees my card?', 'Stripe, the company that will handle payments. Your card number never reaches this site.'],
 ];
 export default async function Page({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {
