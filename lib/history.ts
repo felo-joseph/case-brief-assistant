@@ -38,6 +38,11 @@ export async function searchMine(q: string): Promise<Hit[] | null> {
   return error ? null : (data as Hit[]);
 }
 export const FIRST = 10, PAGE = 25;
+/** Everything kept about each case, newest first. null means it could not be loaded. */
+export async function myCases(): Promise<Kept[] | null> {
+  const { data, error } = await (await supabase()).rpc('my_cases');
+  return error ? null : (data as Kept[]);
+}
 /** My History. Every item is listed, but the long results are loaded only for the ones on screen: the first few of each kind, or one page of `show`. */
 export async function everything(userId: string, show?: { kind: Item['kind']; page: number }) {
   const sb = await supabase();

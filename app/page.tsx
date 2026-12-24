@@ -51,7 +51,7 @@ function shows(): Show[] {
     one('precedent', 'Practice with a judge', 'Hard questions about your case', () => <Example title="Hear the hard questions first" cta="Start with a search" href="/precedent">
       <div className={P}><p className="font-bold text-(--c)">The judge asks</p><p className="mt-1 font-body text-xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p></div>
       <div className={P}><p className="font-bold text-(--c)">You answer</p><p className="mt-1">In your own words, typed out, the way you would say it standing up.</p></div>
-      <div className={P}><p className="font-bold text-(--c)">Then you see</p><p className="mt-1">What worked, what the judge would press, and how to make it stronger.</p></div></Example>, { id: 'judge', icon: 'gavel', color: '#8a5a00', tint: '#fbf0d5' }),
+      <div className={P}><p className="font-bold text-(--c)">Then you see</p><p className="mt-1">What worked, what the judge would press, and how to make it stronger.</p></div></Example>, { id: 'judge', icon: 'gavel', color: '#7d5600', tint: '#fbeeb8' }),
     one('check', 'Is it real?', 'Catch citations that do not exist', () => <Example title="Check a whole paper in one go" cta="Check your citations" href="/check">
       {[['Found', '#0b7a43', 'Tinker v. Des Moines, 393 U.S. 503', 'A real case starts on that page.'], ["Doesn't match", '#9a5b00', 'Smith v. Jones, 347 U.S. 483', 'That page is Brown v. Board of Education.']].map(([st, c, name, why]) => <div key={name} className={P}><span className="stamp" style={{ color: c }}>{st}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></div>)}</Example>),
     one('ask', 'Ask a question', 'Short answers with sources', () => { const r = ready('hearsay')!; return <Example title="Stuck on a word? Ask." cta="Ask a question" href="/ask">
@@ -94,7 +94,7 @@ export default function Home() {
         <div><h2 id="letter-title" className="max-w-[18ch] text-4xl sm:text-5xl">Got a legal letter? See how it usually goes.</h2>
           <p className="mt-4 max-w-[48ch] text-xl">Legal Guidance explains the rules in your state in plain words, and shows the official page behind each deadline. Part of Pro.</p>
           <p className="mt-7 flex flex-wrap gap-2.5">{STARTERS.map((s) => <Link key={s.id} prefetch={false} href={`/guidance?start=${s.id}`} className="inline-flex min-h-12 items-center rounded-full bg-white px-5 font-bold text-ink hover:bg-sun">{s.name}</Link>)}</p></div>
-        <div className="rounded-3xl bg-white p-6 text-ink sm:p-8"><p className="font-bold text-[#5f3a86]">From the sample</p><p className="mt-1 text-xl font-bold">{SAMPLE_GUIDE.topic}</p>
+        <div className="rounded-3xl bg-white p-6 text-ink sm:p-8"><p className="font-bold text-[#6a2bab]">From the sample</p><p className="mt-1 text-xl font-bold">{SAMPLE_GUIDE.topic}</p>
           <p className="mt-4 rounded-2xl bg-[#fbf0d5] p-4"><strong className="block">Deadline</strong>{SAMPLE_GUIDE.deadlines[0].text}</p>
           <p className="mt-4 text-soft">General information, not legal advice. It does not replace a lawyer.</p><p className="mt-4"><Link className="link font-bold" href="/guidance">Read the full sample</Link></p></div>
       </div></section>

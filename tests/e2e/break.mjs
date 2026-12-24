@@ -65,7 +65,7 @@ try {
     const s = free[3], bad = '</script><script>alert(1)</script><img src=x onerror=alert(1)>', own = 'onerror=alert(1)>';
     await s.form('/account', 'name="school"', { name: bad, role: 'law', school: bad }); await s.form('/cases/us-410-113', 'name="note"', { note: bad }); await s.form('/cases/us-410-113', 'name="course"', { course: bad.slice(0, 60) });
     await send(s, '/api/history', { kind: 'check', cites: [{ cite: bad, status: 'found', name: bad, actual: bad }] }); await send(s, '/api/ask', { question: `What is ${bad}` });
-    for (const p of ['/account', '/history', '/cases/us-410-113', `/cases?q=${encodeURIComponent(bad)}`, `/history?q=${encodeURIComponent(bad)}`, `/ask?q=${encodeURIComponent(bad)}`, `/history?course=${encodeURIComponent(bad)}`]) { const h = (await raw(s, p)).text; ok(!h.includes(`<img src=x ${own}`) && !h.includes('<script>alert(1)'), `script came back alive on ${p}`); }
+    for (const p of ['/account', '/history', '/courses', '/cases/us-410-113', `/cases?q=${encodeURIComponent(bad)}`, `/history?q=${encodeURIComponent(bad)}`, `/ask?q=${encodeURIComponent(bad)}`, `/courses?name=${encodeURIComponent(bad)}`]) { const h = (await raw(s, p)).text; ok(!h.includes(`<img src=x ${own}`) && !h.includes('<script>alert(1)'), `script came back alive on ${p}`); }
   });
   await step('limits hold when everyone clicks at once', async () => {
     const used = (s, k) => count('select count(*) n from public.ask_log where user_id = $1 and kind = $2', [s.id, k]); await each(async (s) => { s.id = await idOf(s); });
@@ -106,7 +106,7 @@ try {
   await step('an account deleted in one tab while another tab keeps working', async () => {
     const s = free[4], other = new Student(4); other.jar = new Map(s.jar);
     await s.form('/account', 'name="confirm"', { confirm: 'delete' });
-    for (const p of ['/', '/history', '/account', '/precedent', '/ask', '/cases/us-393-503', '/welcome', '/pricing', '/account/billing', '/guidance', '/check']) { const r = await raw(other, p); ok(r.status < 500 && r.status > 0, `${p} gave ${r.status} after the account was deleted`); }
+    for (const p of ['/', '/history', '/courses', '/account', '/precedent', '/ask', '/cases/us-393-503', '/welcome', '/pricing', '/account/billing', '/guidance', '/check']) { const r = await raw(other, p); ok(r.status < 500 && r.status > 0, `${p} gave ${r.status} after the account was deleted`); }
     for (const [p, b] of [['/api/ask', { question: 'How are jurors paid here?' }], ['/api/history', { kind: 'case', id: 'us-393-503' }], ['/api/brief', { id: 'us-393-503' }]]) { const r = await send(other, p, b); ok(p !== '/api/history' ? r.status === 401 : r.status < 500 && !/"saved":true/.test(r.text), `${p} gave ${r.status} after the account was deleted`); }
     ok(await count('select count(*) n from public.history where user_id = $1', [s.id]) === 0, 'something was kept after deletion');
   });

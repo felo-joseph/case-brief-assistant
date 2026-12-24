@@ -322,3 +322,11 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Marks on a brief are saved by a new database function, `save_brief_mark`. They go when the brief goes. Run that part of `supabase/schema.sql` before the new pages go up. The older pages keep working after it is run.
 - "Save to a course" moved into the side panel, so the opinion starts higher.
 - Felo asked for ideas from questlearning.co, without copying it. We took the general approach: pill buttons, white cards on a soft shadow, a color tile behind each icon, a light dot texture, and color that fades down the page. We kept our own indigo and gold, serif headlines, courthouse photos, words and layout.
+
+## A color for each feature, and My Courses (December 24, 2026)
+
+- Each feature has its own hue: Find Precedent orange, Cases blue, Is it real? green, Ask a question pink, Legal Guidance purple, Practice with a judge gold. Green and teal were nearly the same behind the page titles. The colors live in `lib/tools.ts` and `app/globals.css`. All text keeps strong contrast.
+- Saved courses are now buttons on every case. Before, they were only suggestions inside the text box, which most people never saw.
+- My Courses (`/courses`) shows each course, what is in it, and saved cases that are not in a course. The course buttons on My History were replaced by a link to it, and old links still work.
+- Inside a course, a case can only be taken out. Erasing its notes and highlights is done from My History, so nobody loses them by accident.
+- No database change was needed. A course still exists only while a case is in it.

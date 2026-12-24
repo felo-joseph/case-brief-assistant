@@ -17,7 +17,7 @@ function Part({ title, lines, id, ordered, className = '' }: { title: string; li
   return (
     <section className={className}>
       <h3 className="text-2xl font-bold">{title}</h3>
-      <List className="mt-3 grid max-w-[66ch] gap-3 text-lg">{lines.map((l, i) => <li key={i} className="grid grid-cols-[2.2rem_minmax(0,1fr)] [overflow-wrap:anywhere]">{ordered ? <span className="grid size-7 place-items-center rounded-full bg-[#5f3a86] text-sm font-bold text-white">{i + 1}</span> : <span aria-hidden="true" className="mt-[.65rem] ml-1 size-2 rounded-full bg-current" />}<span>{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ece4f5] px-1.5 font-bold text-ink no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}{l.check && <span className="mt-1 block text-[15px] font-semibold">Confirm this number before you rely on it. The part of the source we can quote does not show it.</span>}</span></li>)}</List>
+      <List className="mt-3 grid max-w-[66ch] gap-3 text-lg">{lines.map((l, i) => <li key={i} className="grid grid-cols-[2.2rem_minmax(0,1fr)] [overflow-wrap:anywhere]">{ordered ? <span className="grid size-7 place-items-center rounded-full bg-[#6a2bab] text-sm font-bold text-white">{i + 1}</span> : <span aria-hidden="true" className="mt-[.65rem] ml-1 size-2 rounded-full bg-current" />}<span>{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ecdffc] px-1.5 font-bold text-ink no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}{l.check && <span className="mt-1 block text-[15px] font-semibold">Confirm this number before you rely on it. The part of the source we can quote does not show it.</span>}</span></li>)}</List>
     </section>
   );
 }
@@ -26,10 +26,10 @@ export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: stri
   const old = g.deadlines.some((l) => l.refs.some((r) => oldEdition(g.sources[r]?.url ?? '')));
   return (
     <div>
-      <p className="font-bold text-[#5f3a86]">{g.place === ANYWHERE ? 'General rules' : `General rules in ${g.place}`}{g.on && <span className="font-normal text-soft">, looked up {new Date(`${g.on}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>}</p>
+      <p className="font-bold text-[#6a2bab]">{g.place === ANYWHERE ? 'General rules' : `General rules in ${g.place}`}{g.on && <span className="font-normal text-soft">, looked up {new Date(`${g.on}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>}</p>
       <h2 className="mt-1 max-w-[30ch] text-3xl [overflow-wrap:anywhere]">{g.topic}</h2>
       {g.help.map((h) => <p key={h} role="note" className="mt-5 max-w-3xl rounded-xl border-2 border-other bg-[#fbe9e9] p-4">{HELP[h]}</p>)}
-      <div className="mt-5 grid max-w-[62ch] gap-3 text-lg">{g.overview.map((l, i) => <p key={i} className="[overflow-wrap:anywhere]">{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ece4f5] px-1.5 font-bold no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}</p>)}</div>
+      <div className="mt-5 grid max-w-[62ch] gap-3 text-lg">{g.overview.map((l, i) => <p key={i} className="[overflow-wrap:anywhere]">{l.text}{l.refs.map((r) => <sup key={r}><a href={`#${id}-${r + 1}`} className="ml-1 rounded bg-[#ecdffc] px-1.5 font-bold no-underline" aria-label={`Source ${r + 1}`}>{r + 1}</a></sup>)}</p>)}</div>
       <div className="mt-7 max-w-3xl rounded-2xl bg-[#fbf0d5] p-5 sm:p-6">
         <Part title="Deadlines" lines={g.deadlines} id={id} />
         {!g.deadlines.length && <><h3 className="text-2xl font-bold">Deadlines</h3><p className="mt-2 text-lg">We could not confirm a time limit for this, so we left it out. There may still be one, and it can be short.</p></>}
@@ -40,7 +40,7 @@ export function GuideView({ g, id = 'g', sample = false }: { g: Guide; id?: stri
       <Part title="What courts look at" lines={g.matters} id={id} className="mt-9" />
       <Part title="Laws behind this" lines={g.laws} id={id} className="mt-9" />
       <Part title="Questions to bring to a lawyer or the clerk" lines={g.ask} id={id} className="mt-9" />
-      <section className="mt-9 max-w-3xl rounded-2xl bg-[#ece4f5] p-5 sm:p-6"><h3 className="text-2xl font-bold">Free and low-cost help</h3>
+      <section className="mt-9 max-w-3xl rounded-2xl bg-[#ecdffc] p-5 sm:p-6"><h3 className="text-2xl font-bold">Free and low-cost help</h3>
         {courtSite(g.place) && <p className="mt-2"><A href={courtSite(g.place)!}>{g.place}&apos;s official court website</A> has the court&apos;s own contacts. The clerk can confirm a deadline and tell you which forms exist.</p>}
         <p className="mt-2"><A href="https://www.usa.gov/legal-aid">USA.gov</A> and <A href="https://www.lawhelp.org/">LawHelp.org</A> list legal aid near you. If you do not qualify, your state or county bar association can refer you to a lawyer, often with a low-cost first meeting.</p></section>
       <h3 className="mt-9 text-lg font-bold">Sources</h3>
