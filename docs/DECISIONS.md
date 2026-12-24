@@ -314,3 +314,11 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Marks made on briefs before this change are kept and labeled "You made this on the case brief." They still go when that brief is removed.
 - Limits: 500 marks on one case and 5,000 per person.
 - The database section for this (`marks` and `save_mark` in `supabase/schema.sql`) must be run before the new pages go up. The older pages keep working after it is run.
+
+## Optional brief, notes on both, and a softer look (December 24, 2026)
+
+- The opinion is the main thing on a case page. The brief sits closed above it, behind a "View brief" button, and never opens by itself unless someone follows a link to it.
+- Highlights and comments work on the opinion and the brief, in one list. Each text keeps its own positions, so opening the brief never moves a mark on the opinion.
+- Marks on a brief are saved by a new database function, `save_brief_mark`. They go when the brief goes. Run that part of `supabase/schema.sql` before the new pages go up. The older pages keep working after it is run.
+- "Save to a course" moved into the side panel, so the opinion starts higher.
+- Felo asked for ideas from questlearning.co, without copying it. We took the general approach: pill buttons, white cards on a soft shadow, a color tile behind each icon, a light dot texture, and color that fades down the page. We kept our own indigo and gold, serif headlines, courthouse photos, words and layout.

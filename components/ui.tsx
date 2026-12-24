@@ -40,11 +40,11 @@ const PHOTO: Partial<Record<ToolId, string>> = { cases: 'columns', ask: 'curtain
 export function PageHead({ title, id, children }: { title: string; id?: ToolId; children: React.ReactNode }) {
   const t = id && tool(id);
   return (
-    <div data-tool={id} className="relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#2b35a8', tint: '#e8eafc' })}>
+    <div data-tool={id} className="dots relative mb-10 overflow-clip bg-(--t)" style={toolVars(t ?? { color: '#2b35a8', tint: '#e8eafc' })}>
       <div className="fade-left noprint absolute inset-y-0 right-0 hidden w-[38%] lg:block"><Image src={`/photos/${(id && PHOTO[id]) ?? 'columns'}.jpg`} alt="" fill sizes="40vw" className="object-cover" /></div>
       <div className="wrap relative py-10 sm:py-14"><div className="lg:max-w-[64%]">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          {id && <span className="grid size-16 flex-none place-items-center rounded-2xl bg-(--c) text-white"><Icon name={id} size={34} /></span>}
+          {id && <span className="grid size-16 flex-none place-items-center rounded-[20px] bg-(--c) shadow-[0_14px_24px_-14px_var(--c)] text-white"><Icon name={id} size={34} /></span>}
           <div><h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1><p className="mt-3 max-w-[62ch] text-lg">{children}</p></div>
         </div>
         {id && <div className="mt-8 border-t border-ink/15 pt-6"><Steps id={id} /></div>}

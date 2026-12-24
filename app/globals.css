@@ -17,11 +17,15 @@
   --font-body: var(--font-source), Georgia, serif;
   --font-ui: var(--font-figtree), system-ui, sans-serif;
 }
+/* The shared look: white cards that float on a soft shadow, a small color tile behind each icon, and a dot texture. */
+@utility card { background: #fff; border-radius: 24px; box-shadow: 0 0 0 1px #1b1f6b0f, 0 1px 2px #1b1f6b0d, 0 16px 36px -18px #1b1f6b47; }
+@utility tile { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 13px; background: var(--c, var(--color-brand)); color: #fff; }
+@utility dots { background-image: radial-gradient(#2b35a81f 1.4px, transparent 1.5px); background-size: 24px 24px; }
 @layer base {
   html { --head: 4.75rem; scroll-padding-top: 9rem; color-scheme: light; }
   body { background: var(--color-page); color: var(--color-ink); font-family: var(--font-ui); font-size: 17px; line-height: 1.55; overflow-x: clip; }
   h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
-  h1, h2 { font-family: var(--font-body) !important; font-weight: 650 !important; letter-spacing: -.018em; line-height: 1.08; }
+  h1, h2 { font-family: var(--font-body) !important; font-weight: 720 !important; letter-spacing: -.028em; line-height: 1.05; }
   /* On wide screens only the row of tools stays in view, so sticky parts sit just under it. */
   @media (width >= 64rem) { html { --head: 3.6rem; } }
   button { cursor: pointer; }
@@ -30,16 +34,16 @@
 }
 @layer components {
   .wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
-  .btn, .btn-quiet, .btn-sun { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 1.3rem; border-radius: 12px; font-weight: 700; transition: background .15s, transform .15s; }
-  .btn { background: var(--c, var(--color-brand)); color: #fff; }
+  .btn, .btn-quiet, .btn-sun { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; font-weight: 700; transition: background .15s, transform .15s; }
+  .btn { background: var(--c, var(--color-brand)); color: #fff; box-shadow: 0 8px 18px -10px var(--c, var(--color-brand)); }
   .btn:hover { background: color-mix(in srgb, var(--c, var(--color-brand)) 84%, #000); }
-  .btn:disabled { background: #7b869b; }
+  .btn:disabled { background: #7b869b; box-shadow: none; }
   .btn-quiet { min-height: 44px; border: 2px solid var(--color-line); background: #fff; }
   .btn-quiet:hover { background: var(--t, var(--color-tint)); }
   .btn-sun { background: var(--color-sun); color: var(--color-ink); }
   .btn-sun:hover { background: #ffd07a; }
   .btn:active, .btn-sun:active { transform: translateY(1px); }
-  .field { width: 100%; min-height: 50px; border: 2px solid #8a97b0; border-radius: 12px; background: #fff; padding: .7rem .95rem; font-size: 16px; }
+  .field { width: 100%; min-height: 50px; border: 2px solid #8a97b0; border-radius: 16px; background: #fff; padding: .7rem .95rem; font-size: 16px; }
   .field:focus-visible { border-color: var(--c, var(--color-brand)); }
   /* Buttons take the color of the tool whose page you are on. */
   main:has(> [data-tool='check']) { --c: #1f6b4a; --t: #e0f0e7; }
@@ -56,7 +60,8 @@
   .aura-deep { background: radial-gradient(55% 130% at 100% 100%, #e8793a, #c93a77 45%, #c93a7700), radial-gradient(60% 110% at 0 0, #2465d8, #2465d800), #31259f; }
 
   /* The whole top of the page turns over: navy for the Court, burgundy for the other side. */
-  .hero { --hero: #14174f; --glow: #4b39e6; position: relative; isolation: isolate; overflow: clip; background: radial-gradient(48% 75% at 0 100%, var(--glow), transparent), var(--hero); transition: background .45s; }
+  .hero { --hero: #171b66; --glow: #5644f5; position: relative; isolation: isolate; overflow: clip; background: radial-gradient(62% 90% at 0 100%, var(--glow), transparent), var(--hero); transition: background .45s; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#ffffff2e 1.4px, transparent 1.5px) 0 0 / 24px 24px; mask-image: linear-gradient(90deg, #000 20%, transparent 62%); }
   .hero[data-flipped='true'] { --hero: #5d101b; --glow: #b02a3c; }
   .hero-photo { position: absolute; inset: 0; z-index: -1; opacity: .3; }
   .hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: opacity .45s; }
@@ -73,10 +78,12 @@
   ::highlight(fj-underline) { text-decoration: underline 3px #8f1d2c; }
   ::highlight(fj-note) { text-decoration: underline dotted 3px #2b35a8; }
   ::highlight(fj-active) { background-color: #f2b632; }
+  /* Color that fades as you read down, so one part runs into the next. */
+  .flow { background: linear-gradient(#dfe2ff, #f4f5ff 55%, #fff); }
   .fade-left { mask-image: linear-gradient(90deg, transparent, #000 45%); }
 
   .flipcard { display: grid; perspective: 1400px; }
-  .flipcard .face { grid-area: 1 / 1; display: flex; flex-direction: column; padding: 1.6rem 1.6rem 3rem; border-radius: 20px; background: #fff; color: var(--color-ink); backface-visibility: hidden; transition: transform .5s; }
+  .flipcard .face { grid-area: 1 / 1; display: flex; flex-direction: column; padding: 1.6rem 1.6rem 3rem; border-radius: 28px; background: #fff; color: var(--color-ink); backface-visibility: hidden; transition: transform .5s; }
   .flipcard .back { transform: rotateY(180deg); }
   .flipcard[data-flipped='true'] .face { transform: rotateY(-180deg); }
   .flipcard[data-flipped='true'] .back { transform: rotateY(0); }

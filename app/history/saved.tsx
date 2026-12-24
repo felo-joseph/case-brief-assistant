@@ -40,7 +40,7 @@ export function MyCases({ all, course }: { all: Kept[]; course: string }) {
   const count = new Map<string, number>(); for (const k of all) for (const c of k.courses) count.set(c, (count.get(c) ?? 0) + 1);
   const mine = [...count.keys()].sort((a, b) => a.localeCompare(b)), loose = all.filter((k) => !k.courses.length).length;
   const rows = all.filter((k) => !course || (course === NONE ? !k.courses.length : k.courses.includes(course)));
-  const tab = (v: string, label: string, n: number) => <li key={v}><Link prefetch={false} scroll={false} href={v ? `/history?course=${encodeURIComponent(v)}` : '/history'} aria-current={course === v ? 'true' : undefined} className="inline-flex min-h-11 items-center rounded-xl border-2 border-line px-4 font-semibold hover:bg-tint aria-[current=true]:border-brand aria-[current=true]:bg-brand aria-[current=true]:text-white [overflow-wrap:anywhere]">{label} ({n.toLocaleString('en-US')})</Link></li>;
+  const tab = (v: string, label: string, n: number) => <li key={v}><Link prefetch={false} scroll={false} href={v ? `/history?course=${encodeURIComponent(v)}` : '/history'} aria-current={course === v ? 'true' : undefined} className="inline-flex min-h-11 items-center rounded-full border-2 border-line px-4 font-semibold hover:bg-tint aria-[current=true]:border-brand aria-[current=true]:bg-brand aria-[current=true]:text-white [overflow-wrap:anywhere]">{label} ({n.toLocaleString('en-US')})</Link></li>;
   return (
     <section aria-label="My cases"><h2 className="text-3xl">My cases</h2>
       {!all.length ? <p className="mt-2 text-lg text-soft">Cases you highlight, briefs you get, notes you write and cases you add to a course are kept here. <Link className="link" href="/cases">Find a case</Link></p> : <>

@@ -23,17 +23,17 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
         <Image src="/photos/facade.jpg" alt="" fill priority sizes="(min-width: 64rem) 60vw, 100vw" />
         <Image src="/photos/bench.jpg" alt="" fill sizes="(min-width: 64rem) 60vw, 100vw" />
       </div>
-      <div className="wrap grid items-center gap-10 pt-10 pb-12 lg:min-h-[45rem] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:py-12">
+      <div className="wrap grid items-center gap-10 pt-10 pb-24 lg:min-h-[47rem] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:pt-10 lg:pb-28">
         <div>{children}</div>
         <div id="try" className="mx-auto w-full max-w-xl">
-          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pick a case to try">{demos.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => go(i)} className="min-h-11 rounded-xl bg-[#0e1040]/75 px-4 font-bold text-white transition-colors hover:bg-[#0e1040] aria-pressed:bg-sun aria-pressed:text-ink">{x.short}</button>)}</div>
+          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pick a case to try">{demos.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => go(i)} className="min-h-11 rounded-full bg-[#0e1040]/75 px-4 font-bold text-white transition-colors hover:bg-[#0e1040] aria-pressed:bg-sun aria-pressed:text-ink">{x.short}</button>)}</div>
           <div ref={top} tabIndex={-1} aria-live="polite" className="outline-none!">
             {vote === null ? (
-              <div key={d.id} className="rise flex min-h-[23rem] flex-col rounded-[20px] bg-white p-6 text-ink shadow-2xl sm:p-7">
+              <div key={d.id} className="rise flex min-h-[23rem] flex-col rounded-[28px] bg-white p-6 text-ink shadow-2xl sm:p-7">
                 <p className="font-bold text-court">You be the judge</p>
                 <p className="mt-3 text-xl leading-relaxed">{d.facts}</p>
                 <div className="mt-auto pt-6"><p className="font-body text-2xl leading-tight font-semibold">{d.question}</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">{d.picks.map((p, i) => <button key={p} type="button" onClick={() => cast(i)} className="min-h-14 rounded-xl border-2 border-court px-4 text-lg font-bold text-court transition-colors hover:bg-court hover:text-white">{p}</button>)}</div></div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">{d.picks.map((p, i) => <button key={p} type="button" onClick={() => cast(i)} className="min-h-14 rounded-full border-2 border-court px-4 text-lg font-bold text-court transition-colors hover:bg-court hover:text-white">{p}</button>)}</div></div>
               </div>
             ) : (
               <div className="flipcard" data-flipped={flipped}>

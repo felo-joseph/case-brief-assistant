@@ -294,8 +294,8 @@ alter table public.billing_emails enable row level security;
 revoke all on public.billing_emails from anon, authenticated;
 grant select, insert on public.billing_emails to service_role;
 
--- Highlights, underlines and comments on the opinions in a case. Marks made
--- before December 24, 2026 were on a brief. They still have its number, and go when it goes.
+-- Highlights, underlines and comments on a case. One on the opinion has no brief_id.
+-- One on the case brief has its number, and goes when the brief goes.
 create table if not exists public.marks (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -348,6 +348,23 @@ begin
   insert into public.marks (user_id, case_id, style, quote, start_at, note) values (me, p_case, p_style, p_quote, p_start, p_note) returning id into out_id;
   return out_id;
 end $$;
+-- Adds a mark to someone's saved brief. Changes to it go through save_mark.
+-- Returns null when that brief is not saved.
+create or replace function public.save_brief_mark(p_case text, p_style text, p_quote text, p_start int, p_note text) returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  brief bigint;
+  out_id bigint;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select id into brief from public.history where user_id = me and ref = 'brief-' || p_case;
+  if brief is null then return null; end if;
+  if (select count(*) from public.marks where user_id = me and case_id = p_case) >= 500 or (select count(*) from public.marks where user_id = me) >= 5000 then raise exception 'too many marks'; end if;
+  insert into public.marks (user_id, brief_id, case_id, style, quote, start_at, note) values (me, brief, p_case, p_style, p_quote, p_start, p_note) returning id into out_id;
+  return out_id;
+end $$;
+revoke execute on function public.save_brief_mark(text, text, text, int, text) from public, anon;
+grant execute on function public.save_brief_mark(text, text, text, int, text) to authenticated;
 -- Files a case under a course. "con law" and "Con Law" are the same course.
 create or replace function public.save_course(p_case text, p_course text) returns void language plpgsql security definer set search_path = '' as $$
 declare

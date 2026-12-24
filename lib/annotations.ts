@@ -2,7 +2,7 @@
 export const COLORS = { yellow: '#ffe27a', green: '#b9ecb4', blue: '#b5dcff', pink: '#ffc4dc' } as const;
 export type Color = keyof typeof COLORS;
 export type Style = Color | 'underline' | 'note';
-export type Mark = { id: number; style: Style; quote: string; start: number; note: string; /** Made on a case brief, before marks moved to the opinion. */ brief?: boolean };
+export type Mark = { id: number; style: Style; quote: string; start: number; note: string; /** On the case brief, not the opinion. */ brief?: boolean };
 export const isColor = (s: string): s is Color => Object.hasOwn(COLORS, s);
 export const STYLE_NAME: Record<Style, string> = { yellow: 'Yellow highlight', green: 'Green highlight', blue: 'Blue highlight', pink: 'Pink highlight', underline: 'Underline', note: 'Comment' };
 export const MAX_QUOTE = 3000, MAX_NOTE = 3000;

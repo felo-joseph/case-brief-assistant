@@ -37,7 +37,7 @@ export function SiteNav() {
       {open && (
         <nav id="tools-menu" aria-label="Study tools" className="max-h-[calc(100dvh-4.75rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
           <ul className="wrap grid gap-3 py-5 sm:grid-cols-2">
-            {TOOLS.map((t) => <li key={t.id}><Link href={t.href} onClick={close} aria-current={here(t.href) ? 'page' : undefined} className="flex h-full gap-4 rounded-xl bg-(--t) p-4" style={vars(t)}><span className="text-(--c)"><Icon name={t.id} size={28} /></span><span><span className="block text-lg leading-tight font-bold">{t.name}</span><span className="mt-1 block text-[15px]">{t.what}</span></span></Link></li>)}
+            {TOOLS.map((t) => <li key={t.id}><Link href={t.href} onClick={close} aria-current={here(t.href) ? 'page' : undefined} className="flex h-full gap-4 rounded-[20px] bg-(--t) p-4" style={vars(t)}><span className="tile"><Icon name={t.id} /></span><span><span className="block text-lg leading-tight font-bold">{t.name}</span><span className="mt-1 block text-[15px]">{t.what}</span></span></Link></li>)}
           </ul>
           <p className="wrap grid gap-3 pb-5 sm:hidden"><Link href="/pricing" prefetch={false} onClick={close} className="btn-quiet w-full">Pricing</Link>{known ? <Link href="/account" prefetch={false} onClick={close} className="btn-quiet w-full">Account</Link> : AUTH_ON && <Link href="/login" prefetch={false} onClick={close} className="btn-quiet w-full">Log in</Link>}</p>
         </nav>

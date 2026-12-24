@@ -53,11 +53,11 @@ export default async function CasePage({ params }: P) {
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
   const text = (
-    <div className="grid max-w-[44rem] gap-16">
+    <div data-area="opinion" className="grid gap-16 sm:card sm:px-8 sm:pt-6 sm:pb-10">
       {ops.map((o, i) => { const who = `${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`; return (
         <section key={i} id={`op${i}`} aria-label={who} data-who={who} data-page={o.paras[0]?.page || undefined}>
           {/* Stays in view, so nobody mistakes a dissent for the law. */}
-          <div data-nomark className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? (top ? 'Other Justices' : 'Other judges') : nice(o.author) || 'Unsigned'}</h2></div>
+          <div data-nomark className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-white py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? (top ? 'Other Justices' : 'Other judges') : nice(o.author) || 'Unsigned'}</h2></div>
           <p data-nomark className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
           <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
             {o.paras.map((p, k) => p.gap ? <p key={k} role="note" data-nomark className="rounded-lg border-2 border-gold bg-[#fbf0d5] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
@@ -67,9 +67,16 @@ export default async function CasePage({ params }: P) {
       ); })}
     </div>
   );
+  const fold = 'rounded-2xl bg-tint px-4', head = 'min-h-11 cursor-pointer py-2.5 font-semibold';
+  const notes = (
+    <div className="grid gap-2">
+      {note === null ? <p className="text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details open={note !== ''} className={fold}><summary className={head}>{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-4"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>}
+      {courses && <details className={fold}><summary className={head}>{courses.here.length ? `In ${courses.here.join(', ')}` : 'Save to a course'}</summary><div className="pb-4"><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></div></details>}
+    </div>
+  );
   return (
-    <article>
-      <div className="bg-[#e8eafc]"><div className="wrap py-8 sm:py-10">
+    <article className="flush">
+      <div className="dots bg-[#e8eafc]"><div className="wrap py-8 sm:py-10">
       <p className="text-[15px]"><Link className="link" href="/cases">All cases</Link></p>
       <h1 className="mt-3 max-w-[22ch] text-4xl font-extrabold sm:text-5xl">{c.name}</h1>
       {!top && <p className="mt-3 text-lg font-semibold">{c.court}</p>}
@@ -87,26 +94,26 @@ export default async function CasePage({ params }: P) {
 
       {!top && <p className="mt-4 max-w-3xl rounded-lg bg-tint px-4 py-3 text-[15px]"><strong>Know its reach.</strong> {reach(c)}</p>}
 
-      {!who.full && <div className="mt-8"><SignUpWall title="Read this case free" next={`/cases/${id}`}>An account opens all {c.words.toLocaleString('en-US')} words, a case brief and a place for your notes. It costs nothing. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
+      {!who.full && <div className="mt-8"><SignUpWall title="Read this case free" next={`/cases/${id}`}>An account opens all {c.words.toLocaleString('en-US')} words, a case brief and a place to highlight and take notes. It costs nothing. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
       {who.user && <RememberCase id={id} />}
-      {who.user && <BriefBox key={id} id={id} start={brief} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} />}
-      {courses && <section aria-label="Your courses" className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-4"><h2 className="mb-2 text-xl">{courses.here.length ? 'Your courses' : 'Save to a course'}</h2><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></section>}
 
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
 
-      <div id="opinion" className="mt-10 grid gap-8 border-t border-line pt-8 xl:grid-cols-[12rem_minmax(0,1fr)]">
+      </div>
+      <div className="mt-8 bg-white pt-6 pb-20 sm:bg-[linear-gradient(#eceefd,#f7f8ff)] sm:pt-8"><div className="wrap">
+      <div id="opinion" className="grid gap-6 xl:grid-cols-[11rem_minmax(0,1fr)]">
         <nav aria-label="Opinions in this case" className="noprint self-start xl:sticky xl:top-24">
           <h2 className="text-lg font-semibold">In this case</h2>
           <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
-            {all.map((o, i) => <li key={i}><a href={who.full ? `#op${i}` : undefined} className="block border-l-4 py-1.5 pl-3 [&[href]]:hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
+            {all.map((o, i) => <li key={i}><a href={who.full ? `#op${i}` : undefined} className="block border-l-4 py-1.5 pl-3 [&[href]]:hover:underline" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
           </ol>
           <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
         </nav>
-        {who.user ? <Annotate key={id} caseId={id} start={marks} notes={note === null ? <p className="mt-2 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details open={note !== ''} className="rounded-xl border-2 border-line px-3 py-1"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>}>{text}</Annotate> : text}
+        {who.user ? <Annotate key={id} caseId={id} start={marks} notes={notes}><div className="mb-6"><BriefBox id={id} start={brief} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} /></div>{text}</Annotate> : who.full && text}
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
       {who.user && <details className="noprint mt-6 max-w-xl"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Report a mistake on this page</summary><ReportForm action={report} caseId={id} /></details>}
-      </div>
+      </div></div>
     </article>
   );
 }
