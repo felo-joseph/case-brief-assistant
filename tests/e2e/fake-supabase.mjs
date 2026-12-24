@@ -25,9 +25,12 @@ export function start(port, db) {
     const p = u.pathname;
     if (p === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] });
     if (p === '/auth/v1/authorize') { const code = randomUUID(); state.codes.set(code, { challenge: u.searchParams.get('code_challenge'), email: u.searchParams.get('as') ?? 'google.user@school.test' }); const to = new URL(u.searchParams.get('redirect_to')); to.searchParams.set('code', code); res.writeHead(302, { Location: to.href }); return res.end(); }
+    // Google itself: signs a pass and posts it back with a form, like the real one.
+    if (p === '/google') { const q = u.searchParams, pass = `${b64({ alg: 'none' })}.${b64({ email: q.get('as') ?? 'google.user@school.test', nonce: q.get('nonce'), aud: q.get('client_id') })}.x`; res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(`<form method="post" action="${q.get('redirect_uri')}"><input name="state" value="${q.get('state')}"><input name="id_token" value="${pass}"></form><script>document.forms[0].submit()</script>`); }
     if (p === '/auth/v1/token') {
       const g = u.searchParams.get('grant_type');
       if (g === 'pkce') { const c = state.codes.get(body.auth_code); state.codes.delete(body.auth_code); if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return send(400, { code: 'bad_code_verifier', message: 'bad' }); const x = by(c.email) ?? make(c.email, null, true); if (db) await db.query('insert into auth.users values ($1, $2) on conflict do nothing', [x.id, x.email]); return send(200, session(x)); }
+      if (g === 'id_token') { let c; try { c = JSON.parse(Buffer.from(body.id_token.split('.')[1], 'base64url')); } catch { return send(400, { code: 'bad_jwt', message: 'bad' }); } if (createHash('sha256').update(body.nonce ?? '').digest('hex') !== c.nonce) return send(400, { code: 'bad_nonce', message: 'bad' }); const x = by(c.email) ?? make(c.email, null, true); if (db) await db.query('insert into auth.users values ($1, $2) on conflict do nothing', [x.id, x.email]); return send(200, session(x)); }
       if (g === 'password') { const x = by(body.email); if (!x || x.password !== body.password) return send(400, { code: 'invalid_credentials', message: 'no' }); return x.ok ? send(200, session(x)) : send(400, { code: 'email_not_confirmed', message: 'no' }); }
       const x = state.users.get(state.refresh.get(body.refresh_token)); return x ? send(200, session(x)) : send(400, { code: 'refresh_token_not_found', message: 'no' });
     }

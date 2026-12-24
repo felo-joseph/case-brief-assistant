@@ -350,3 +350,10 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Felo wants each landing section visible without scrolling. Sizes were set against a laptop window of 1470 by 687, which leaves 541px for the first screen and 629px for later ones.
 - The first screen fills the window exactly (`.hero-fit`). The three facts below it join it only when the window is at least 56rem tall.
 - The case list, pricing and FAQs are longer than one screen on purpose.
+
+## Google sign-in shows our own address (December 24, 2026)
+
+- Google showed "iaofmbyiuzfehtxuomwp.supabase.co" because sign-in went through Supabase. Supabase's own fix, a custom domain, is a paid add-on on a paid plan, which is over the $10 cap.
+- On futurejurist.vercel.app, Google now returns to `/auth/google` with a signed pass and Supabase checks it. It is free, needs no new secret, and accounts stay the same.
+- Any other address still goes through Supabase, because Google only returns to addresses on its list.
+- Google shows the words "Future Jurist" and the logo only after it checks the brand, which should wait for a domain we own.

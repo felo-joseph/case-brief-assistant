@@ -25,6 +25,15 @@ try {
     ok(await count('select count(*) n from public.subscriptions') === 5, 'wrong number of Pro plans');
     await free[1].page('/account?pro=1&session=cs__made__up'); ok(!/Your plan: Pro/.test(await free[1].page('/account')), 'a made-up payment gave Pro');
   });
+  await step('a Google sign-in cannot be faked, reused or handed to someone else', async () => {
+    const start = async (s) => (await s.form('/login', 'Continue with Google', {})).headers.get('location'), lost = (r) => r.status === 303 && r.headers.get('location') === `${SITE}/auth/problem` && !r.headers.getSetCookie().some((c) => /auth-token/.test(c));
+    const a = new Student(4), b = new Student(5), mine = await a.pass(await start(a)), theirs = await b.pass(await start(b));
+    ok(lost(await new Student(6).back(mine)), 'a browser that never started got in'); ok(lost(await a.back(theirs)), 'someone else’s pass worked'); ok(lost(await a.back(mine)), 'a failed try could be repeated');
+    const again = await a.pass(await start(a)); ok(lost(await b.back({ ...again, id_token: 'x' })), 'a made-up pass worked');
+    const mix = await start(a); ok(lost(await a.back({ ...(await a.pass(mix)), id_token: theirs.id_token })), 'an old pass worked with a new trip');
+    ok(lost(await a.back({ error: 'access_denied', state: 'x' })), 'closing Google was not handled'); ok(lost(await a.go('/auth/google', { method: 'POST', body: '{', headers: { 'content-type': 'application/json' } })), 'junk was not handled');
+    const good = await a.pass(await start(a)); ok(!lost(await a.back(good)), 'a real sign-in failed'); a.jar.clear(); ok(lost(await a.back(good)), 'a used pass worked again');
+  });
   await step('nonsense sent to every tool', async () => {
     const junk = ['', '{', 'null', '[]', '0', '"hi"', '{"question":{"a":1}}', '{"id":["us-393-503"]}', '{"cites":[null,1,"x",{}]}', '{"cites":[{"vol":1e99,"page":-1,"reporter":"U.S."}]}', '{"kind":"check","cites":[null,{"cite":{}}]}', '{"kind":"practice","question":"x","turns":[null,{"q":1}]}', '{"precedent":{"issues":[null]},"answer":null}', '{"precedent":{"question":"Can a school do this?","issues":[null,{"for":[null]}]}}', '{"story":[],"place":"Georgia"}', '{"topic":{"x":1},"place":"Georgia"}', '{"remove":-1}', '{"case":"us-393-503","id":"x"}', '{"__proto__":{"x":1},"kind":"__proto__"}', `{"question":"${'('.repeat(3900)}"}`];
     await each(async (s) => { for (const p of API) for (const j of junk) { const r = await send(s, p, j); ok(r.status < 500 && r.status > 0, `${p} gave ${r.status} for ${j.slice(0, 60)}`); } }, [free[0], pro[0]]);

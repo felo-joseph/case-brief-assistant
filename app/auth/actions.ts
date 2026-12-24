@@ -1,8 +1,10 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AUTH_ON, EMAIL_ON, safePath } from '@/lib/auth-config';
 import { origin, viewer } from '@/lib/auth';
+import { TRIP, TRIP_COOKIE, direct, startTrip } from '@/lib/google';
 import { supabase } from '@/lib/supabase/server';
 import { PRO_ON, stopPaying } from '@/lib/billing';
 import { cut, storable } from '@/lib/clean-text';
@@ -15,8 +17,10 @@ const ROLES = new Set(['undergrad', 'law', 'teacher', 'other']);
 
 export async function withGoogle(f: FormData) {
   if (!AUTH_ON) redirect('/signup');
-  const next = safePath(f.get('next'));
-  const { data, error } = await (await supabase()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` } });
+  const next = safePath(f.get('next')), home = await origin();
+  if (direct(home)) { const { trip, url } = startTrip(home, next); (await cookies()).set(TRIP, JSON.stringify(trip), TRIP_COOKIE); redirect(url); }
+  // Any other address, such as a one-off test copy, still goes the long way through Supabase.
+  const { data, error } = await (await supabase()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${home}/auth/callback?next=${encodeURIComponent(next)}` } });
   redirect(error || !data.url ? '/auth/problem' : data.url);
 }
 function readLogin(f: FormData): { email: string; password: string; error?: string } {

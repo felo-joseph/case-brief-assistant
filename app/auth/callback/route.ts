@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { AUTH_ON, safePath } from '@/lib/auth-config';
-import { origin, profile } from '@/lib/auth';
+import { firstStop, origin } from '@/lib/auth';
 import { supabase } from '@/lib/supabase/server';
 
 export async function GET(req: Request) {
@@ -11,7 +11,5 @@ export async function GET(req: Request) {
   if (!AUTH_ON || !code) return to('/auth/problem');
   const { data, error } = await (await supabase()).auth.exchangeCodeForSession(code);
   if (error) return to('/auth/problem');
-  // New people answer two quick questions first.
-  const p = await profile(data.user.id);
-  return to(p && !p.role ? `/welcome?next=${encodeURIComponent(next)}` : next);
+  return to(await firstStop(data.user.id, next));
 }

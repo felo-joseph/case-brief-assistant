@@ -25,3 +25,8 @@ export async function profile(id: string): Promise<Profile | null> {
   const { data } = await (await supabase()).from('profiles').select('name, role, school, wants_email, created_at').eq('id', id).maybeSingle();
   return data;
 }
+/** Where to go after signing in. New people answer two quick questions first. */
+export async function firstStop(id: string, next: string) {
+  const p = await profile(id);
+  return p && !p.role ? `/welcome?next=${encodeURIComponent(next)}` : next;
+}

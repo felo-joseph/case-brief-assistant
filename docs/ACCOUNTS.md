@@ -14,7 +14,8 @@ Never paste a secret key into the code, an email or a chat.
 2. In https://console.cloud.google.com, make a project called Future Jurist and open **Google Auth Platform**.
 3. Fill in the app name and your email. For audience choose **External**. Use only the basic scopes: `openid`, `email` and `profile`.
 4. Under **Clients**, create a **Web application**:
-   - Authorized redirect URIs: the Callback URL from step 1. Leave JavaScript origins empty; this site does not use them.
+   - Authorized redirect URIs: the Callback URL from step 1, and your website address followed by `/auth/google`. Keep both. Leave JavaScript origins empty; this site does not use them.
+   - Google shows people the address it returns to. The second one is why they see our address and not a long supabase.co one. A new domain has to be added here and to `HOMES` in `lib/google.ts`.
 5. Copy the client ID and client secret into the Supabase page, turn Google on and save.
 6. Under **Audience**, add each tester's Google address to **Test users**. While the app is in testing, only those people can sign in. To open it to everyone, finish the **Branding** page and choose **Publish app**.
 

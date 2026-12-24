@@ -12,7 +12,7 @@ export const PORT = 3100, SITE = `http://localhost:${PORT}`, DB = 'http://127.0.
 export const db = await realRules();
 const servers = [start(54399, db), startClaude(54398), startStripe(54397)];
 pace.ms = 150; // the real AI is not instant
-export const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: process.env.RATE ?? '600', STRIPE_WEBHOOK_SECRET: 'whsec_test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'pipe'] });
+export const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', GOOGLE_TEST_HOME: SITE, GOOGLE_TEST_URL: `${DB}/google`, RATE_LIMIT_PER_MINUTE: process.env.RATE ?? '600', STRIPE_WEBHOOK_SECRET: 'whsec_test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397' }, stdio: ['ignore', 'pipe', 'pipe'] });
 export const server = { errors: '' }; // the stand-in AI fails one issue on purpose, so that one line is expected
  next.stderr.on('data', (d) => { server.errors += String(d).replace(/^<claude-code-hint.*\n?/gm, '').replace(/^ai stopped early: max_tokens.*\n?/gm, ''); });
 export const times = [];
@@ -34,10 +34,12 @@ export class Student {
     return this.go(page, { method: 'POST', body: f, headers: { origin: SITE } });
   }
   async google(page) {
-    const to = (await this.form(page, 'Continue with Google', {})).headers.get('location'); assert(to.startsWith(DB), to);
-    const back = (await fetch(`${to}&as=${this.email}`, { redirect: 'manual' })).headers.get('location');
-    return (await this.go(back)).headers.get('location').replace(SITE, '');
+    const to = (await this.form(page, 'Continue with Google', {})).headers.get('location'); assert(to.startsWith(`${DB}/google?`), to); assert.equal(new URL(to).searchParams.get('redirect_uri'), `${SITE}/auth/google`);
+    return (await this.back(await this.pass(to))).headers.get('location').replace(SITE, '');
   }
+  /** What Google would post back for this person. */
+  async pass(to) { const h = await (await fetch(`${to}&as=${this.email}`)).text(); return Object.fromEntries([...h.matchAll(/name="(\w+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]])); }
+  back(fields) { return this.go('/auth/google', { method: 'POST', body: new URLSearchParams(fields), headers: { origin: 'https://accounts.google.com' } }); }
   token() { const all = [...this.jar].filter(([k]) => /auth-token(\.\d+)?$/.test(k)).sort().map(([, v]) => v).join(''); return JSON.parse(Buffer.from(all.replace('base64-', ''), 'base64url')).access_token; }
 }
 /** Waits until the site answers. */
