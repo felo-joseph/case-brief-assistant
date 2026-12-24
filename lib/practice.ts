@@ -23,16 +23,20 @@ ${STYLE}`;
 const describe = (p: Precedent) => `<dispute>\nAbout: ${p.about}\nQuestion: ${p.question}\nThe student's side: ${p.you}\nThe other side: ${p.them}${p.facts?.length ? `\nFacts from the student's case:\n${p.facts.map((f) => `- ${f}`).join('\n')}` : ''}\n</dispute>\n${p.issues.map((i) => `<issue question="${i.question}">\n${([['helps the student', i.for], ['hurts the student', i.against]] as const).flatMap(([how, l]) => l.map((x) => `- ${x.name} (${x.court}, ${x.year}), ${how}, from ${x.type === 'majority' ? 'the court\u2019s opinion' : `a ${x.type}`}: "${x.quote}" ${x.why}`)).join('\n')}\n</issue>`).join('\n')}`;
 const failed = (e: unknown) => { console.error('practice failed', e instanceof Anthropic.APIError ? `${e.status} ${e.type ?? ''}` : (e as Error).name); return null; };
 
-export async function askLikeAJudge(p: Precedent, doc = ''): Promise<JudgeQuestion[] | null> {
+/** A reply we cannot use, such as one that leans on a case we did not hand over, is tried again like any other failure. */
+async function usable<T>(what: string, shape: (raw: Record<string, unknown>) => T | null, run: (effort: 'low' | 'medium', ms: number) => Promise<Record<string, unknown> | 'declined' | 'busy'>): Promise<T | null> {
   try {
-    const r = await steady<{ questions: string[] }>('judge', Date.now() + 80_000, 40_000, (effort, ms) => call(new Anthropic({ maxRetries: 0 }), ASKS, doc ? `${describe(p)}\n<document>\n${doc}\n</document>` : describe(p), object({ questions: list(text) }), effort, 3000, ms));
-    const q = typeof r === 'string' ? [] : shapeQuestions(r.questions, p);
-    return q.length >= 3 ? q : null;
+    const r = await steady<{ kept: T }>(what, Date.now() + 80_000, 40_000, async (effort, ms) => {
+      const raw = await run(effort, ms); if (typeof raw === 'string') return raw;
+      const kept = shape(raw); if (!kept) console.info(`${what}: reply not usable, trying again`);
+      return kept ? { kept } : 'busy';
+    });
+    return typeof r === 'string' ? null : r.kept;
   } catch (e) { return failed(e); }
 }
-export async function judgeAnswer(p: Precedent, question: string, answer: string): Promise<Feedback | null> {
-  try {
-    const r = await steady<Record<string, unknown>>('judge notes', Date.now() + 80_000, 40_000, (effort, ms) => call(new Anthropic({ maxRetries: 0 }), MARKS, `${describe(p)}\n<question>${question}</question>\n<answer>${answer}</answer>`, object({ mark: { type: 'string', enum: ['strong', 'close', 'weak'] }, good: text, push: text, better: text }), effort, 2500, ms));
-    return typeof r === 'string' ? null : shapeFeedback(r, caseNames(p));
-  } catch (e) { return failed(e); }
-}
+export const askLikeAJudge = (p: Precedent, doc = ''): Promise<JudgeQuestion[] | null> => usable('judge',
+  (raw) => { const q = shapeQuestions(raw.questions, p); return q.length >= 3 ? q : null; },
+  (effort, ms) => call(new Anthropic({ maxRetries: 0 }), ASKS, doc ? `${describe(p)}\n<document>\n${doc}\n</document>` : describe(p), object({ questions: list(text) }), effort, 3000, ms));
+export const judgeAnswer = (p: Precedent, question: string, answer: string): Promise<Feedback | null> => usable('judge notes',
+  (raw) => shapeFeedback(raw, caseNames(p)),
+  (effort, ms) => call(new Anthropic({ maxRetries: 0 }), MARKS, `${describe(p)}\n<question>${question}</question>\n<answer>${answer}</answer>`, object({ mark: { type: 'string', enum: ['strong', 'close', 'weak'] }, good: text, push: text, better: text }), effort, 2500, ms));

@@ -401,4 +401,5 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Right after a search, the text the student added is sent once more so the judge can read it (up to 120,000 characters, under half a cent). It lives only in the open page. We still never save it, and the privacy page says this.
 - At least three of the five questions have to rest on a fact from the student's case.
 - Free has no rounds. The page, the server and the database each refuse. `plan_limit` in `supabase/schema.sql` has to be run in the real database. Rounds people already finished stay in My History.
+- A judge reply that names a case we did not hand over, or is missing a part, is tried again by itself. Before, the student saw "The judge did not answer".
 - Everyone sees the tab, with a Pro label and a sample, unlike My Courses. People should know it exists.
