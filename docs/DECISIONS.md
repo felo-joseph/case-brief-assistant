@@ -392,3 +392,13 @@ The site used to say they were written by hand. That was wrong, so it was change
 
 - Felo could not find it, because it only showed up under a finished precedent search. It is now a tool in the menu at `/practice`.
 - People can start at once with one of three made-up disputes and pick either side, or use a case they already searched for. The box under precedent results stays.
+- Changed the same day: see the next section.
+
+## The judge moved into Find Precedent, for Pro only (December 24, 2026)
+
+- Felo thought its own menu tab was not useful unless the judge asks about the student's own case. It is now a tab at `/precedent/judge`, the way My Courses is a tab of Cases. `/practice` still leads there.
+- The search now also writes up to 10 short facts from the document. They are saved with the result, so the judge knows the case later, from My History or the tab. The page shows them to the student.
+- Right after a search, the text the student added is sent once more so the judge can read it (up to 120,000 characters, under half a cent). It lives only in the open page. We still never save it, and the privacy page says this.
+- At least three of the five questions have to rest on a fact from the student's case.
+- Free has no rounds. The page, the server and the database each refuse. `plan_limit` in `supabase/schema.sql` has to be run in the real database. Rounds people already finished stay in My History.
+- Everyone sees the tab, with a Pro label and a sample, unlike My Courses. People should know it exists.

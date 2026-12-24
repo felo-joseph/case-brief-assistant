@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PrecedentView } from '@/components/precedent-view';
 import { SignUpWall } from '@/components/sign-up-wall';
+import { PrecedentTabs } from '@/components/tabs';
 import { PageHead } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { countAll, countCourts } from '@/lib/db';
@@ -17,7 +18,7 @@ export default async function Page() {
   const a = countCourts(), b = countWideCourts(), n = (k: 'us' | 'fed' | 'state') => (a[k] + b[k]).toLocaleString('en-US'), total = countAll().toLocaleString('en-US');
   return (
     <>
-      <PageHead id="precedent" title="Find Precedent">Precedent means past decisions that guide how a court decides the next case. Add the case you are arguing and see which decisions help you, and which ones the other side could use.</PageHead>
+      <PageHead id="precedent" title="Find Precedent" tabs={<PrecedentTabs at="find" pro={plan?.pro ?? false} />}>Precedent means past decisions that guide how a court decides the next case. Add the case you are arguing and see which decisions help you, and which ones the other side could use.</PageHead>
       <div className="wrap">
         {!PRECEDENT_ON ? <p className="max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Searches are not switched on yet.</strong> The sample below shows what you will get.</p>
           : member ? <Finder total={total} max={DOC_CHARS[plan?.pro ? 'pro' : 'free']} pro={plan?.pro ?? false} note={plan ? leftNote(plan, 'precedent', 'searches') : ''} />

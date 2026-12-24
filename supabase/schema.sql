@@ -205,11 +205,11 @@ drop function if exists public.start_precedent();
 -- Limits for each calendar month. lib/plans.ts holds the same numbers.
 -- "site" caps what free accounts can use together, so the whole site stays
 -- under $10 a month: 160 questions at 3 cents, 155 searches at 1.5 cents, 15
--- guidance lookups at 4 cents, and the rest at 1 cent or less. Guidance is 0 on
--- the free plan, so the database itself keeps it to Pro. Paying members are covered by what they pay.
+-- guidance lookups at 4 cents, and the rest at 1 cent or less. Guidance and
+-- practice are 0 on the free plan, so the database itself keeps them to Pro. Paying members are covered by what they pay.
 create or replace function public.plan_limit(p_kind text, p_plan text) returns int language sql immutable set search_path = '' as $$
   select n from (values
-    ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 1), ('feedback', 'free', 5), ('guidance', 'free', 0), ('sort', 'free', 0),
+    ('ask', 'free', 8), ('precedent', 'free', 5), ('brief', 'free', 3), ('practice', 'free', 0), ('feedback', 'free', 0), ('guidance', 'free', 0), ('sort', 'free', 0),
     ('ask', 'pro', 100), ('precedent', 'pro', 60), ('brief', 'pro', 60), ('practice', 'pro', 30), ('feedback', 'pro', 150), ('guidance', 'pro', 15), ('sort', 'pro', 45),
     ('ask', 'pack', 50), ('precedent', 'pack', 30), ('brief', 'pack', 30), ('practice', 'pack', 15), ('feedback', 'pack', 75), ('guidance', 'pack', 8), ('sort', 'pack', 24),
     ('ask', 'site', 160), ('precedent', 'site', 155), ('brief', 'site', 120), ('practice', 'site', 60), ('feedback', 'site', 240), ('guidance', 'site', 15), ('sort', 'site', 45)

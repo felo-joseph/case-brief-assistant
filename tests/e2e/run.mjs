@@ -126,18 +126,23 @@ try {
     pace.ms = 5000; const slow = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: `${essay} nothingfits`, side: 'started', focus: '', ok: true }) }), body = await slow.text(); pace.ms = 0;
     assert.equal(slow.status, 200); assert.match(body, /^ /); assert.match(JSON.parse(body).error, /did not find a case that truly fits/); // a long search holds the line open, then says what went wrong
   });
-  await step('the judge has its own page', async () => {
-    const h = await html('/practice'); for (const t of [/The one dollar laptop/, /The phone that told on its owner/, /The post from home/, /From your precedent searches/, /href="\/practice"/]) assert.match(h, t);
+  const me = () => [...state.profiles.keys()][0], pro = () => state.subs.set(me(), { user_id: me(), status: 'active', until: new Date(Date.now() + 9 * 86_400_000).toISOString() });
+  await step('the judge is a tab in Find Precedent, for Pro only', async () => {
+    let h = await html('/precedent/judge'); assert.match(h, /Practice with a judge is part of Pro/); assert.match(h, /<strong>Sample\.<\/strong>/); assert.doesNotMatch(h, /The one dollar laptop/);
+    let r = await go('/practice', { redirect: 'manual' }); assert.equal(r.headers.get('location'), '/precedent/judge'); const n = calls.length, no = await jpost('/api/practice', { precedent: {} }); assert.equal(no.status, 403); assert.equal(no.upgrade, true); assert.equal(calls.length, n);
+    assert.doesNotMatch(h.match(/<nav aria-label="Study tools"[\s\S]*?<\/nav>/)[0], /Practice with a judge/); assert.match(h.match(/<nav aria-label="Find Precedent"[\s\S]*?<\/nav>/)[0], /aria-current="page"[^>]*>Practice with a judge<span[^>]*>Pro</);
+    pro();
+    h = await html('/precedent/judge'); for (const t of [/The one dollar laptop/, /The phone that told on its owner/, /The post from home/, /From your precedent searches/]) assert.match(h, t); assert(h.indexOf('Argue your own case') < h.indexOf('Or try a ready-made one')); state.subs.delete(me());
   });
   await step('an issue that fails once is tried again, and one that cannot finish is named', async () => {
     assert.match(await html('/history'), /Not covered above[\s\S]*A slowissue here\?/);
     const n = calls.length, r = await find({ text: `${essay} flaky` }); assert.equal(calls.length, n + 4); assert.deepEqual(r.precedent.issues.map((i) => i.question), ['Is the post protected speech?', 'Did the flakyissue matter?']); assert.deepEqual(r.precedent.missed, []);
   });
   await step('a judge asks about the search result, and answers get notes', async () => {
-    const { precedent } = await find({}); let r = await jpost('/api/practice', { precedent }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.questions.length, 3); assert.doesNotMatch(JSON.stringify(r), /Madeup/);
+    pro(); const { precedent } = await find({}); assert.equal(precedent.facts.length, 2); let r = await jpost('/api/practice', { precedent, doc: `${essay} THEDOCUMENT` }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.questions.length, 3); assert.doesNotMatch(JSON.stringify(r), /Madeup/); const seen = calls.at(-1).messages[0].content; assert.match(seen, /9 p\.m\. on a Saturday/); assert.match(seen, /<document>[\s\S]*THEDOCUMENT/); assert(!JSON.stringify(state.history).includes('THEDOCUMENT'));
     const q = r.questions[0].q; r = await jpost('/api/practice', { precedent, question: q, answer: 'Because Tinker protects what students say.' }); assert.equal(r.feedback.mark, 'close'); assert.deepEqual(state.uses.slice(-2).map((x) => x.kind), ['practice', 'feedback']);
     const n = calls.length; for (const b of [{ precedent, question: q, answer: 'no' }, { precedent, question: q, answer: 'x'.repeat(1501) }, { precedent, question: 'What about Madeup v. Invented, counsel?', answer: 'It does not matter at all here.' }, { precedent: { question: 'x' } }, {}]) assert.equal((await jpost('/api/practice', b)).status, 400); assert.equal(calls.length, n);
-    assert.equal((await keep({ kind: 'practice', question: precedent.question, turns: [{ q, answer: 'Because Tinker.', feedback: r.feedback }] })).status, 200); const h = await html('/history'); assert.match(h, /Because Tinker\./); assert.match(h, /Almost there/); state.history = state.history.filter((x) => !['precedent', 'practice'].includes(x.kind));
+    assert.equal((await keep({ kind: 'practice', question: precedent.question, turns: [{ q, answer: 'Because Tinker.', feedback: r.feedback }] })).status, 200); const h = await html('/history'); assert.match(h, /Because Tinker\./); assert.match(h, /Almost there/); state.history = state.history.filter((x) => !['precedent', 'practice'].includes(x.kind)); state.subs.delete(me());
   });
   await step('a brief is made once, keeps only real quotes, and is free to reopen', async () => {
     const n = calls.length; let r = await jpost('/api/brief', { id: 'us-393-503' }); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.brief.reasoning.length, 1); assert.equal(r.brief.reasoning[0].page, '506'); assert.doesNotMatch(JSON.stringify(r), /FAKEREASON/);
@@ -151,7 +156,7 @@ try {
   let events = 0;
   const tell = async (type, object, more = {}, secret = 'whsec_test') => { const payload = JSON.stringify({ id: `evt_${++events}`, object: 'event', type, created: 1_800_662_400, data: { object, ...more.data }, ...more.top }); return fetch(`${SITE}/api/billing/webhook`, { method: 'POST', body: payload, headers: { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) } }); };
   const event = (id, secret) => tell('customer.subscription.updated', { id, object: 'subscription' }, {}, secret);
-  const me = () => [...state.profiles.keys()][0], month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
+  const month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
   const sold = (id, o = {}) => subs.set(id, { id, object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: me() }, items: { object: 'list', data: [{ price: { unit_amount: 1200, currency: 'usd', recurring: { interval: 'month' } }, current_period_start: Math.floor(Date.now() / 1000), current_period_end: month() }] }, ...o });
   await step('checkout goes to Stripe, and only for the person signed in', async () => {
     assert.equal((await form('/api/billing/checkout', { every: 'year' }, { origin: 'https://evil.test' })).status, 403); assert.equal((await form('/api/billing/checkout', {}, { 'sec-fetch-site': 'cross-site' })).status, 403); assert.equal(stripeCalls.length, 0);

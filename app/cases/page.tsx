@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CaseLine, LaterTag, OpinionTag, PageHead, SearchBox } from '@/components/ui';
 import { SignUpWall } from '@/components/sign-up-wall';
-import { CaseTabs } from '@/components/case-tabs';
+import { CaseTabs } from '@/components/tabs';
 import { viewer } from '@/lib/auth';
 import { usage } from '@/lib/usage';
 import { COLLECTIONS } from '@/lib/collections';

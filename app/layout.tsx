@@ -4,7 +4,7 @@ import { Figtree, Source_Serif_4 } from 'next/font/google';
 import { Logo } from '@/components/icons';
 import { SiteNav } from '@/components/site-nav';
 import { BRAND, SITE } from '@/lib/brand';
-import { TOOLS } from '@/lib/tools';
+import { MENU } from '@/lib/tools';
 import './globals.css';
 
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="bg-[#0e1040] text-white">
           <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
             <div><p className="flex items-center gap-3 font-display text-xl font-semibold tracking-[.15em] uppercase"><Logo size={44} />{BRAND}</p><p className="mt-3 max-w-[48ch] text-white/85">A study tool for pre-law and law students. It gives general information, not legal advice. Follow your school&apos;s academic integrity policy, and never paste or upload confidential client information.</p></div>
-            <nav aria-label="Tools"><h2 className="text-lg font-bold">Study tools</h2><ul className="mt-2">{TOOLS.map((t) => <li key={t.id}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={t.href}>{t.name}</Link></li>)}</ul></nav>
+            <nav aria-label="Tools"><h2 className="text-lg font-bold">Study tools</h2><ul className="mt-2">{MENU.map((t) => <li key={t.id}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={t.href}>{t.name}</Link></li>)}</ul></nav>
             <nav aria-label="About"><h2 className="text-lg font-bold">About</h2><ul className="mt-2">{[['/pricing', 'Pricing'], ['/about', 'Sources, accuracy and limits'], ['/privacy', 'Privacy'], ['/terms', 'Terms of Service'], ['/#faqs', 'FAQs']].map(([h, l]) => <li key={h}><Link className="inline-flex min-h-10 items-center text-white/85 underline-offset-4 hover:underline" href={h}>{l}</Link></li>)}</ul></nav>
           </div>
         </footer>

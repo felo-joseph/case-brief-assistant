@@ -2,7 +2,7 @@
 export type Use = 'ask' | 'precedent' | 'brief' | 'practice' | 'feedback' | 'guidance' | 'sort';
 export type Plan = 'free' | 'pro';
 export const LIMITS: Record<Plan, Record<Use, number>> = {
-  free: { ask: 8, precedent: 5, brief: 3, practice: 1, feedback: 5, guidance: 0, sort: 0 },
+  free: { ask: 8, precedent: 5, brief: 3, practice: 0, feedback: 0, guidance: 0, sort: 0 },
   pro: { ask: 100, precedent: 60, brief: 60, practice: 30, feedback: 150, guidance: 15, sort: 45 },
 };
 /** A one-time pack for a Pro member who has run out. Half a month of Pro, kept until used. If someone used every bit it would cost us about $3.70. */
@@ -20,6 +20,6 @@ export type Start = 'ok' | 'mine' | 'site';
 /** What to say when a limit is reached. */
 export function overLimit(kind: Use, why: Exclude<Start, 'ok'>, pro: boolean, canAdd = false): { error: string; upgrade: boolean; pack?: boolean } {
   if (why === 'site') return { error: `The site has used up its free ${MANY[kind]} for this month. They come back on the 1st.`, upgrade: false };
-  if (!LIMITS[pro ? 'pro' : 'free'][kind]) return { error: 'Legal Guidance is part of Pro.', upgrade: true };
+  if (!LIMITS[pro ? 'pro' : 'free'][kind]) return { error: `${kind === 'practice' || kind === 'feedback' ? 'Practice with a judge' : 'Legal Guidance'} is part of Pro.`, upgrade: true };
   return { error: `You have used all ${LIMITS[pro ? 'pro' : 'free'][kind]} ${LIMITS[pro ? 'pro' : 'free'][kind] === 1 ? MANY[kind].replace(/s$/, '') : MANY[kind]} in your ${pro ? 'Pro' : 'free'} plan this month. They come back on the 1st.`, upgrade: !pro, ...(canAdd ? { pack: true } : {}) };
 }

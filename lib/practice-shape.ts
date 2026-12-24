@@ -1,5 +1,5 @@
 import { findQuote, getInfo } from './db';
-import { gone, namesAnother, tidy, type Point, type Precedent } from './precedent-shape';
+import { gone, namesAnother, shapeFacts, tidy, type Point, type Precedent } from './precedent-shape';
 
 export type JudgeQuestion = { q: string; about: string | null };
 export type Feedback = { mark: 'strong' | 'close' | 'weak'; good: string; push: string; better: string };
@@ -19,7 +19,7 @@ export function cleanResult(v: unknown): Precedent | null {
     return c && at ? [{ id: c.id, name: c.name, cite: c.cite, year: c.year, page: at.page, type: at.type, author: at.author, quote: x.quote as string, why: tidy(x.why, 600), tip: '', cited: false, later: c.later, court: c.court, place: c.place }] : [];
   });
   const issues = p.issues.slice(0, 3).map((i) => ({ question: tidy(i?.question, 280), for: side(i?.for), against: side(i?.against), turns: tidy(i?.turns, 600) })).filter((i) => i.for.length + i.against.length);
-  return issues.length ? { state: p.state === true, about: tidy(p.about, 700), question: tidy(p.question, 280), you: tidy(p.you, 300), them: tidy(p.them, 300), issues, warn: [] } : null;
+  return issues.length ? { facts: shapeFacts(p.facts), state: p.state === true, about: tidy(p.about, 700), question: tidy(p.question, 280), you: tidy(p.you, 300), them: tidy(p.them, 300), issues, warn: [] } : null;
 }
 export const caseNames = (p: Precedent) => [...new Set(p.issues.flatMap((i) => [...i.for, ...i.against]).map((x) => x.name))];
 export function shapeQuestions(raw: unknown, p: Precedent): JudgeQuestion[] {

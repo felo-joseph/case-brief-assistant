@@ -99,6 +99,7 @@ describe('account database', () => {
     for (const plan of ['free', 'pro'] as const) for (const [k, n] of Object.entries(LIMITS[plan])) expect((await db.query(`select public.plan_limit('${k}', '${plan}') n`)).rows, `${plan} ${k}`).toEqual([{ n }]);
     for (const [k, n] of Object.entries(PACK)) expect((await db.query(`select public.plan_limit('${k}', 'pack') n`)).rows, `pack ${k}`).toEqual([{ n }]);
   });
+  it('keeps the judge to Pro', async () => { for (const k of ['practice', 'feedback']) expect(await use(B, k)).toBe('mine'); });
   it('charges more for a pack than it could ever cost', () => {
     const cents = { ask: 3, precedent: 1.5, brief: 1, practice: 1, feedback: 1, guidance: 4, sort: 1 };
     const cost = Object.entries(cents).reduce((a, [k, c]) => a + c * PACK[k as keyof typeof PACK], 0);

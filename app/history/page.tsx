@@ -34,7 +34,7 @@ function Cites({ list }: { list: SavedCite[] }) {
 function List({ rows, kind, n }: { rows: React.ReactNode[]; kind: Item['kind']; n: number }) {
   return <><ul className="mt-3 divide-y divide-line border-y border-line">{rows}</ul>{n > rows.length && <p className="mt-2"><Link className="link inline-flex min-h-11 items-center font-semibold" prefetch={false} href={`/history?show=${kind}`}>See all {n}</Link></p>}</>;
 }
-function Row({ item }: { item: Item }) {
+function Row({ item, pro }: { item: Item; pro: boolean }) {
   const cites = item.data?.cites ?? [];
   const found = item.data?.precedent ? refresh(item.data.precedent) : null;
   const facts = item.kind === 'reading' ? [`${(item.data?.pages ?? 0).toLocaleString('en-US')} ${item.data?.pages === 1 ? 'page' : 'pages'}`, `${(item.data?.words ?? 0).toLocaleString('en-US')} words`, `${item.data?.total ?? 0} ${item.data?.total === 1 ? 'case' : 'cases'} cited`] : [];
@@ -44,7 +44,7 @@ function Row({ item }: { item: Item }) {
         {item.kind === 'case' && item.ref ? <><Link className="link font-body text-lg" prefetch={false} href={`/cases/${item.ref}`}>{item.title}</Link><Later id={item.ref} /></> : <p className="font-body text-lg">{item.title}</p>}
         <p className="text-[15px] text-soft"><When iso={item.seen_at} />{facts.map((f) => `, ${f}`)}</p>
         {item.data?.answer && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the answer</summary><div className="pt-2 pb-3"><AnswerView answer={item.data.answer} id={`h${item.id}`} /></div></details>}
-        {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} />{PRECEDENT_ON && <Practice p={found} />}</div></details>}
+        {found && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the cases for and against</summary><div className="pt-2 pb-3"><PrecedentView stacked p={found} />{PRECEDENT_ON && pro && <Practice p={found} />}</div></details>}
         {item.data?.practice && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See your answers and notes</summary><div className="pt-2 pb-3"><RoundView r={item.data.practice} /></div></details>}
         {isGuide(item.data?.guide) && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See the guidance</summary><div className="pt-2 pb-3"><GuideView g={item.data.guide} id={`g${item.id}`} /></div></details>}
         {cites.length > 0 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">See {cites.length === 1 ? 'the result' : `all ${cites.length} results`}</summary><Cites list={cites} /></details>}
@@ -65,14 +65,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   if (show && all) {
     const n = all.count(show), last = Math.max(1, Math.ceil(n / PAGE)), go = (to: number, label: string) => <Link className="btn-quiet px-5" prefetch={false} href={`/history?show=${show}&page=${to}`}>{label}</Link>;
     return <><PageHead title="My History">Your cases, notes and results in one place.</PageHead><div className="wrap"><div className="max-w-4xl"><p><Link className="link" href="/history">Back to My History</Link></p><h2 className="mt-4 text-3xl">{NAMES[show]} <span className="font-normal text-soft">({n})</span></h2>
-      {all.items.length ? <ul className="mt-3 divide-y divide-line border-y border-line">{all.items.map((i) => <Row key={i.id} item={i} />)}</ul> : <p className="mt-3 text-soft">Nothing on this page.</p>}
+      {all.items.length ? <ul className="mt-3 divide-y divide-line border-y border-line">{all.items.map((i) => <Row key={i.id} item={i} pro={pro} />)}</ul> : <p className="mt-3 text-soft">Nothing on this page.</p>}
       {last > 1 && <nav aria-label="Pages" className="mt-5 flex flex-wrap items-center gap-4">{page > 1 && go(Math.min(page - 1, last), 'Newer')}<span>Page {page} of {last}</span>{page < last && go(page + 1, 'Older')}</nav>}</div></div></>;
   }
-  const of = (k: Item['kind']) => (all?.items ?? []).filter((i) => i.kind === k).map((i) => <Row key={i.id} item={i} />);
+  const of = (k: Item['kind']) => (all?.items ?? []).filter((i) => i.kind === k).map((i) => <Row key={i.id} item={i} pro={pro} />);
   const groups = [
     { kind: 'case' as const, rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
     { kind: 'precedent' as const, rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
-    { kind: 'practice' as const, rows: of('practice'), none: <><Link className="link" href="/practice">Practice with a judge</Link> and your answers and notes will be kept here.</> },
+    ...(pro || of('practice').length ? [{ kind: 'practice' as const, rows: of('practice'), none: <><Link className="link" href="/precedent/judge">Practice with a judge</Link> and your answers and notes will be kept here.</> }] : []),
     { kind: 'ask' as const, rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
     ...(of('guidance').length ? [{ kind: 'guidance' as const, rows: of('guidance'), none: null }] : []),
     { kind: 'check' as const, rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },

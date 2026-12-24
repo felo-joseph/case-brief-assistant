@@ -38,14 +38,12 @@ try {
     const rs = await Promise.all(Array.from({ length: 12 }, (_, i) => s.post('/api/ask', { question: `How are jurors paid in ${s.mark} county ${i}?` })));
     assert.deepEqual(tally(rs), { 200: 8, 429: 4 }); assert.match(rs.find((r) => r.status === 429).error, /all 8 questions in your free plan/);
   }, all.slice(0, 9)));
-  await step('everyone searches for precedent, gets a brief and practices, up to the free limits', () => each(async (s) => {
+  await step('everyone searches for precedent, and gets a brief, up to the free limits. The judge is not for Free', () => each(async (s) => {
     const found = await Promise.all(Array.from({ length: 7 }, () => s.post('/api/precedent', { text: essay, side: 'started', focus: '', ok: true })));
     assert.deepEqual(tally(found), { 200: 5, 429: 2 }); const { precedent } = found.find((r) => r.status === 200); assert.equal(precedent.issues[0].for[0].id, 'us-393-503');
     const briefs = []; for (let i = 0; i < 4; i++) { briefs.push(await s.post('/api/brief', { id: 'us-393-503' })); if (i < 2) await fetch(`${DB}/rest/v1/history?ref=eq.brief-us-393-503`, { method: 'DELETE', headers: { authorization: `Bearer ${s.token()}`, apikey: 'test' } }); } assert.deepEqual(briefs.map((r) => r.status), [200, 200, 200, 200]); // the last one is already theirs, so it is free
     assert.equal((await s.post('/api/brief', { id: 'us-410-113' })).status, 429);
-    const judge = await s.post('/api/practice', { precedent }); assert.equal(judge.status, 200); assert.equal((await s.post('/api/practice', { precedent })).status, 429);
-    const q = judge.questions[0].q, answer = `Because Tinker protects what ${s.mark} said.`; const notes = await Promise.all(Array.from({ length: 6 }, () => s.post('/api/practice', { precedent, question: q, answer }))); assert.deepEqual(tally(notes), { 200: 5, 429: 1 });
-    assert.equal((await s.post('/api/history', { kind: 'practice', question: precedent.question, turns: [{ q, answer, feedback: notes.find((n) => n.feedback).feedback }] })).saved, true);
+    const judge = await s.post('/api/practice', { precedent }); assert.equal(judge.status, 403); assert.equal(judge.upgrade, true); assert.equal((await s.post('/api/practice', { precedent, question: 'Why should your client win here?', answer: 'Because Tinker protects it.' })).status, 403);
   }));
   await step('everyone marks up an opinion and finds it again, with no courses on Free', () => each(async (s) => {
     const id = 'us-393-503', h = await s.page(`/cases/${id}`); assert.match(h, /Your highlights and comments/); assert.doesNotMatch(h, /Save to a course/); assert.doesNotMatch(await s.page('/cases'), /My Courses/); assert.match(await s.page('/cases/courses'), /My Courses is part of Pro/);
@@ -86,13 +84,15 @@ try {
     await each(async (s) => assert.match(await s.page('/account'), /Your plan: Free/), all.slice(0, 9));
     sub.cancel_at_period_end = true; assert.match(await shopper.page('/account?back=1'), /Ends(<!-- -->)? on/);
   });
-  await step('the database itself keeps Legal Guidance to Pro', async () => {
+  await step('the database itself keeps Legal Guidance and the judge to Pro', async () => {
     const story = 'I got a summons in Georgia from a debt collector over an old credit card.', free = all[0];
     assert.equal((await free.post('/api/guidance', { story, place: 'Georgia' })).status, 403);
     const id = async (s) => (await db.query('select id from public.profiles where email = $1', [s.email])).rows[0].id;
-    for (const kind of ['guidance', 'sort']) { const r = await (await fetch(`${DB}/rest/v1/rpc/start_use`, { method: 'POST', headers: { authorization: `Bearer ${free.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: kind, p_new: true }) })).json(); assert.equal(r, 'mine', kind); }
+    for (const kind of ['guidance', 'sort', 'practice', 'feedback']) { const r = await (await fetch(`${DB}/rest/v1/rpc/start_use`, { method: 'POST', headers: { authorization: `Bearer ${free.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify({ p_kind: kind, p_new: true }) })).json(); assert.equal(r, 'mine', kind); }
     const s = await shopper.post('/api/guidance', { story, place: 'Georgia' }); assert.equal(s.status, 200, JSON.stringify(s)); const g = await shopper.post('/api/guidance', { topic: s.topic, place: 'Georgia', help: [] }); assert.equal(g.status, 200, JSON.stringify(g)); assert.equal(g.saved, true);
-    assert.equal(await count("select count(*) n from public.ask_log where kind in ('guidance', 'sort')"), 2); assert.equal((await db.query("select user_id from public.history where kind = 'guidance'")).rows[0].user_id, await id(shopper));
+    assert.equal(await count("select count(*) n from public.ask_log where kind in ('guidance', 'sort')"), 2);
+    const { precedent } = await shopper.post('/api/precedent', { text: essay, side: 'started', focus: '' }), judge = await shopper.post('/api/practice', { precedent, doc: essay }); assert.equal(judge.status, 200, JSON.stringify(judge)); const note = await shopper.post('/api/practice', { precedent, question: judge.questions[0].q, answer: 'Because Tinker protects what students say.' }); assert.equal(note.status, 200, JSON.stringify(note)); assert.equal(note.feedback.mark, 'close');
+    assert.equal((await db.query("select user_id from public.history where kind = 'guidance'")).rows[0].user_id, await id(shopper));
   });
   await step('courses are Pro only, in the pages and in the database', async () => {
     const rpc = async (s, fn, body) => (await fetch(`${DB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { authorization: `Bearer ${s.token()}`, apikey: 'test', 'content-type': 'application/json' }, body: JSON.stringify(body) }));

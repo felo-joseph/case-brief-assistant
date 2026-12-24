@@ -6,7 +6,7 @@ import { Icon, Logo } from './icons';
 import { AUTH_ON } from '@/lib/auth-config';
 import { useSignedIn } from '@/lib/signed-in';
 import { BRAND } from '@/lib/brand';
-import { TOOLS } from '@/lib/tools';
+import { MENU } from '@/lib/tools';
 
 const vars = (t: { color: string; tint: string }) => ({ '--c': t.color, '--t': t.tint }) as React.CSSProperties;
 
@@ -29,7 +29,7 @@ export function SiteNav() {
       </div>
       <nav aria-label="Study tools" className="hidden bg-[#14174f] text-white lg:block">
         <ul className="wrap flex justify-start gap-1 xl:gap-7 2xl:gap-10">
-          {TOOLS.map((t) => (
+          {MENU.map((t) => (
             <li key={t.id}><Link href={t.href} aria-current={here(t.href) ? 'page' : undefined} className="flex h-[3.6rem] items-center gap-2.5 border-b-4 border-transparent px-2 pt-1 font-semibold whitespace-nowrap hover:border-white/50 aria-[current=page]:border-sun"><span className="text-sun"><Icon name={t.id} size={21} /></span>{t.name}</Link></li>
           ))}
         </ul>
@@ -37,7 +37,7 @@ export function SiteNav() {
       {open && (
         <nav id="tools-menu" aria-label="Study tools" className="max-h-[calc(100dvh-4.75rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
           <ul className="wrap grid gap-3 py-5 sm:grid-cols-2">
-            {TOOLS.map((t) => <li key={t.id}><Link href={t.href} onClick={close} aria-current={here(t.href) ? 'page' : undefined} className="flex h-full gap-4 rounded-[20px] bg-(--t) p-4" style={vars(t)}><span className="tile"><Icon name={t.id} /></span><span><span className="block text-lg leading-tight font-bold">{t.name}</span><span className="mt-1 block text-[15px]">{t.what}</span></span></Link></li>)}
+            {MENU.map((t) => <li key={t.id}><Link href={t.href} onClick={close} aria-current={here(t.href) ? 'page' : undefined} className="flex h-full gap-4 rounded-[20px] bg-(--t) p-4" style={vars(t)}><span className="tile"><Icon name={t.id} /></span><span><span className="block text-lg leading-tight font-bold">{t.name}</span><span className="mt-1 block text-[15px]">{t.what}</span></span></Link></li>)}
           </ul>
           <p className="wrap grid gap-3 pb-5 sm:hidden"><Link href="/pricing" prefetch={false} onClick={close} className="btn-quiet w-full">Pricing</Link>{known ? <Link href="/account" prefetch={false} onClick={close} className="btn-quiet w-full">Account</Link> : AUTH_ON && <Link href="/login" prefetch={false} onClick={close} className="btn-quiet w-full">Log in</Link>}</p>
         </nav>

@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DropBox, PickPdf } from '@/components/drop-box';
+import { Icon } from '@/components/icons';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
-import { Practice } from '@/components/practice';
+import { JudgePitch, Practice } from '@/components/practice';
 import { Problem, type Trouble } from '@/components/problem';
 import { pickUp, unfinished, work } from '@/components/run';
 import { cut } from '@/lib/clean-text';
-import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
+import { JUDGE_CHARS, MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
 import type { Precedent } from '@/lib/precedent-shape';
 
 type Doc = { name: string; text: string; scanned: number; pages: number };
@@ -21,7 +22,7 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
   const [error, setError] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ p: Precedent; saved: boolean } | null>(null);
+  const [result, setResult] = useState<{ p: Precedent; saved: boolean; doc?: string } | null>(null);
   const [note, setNote] = useState(first);
   const out = useRef<HTMLDivElement>(null);
   const text = doc ? doc.text : pasted;
@@ -41,8 +42,9 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
   async function find() {
     setBusy(true); setError(''); setBad(null); setResult(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
-    const r = await work<{ precedent: Precedent; saved: boolean }>('precedent', '/api/precedent', { text: cut(text, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
-    if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
+    const sent = cut(text, max);
+    const r = await work<{ precedent: Precedent; saved: boolean }>('precedent', '/api/precedent', { text: sent, side, focus }, 'The search did not finish. Wait a moment and try again.');
+    if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved, doc: cut(sent, JUDGE_CHARS) }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
     if (r.left) setNote(r.left);
     setBusy(false);
   }
@@ -88,7 +90,7 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
         {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Reading your case, then searching {total} decisions.</strong> This usually takes 30 seconds to 2 minutes. You can leave this page open and keep working. The result is also saved in My History.</p>}
         {bad && <div className="mt-8"><Problem p={bad} /></div>}
         {error && <p role="alert" className="mt-8 max-w-4xl rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}
-        {result && <article className="mt-10 border-t-2 border-(--c) pt-8"><p className="mb-3 font-bold text-(--c)">Your results</p><PrecedentView p={result.p} /><p className="noprint mt-6 flex flex-wrap items-center gap-4"><button type="button" className="btn-quiet px-5" onClick={() => window.print()}>Print or save as PDF</button>{result.saved && <span>Saved to <Link className="link" prefetch={false} href="/history">My History</Link>. Your document is not.</span>}</p><Practice p={result.p} /></article>}
+        {result && <article className="mt-10 border-t-2 border-(--c) pt-8"><div className="mb-5 flex flex-wrap items-center justify-between gap-4"><p className="font-bold text-(--c)">Your results</p><a className="btn noprint" href="#judge"><Icon name="practice" size={20} />Mock trial on this case{!pro && <span className="rounded bg-sun px-1.5 text-sm text-ink">Pro</span>}</a></div><PrecedentView p={result.p} /><p className="noprint mt-6 flex flex-wrap items-center gap-4"><button type="button" className="btn-quiet px-5" onClick={() => window.print()}>Print or save as PDF</button>{result.saved && <span>Saved to <Link className="link" prefetch={false} href="/history">My History</Link>. Your document is not.</span>}</p>{pro ? <Practice p={result.p} doc={result.doc} /> : <JudgePitch />}</article>}
       </div>
     </div>
   );

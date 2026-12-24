@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { fileCase, newCourse, renameCourse } from '@/app/auth/actions';
 import { Rows, named } from '@/app/history/saved';
 import { AddCases, NewCourse } from '@/components/courses';
-import { CaseTabs } from '@/components/case-tabs';
+import { CaseTabs } from '@/components/tabs';
 import { PageHead, toolVars } from '@/components/ui';
 import { viewer } from '@/lib/auth';
 import { courseHref } from '@/lib/courses';

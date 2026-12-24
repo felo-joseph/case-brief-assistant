@@ -51,7 +51,6 @@
   main:has(> [data-tool='guidance']) { --c: #6a2bab; --t: #ecdffc; }
   main:has(> [data-tool='ask']) { --c: #ad1a63; --t: #ffdfec; }
   main:has(> [data-tool='cases']) { --c: #0b57ad; --t: #d9ebff; }
-  main:has(> [data-tool='practice']) { --c: #7d5600; --t: #fbeeb8; }
   .link { color: var(--color-court); text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { color: var(--color-other); }
   .reading { font-family: var(--font-body); font-size: 1.1rem; line-height: 1.7; }
