@@ -73,7 +73,7 @@ describe('account database', () => {
     const brief = JSON.stringify({ brief: { facts: 'A student wore a black armband.', holding: 'Schools need proof of disruption.' } });
     for (const who of [A, B]) await as(who, `select public.remember('brief', 'Tinker v. Des Moines', 'brief-us-393-503', '${brief}')`);
     const mark = (who: string, id: string, style: string, note: string, at = 'us-393-503') => as(who, `select public.save_mark('${at}', ${id}, '${style}', 'black armband', 17, '${note}') id`);
-    const id = String((await mark(A, 'null', 'yellow', '')).rows[0].id); expect((await mark(A, 'null', 'yellow', '', 'us-9-9')).rows[0].id).toBeNull();
+    const id = String((await mark(A, 'null', 'yellow', '')).rows[0].id); const loose = String((await mark(A, 'null', 'yellow', '', 'us-9-9')).rows[0].id); expect((await as(A, `select brief_id from public.marks where id = ${loose}`)).rows).toEqual([{ brief_id: null }]); expect(((await as(A, 'select public.my_cases() c')).rows[0].c as { case_id: string }[]).map((c) => c.case_id)).toContain('us-9-9'); await as(A, `delete from public.marks where id = ${loose}`);
     expect((await mark(B, id, 'pink', 'stolen')).rows[0].id).toBeNull(); expect(String((await mark(A, id, 'green', 'ask about vests')).rows[0].id)).toBe(id);
     expect((await as(A, 'select style, note from public.marks')).rows).toEqual([{ style: 'green', note: 'ask about vests' }]); expect((await as(B, 'select * from public.marks')).rows).toEqual([]);
     expect((await as(B, 'delete from public.marks')).affectedRows).toBe(0); await expect(as(A, "update public.marks set note = 'x'")).rejects.toThrow(/permission denied/);
@@ -87,7 +87,9 @@ describe('account database', () => {
     expect(await find(A, 'ARMBAND')).toEqual(['brief', 'mark']); expect(await find(A, 'vests ask')).toEqual(['mark']); expect(await find(B, 'vests')).toEqual([]); expect(await find(A, 'second')).toEqual(['note']); expect(await find(A, 'holding')).toEqual([]); expect(await find(A, '%')).toEqual([]); expect(await find(A, ' ')).toEqual([]);
     for (const q of ['select public.my_cases()', "select public.search_mine('x')", 'select * from public.marks', 'select * from public.case_courses', 'select * from public.billing_emails']) await expect(as(null, q), q).rejects.toThrow(/permission denied/); await expect(as(A, 'select * from public.billing_emails')).rejects.toThrow(/permission denied/);
     await as(A, "select public.remember('check', 'More ' || n) from generate_series(1, 310) n"); expect((await as(A, 'select 1 from public.marks')).rows).toHaveLength(1); expect((await as(A, "select count(*)::int n from public.history where kind <> 'brief'")).rows).toEqual([{ n: 300 }]);
-    await as(A, "delete from public.history where kind = 'brief'"); expect((await as(A, 'select 1 from public.marks')).rows).toEqual([]);
+    await db.query("insert into public.marks (user_id, brief_id, case_id, style, quote, start_at) select user_id, id, 'us-393-503', 'pink', 'made on the brief', 0 from public.history where user_id = $1 and kind = 'brief'", [A]);
+    await as(A, "delete from public.history where kind = 'brief'"); expect((await as(A, 'select quote from public.marks')).rows).toEqual([{ quote: 'black armband' }]);
+    await db.query("insert into public.marks (user_id, case_id, style, quote, start_at) select $1, 'us-1-1', 'pink', 'x', n from generate_series(1, 500) n", [A]); await expect(mark(A, 'null', 'blue', '', 'us-1-1')).rejects.toThrow(/too many marks/); expect((await mark(A, 'null', 'blue', '')).rows[0].id).toBeTruthy();
   });
   const use = async (who: string | null, kind: string, fresh = true) => (await as(who, `select public.start_use('${kind}', ${fresh}) r`)).rows[0].r;
   it('uses the same limits as the site shows', async () => {

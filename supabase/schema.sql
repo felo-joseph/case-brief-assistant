@@ -294,8 +294,8 @@ alter table public.billing_emails enable row level security;
 revoke all on public.billing_emails from anon, authenticated;
 grant select, insert on public.billing_emails to service_role;
 
--- Highlights, underlines and comments on a saved brief. They belong to the brief,
--- so removing the brief removes them.
+-- Highlights, underlines and comments on the opinions in a case. Marks made
+-- before December 24, 2026 were on a brief. They still have its number, and go when it goes.
 create table if not exists public.marks (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -308,6 +308,7 @@ create table if not exists public.marks (
   created_at timestamptz not null default now(),
   check (style <> 'note' or note <> '')
 );
+alter table public.marks alter column brief_id drop not null;
 create index if not exists marks_brief on public.marks (brief_id);
 create index if not exists marks_user on public.marks (user_id, case_id);
 -- Which courses a case is filed under. A course exists while a case is in it.
@@ -332,11 +333,10 @@ drop policy if exists "delete own courses" on public.case_courses;
 create policy "delete own courses" on public.case_courses for delete to authenticated using ((select auth.uid()) = user_id);
 
 -- Adds a mark, or changes the color or comment of one. Returns its number, or
--- null when there is no saved brief to put it on.
+-- null when the one to change is gone.
 create or replace function public.save_mark(p_case text, p_id bigint, p_style text, p_quote text, p_start int, p_note text) returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := auth.uid();
-  brief bigint;
   out_id bigint;
 begin
   if me is null then raise exception 'not signed in'; end if;
@@ -344,10 +344,8 @@ begin
     update public.marks set style = p_style, note = p_note where id = p_id and user_id = me returning id into out_id;
     return out_id;
   end if;
-  select id into brief from public.history where user_id = me and ref = 'brief-' || p_case;
-  if brief is null then return null; end if;
-  if (select count(*) from public.marks where brief_id = brief) >= 500 then raise exception 'too many marks'; end if;
-  insert into public.marks (user_id, brief_id, case_id, style, quote, start_at, note) values (me, brief, p_case, p_style, p_quote, p_start, p_note) returning id into out_id;
+  if (select count(*) from public.marks where user_id = me and case_id = p_case) >= 500 or (select count(*) from public.marks where user_id = me) >= 5000 then raise exception 'too many marks'; end if;
+  insert into public.marks (user_id, case_id, style, quote, start_at, note) values (me, p_case, p_style, p_quote, p_start, p_note) returning id into out_id;
   return out_id;
 end $$;
 -- Files a case under a course. "con law" and "Con Law" are the same course.
@@ -387,7 +385,7 @@ begin
       (select count(*) from public.marks m where m.user_id = me and m.case_id = c.case_id) as marks,
       coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'style', m.style, 'quote', left(m.quote, 400), 'note', m.note) order by m.id desc) from (select * from public.marks where user_id = me and case_id = c.case_id order by id desc limit 12) m), '[]') as latest,
       greatest(h.seen_at, n.updated_at, (select max(added_at) from public.case_courses k where k.user_id = me and k.case_id = c.case_id), (select max(created_at) from public.marks m where m.user_id = me and m.case_id = c.case_id)) as at
-    from (select substr(ref, 7) case_id from public.history where user_id = me and kind = 'brief' and ref like 'brief-%' union select case_id from public.notes where user_id = me union select case_id from public.case_courses where user_id = me) c
+    from (select substr(ref, 7) case_id from public.history where user_id = me and kind = 'brief' and ref like 'brief-%' union select case_id from public.notes where user_id = me union select case_id from public.case_courses where user_id = me union select case_id from public.marks where user_id = me) c
     left join public.history h on h.user_id = me and h.ref = 'brief-' || c.case_id
     left join public.notes n on n.user_id = me and n.case_id = c.case_id
   ) x), '[]'::jsonb);

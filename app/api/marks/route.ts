@@ -15,6 +15,6 @@ export async function POST(req: Request) {
   const m = b && cleanMark(b), c = typeof b?.case === 'string' ? getInfo(b.case) : null;
   if (!m || !c || !(b.id === null || Number.isSafeInteger(b.id))) return say(400, { error: 'That selection is too long or could not be read. Try a shorter one.' });
   const { data, error } = await sb.rpc('save_mark', { p_case: c.id, p_id: b.id, p_style: m.style, p_quote: m.quote, p_start: m.start, p_note: m.note });
-  if (error) return say(error.code === 'P0001' ? 409 : 502, { error: error.code === 'P0001' ? 'That is 500 on one brief, which is the most we can keep. Remove one first.' : FAIL });
-  return data === null ? say(409, { error: 'This brief is not saved in your history, so we could not add to it. Reload the page and get the brief again.' }) : say(200, { id: Number(data) });
+  if (error) return say(error.code === 'P0001' ? 409 : 502, { error: error.code === 'P0001' ? 'That is the most we can keep, 500 on one case or 5,000 in all. Remove one first.' : FAIL });
+  return data === null ? say(409, { error: 'That highlight is no longer saved. Reload the page to see what is.' }) : say(200, { id: Number(data) });
 }

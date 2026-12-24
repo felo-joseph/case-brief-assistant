@@ -22,8 +22,8 @@ export async function briefFor(caseId: string, userId: string): Promise<Brief | 
 }
 /** null means they could not be loaded. */
 export async function marksFor(caseId: string, userId: string): Promise<Mark[] | null> {
-  const { data, error } = await (await supabase()).from('marks').select('id, style, quote, start_at, note').eq('user_id', userId).eq('case_id', caseId).limit(500);
-  return error ? null : data.map((m) => ({ id: m.id, style: m.style, quote: m.quote, start: m.start_at, note: m.note }));
+  const { data, error } = await (await supabase()).from('marks').select('id, style, quote, start_at, note, brief_id').eq('user_id', userId).eq('case_id', caseId).limit(500);
+  return error ? null : data.map((m) => ({ id: m.id, style: m.style, quote: m.quote, start: m.start_at, note: m.note, brief: m.brief_id !== null }));
 }
 export async function coursesFor(caseId: string, userId: string): Promise<{ here: string[]; mine: string[] } | null> {
   const sb = await supabase(), all = () => sb.from('case_courses').select('course').eq('user_id', userId);

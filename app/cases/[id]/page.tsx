@@ -8,6 +8,7 @@ import { SignUpWall } from '@/components/sign-up-wall';
 import { fileCase, report, saveNote } from '@/app/auth/actions';
 import { NoteForm } from '@/components/history-parts';
 import { RememberCase } from '@/components/remember';
+import { Annotate } from '@/components/annotate';
 import { BriefBox } from '@/components/brief';
 import { BRIEF_ON } from '@/lib/brief';
 import { CourseBox } from '@/components/courses';
@@ -32,9 +33,9 @@ function Marked({ text, op, seen }: { text: string; op: number; seen: Set<string
       const n = t.slice(1, -1);
       const id = seen.has(n) ? undefined : `p${n}`;
       seen.add(n);
-      return <span key={i} id={id} className="mx-1 rounded bg-tint px-1.5 font-ui text-xs font-semibold text-soft select-none" title={`Page ${n}`}><span className="sr-only">Page </span>{n}</span>;
+      return <span key={i} id={id} data-page={n} data-nomark className="mx-1 rounded bg-tint px-1.5 font-ui text-xs font-semibold text-soft select-none" title={`Page ${n}`}><span className="sr-only">Page </span>{n}</span>;
     }
-    if (t[0] === '\uE002') { const n = t.slice(1, -1); return <sup key={i} className="font-ui text-xs select-none"><a className="link px-0.5" href={`#n${op}-${n}`} aria-label={`Note ${n}`}>{n}</a></sup>; }
+    if (t[0] === '\uE002') { const n = t.slice(1, -1); return <sup key={i} data-nomark className="font-ui text-xs select-none"><a className="link px-0.5" href={`#n${op}-${n}`} aria-label={`Note ${n}`}>{n}</a></sup>; }
     return t;
   })}</>;
 }
@@ -51,6 +52,21 @@ export default async function CasePage({ params }: P) {
   const top = isTop(c);
   const seen = new Set<string>();
   const bluebook = `${c.name}, ${c.cite} (${c.year}).`;
+  const text = (
+    <div className="grid max-w-[44rem] gap-16">
+      {ops.map((o, i) => { const who = `${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`; return (
+        <section key={i} id={`op${i}`} aria-label={who} data-who={who} data-page={o.paras[0]?.page || undefined}>
+          {/* Stays in view, so nobody mistakes a dissent for the law. */}
+          <div data-nomark className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? (top ? 'Other Justices' : 'Other judges') : nice(o.author) || 'Unsigned'}</h2></div>
+          <p data-nomark className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
+          <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
+            {o.paras.map((p, k) => p.gap ? <p key={k} role="note" data-nomark className="rounded-lg border-2 border-gold bg-[#fbf0d5] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
+          </div>
+          {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary data-nomark className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} data-foot={n.label} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span data-nomark className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
+        </section>
+      ); })}
+    </div>
+  );
   return (
     <article>
       <div className="bg-[#e8eafc]"><div className="wrap py-8 sm:py-10">
@@ -73,34 +89,20 @@ export default async function CasePage({ params }: P) {
 
       {!who.full && <div className="mt-8"><SignUpWall title="Read this case free" next={`/cases/${id}`}>An account opens all {c.words.toLocaleString('en-US')} words, a case brief and a place for your notes. It costs nothing. You can also read the <a className="font-semibold underline underline-offset-4" href={c.url}>original</a> without one.</SignUpWall></div>}
       {who.user && <RememberCase id={id} />}
-      {who.user && <BriefBox key={id} id={id} start={brief} marks={marks} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} />}
-      {who.user && (note === null ? <p className="mt-6 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details id="notes" open={note !== ''} className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>)}
-
+      {who.user && <BriefBox key={id} id={id} start={brief} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} />}
       {courses && <section aria-label="Your courses" className="noprint mt-6 max-w-3xl rounded-2xl border-2 border-line px-5 py-4"><h2 className="mb-2 text-xl">{courses.here.length ? 'Your courses' : 'Save to a course'}</h2><CourseBox action={fileCase} caseId={id} name={c.name} courses={courses.here} mine={courses.mine} /></section>}
 
       {c.summary && <section className="mt-8 max-w-3xl"><h2 className="text-xl font-semibold">The Court&apos;s own one-line summary</h2><p className="reading mt-2">{c.summary}</p></section>}
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Opinions in this case" className="noprint self-start lg:sticky lg:top-24">
+      <div id="opinion" className="mt-10 grid gap-8 border-t border-line pt-8 xl:grid-cols-[12rem_minmax(0,1fr)]">
+        <nav aria-label="Opinions in this case" className="noprint self-start xl:sticky xl:top-24">
           <h2 className="text-lg font-semibold">In this case</h2>
-          <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
+          <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
             {all.map((o, i) => <li key={i}><a href={who.full ? `#op${i}` : undefined} className="block border-l-4 py-1.5 pl-3 [&[href]]:hover:bg-tint" style={{ borderColor: OPINION[o.type].color }}><span className="block font-semibold">{OPINION[o.type].label}</span><span className="block text-[15px] text-soft">{o.author ? `${nice(o.author)}, ` : ''}{o.words.toLocaleString('en-US')} words</span></a></li>)}
           </ol>
           <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
         </nav>
-        <div className="grid max-w-[44rem] gap-16">
-          {ops.map((o, i) => (
-            <section key={i} id={`op${i}`} aria-label={`${OPINION[o.type].label}${o.author ? `, ${nice(o.author)}` : ''}`}>
-              {/* Stays in view, so nobody mistakes a dissent for the law. */}
-              <div className="sticky top-(--head) z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-b border-b-line bg-page py-2" style={{ borderTopColor: OPINION[o.type].color }}><OpinionTag type={o.type} /><h2 className="text-lg font-semibold sm:text-2xl">{o.type === 'votes' ? (top ? 'Other Justices' : 'Other judges') : nice(o.author) || 'Unsigned'}</h2></div>
-              <p className="mt-2 text-[15px] text-soft">{OPINION[o.type].note}</p>
-              <div className="reading mt-5 grid gap-4 [overflow-wrap:anywhere]">
-                {o.paras.map((p, k) => p.gap ? <p key={k} role="note" className="rounded-lg border-2 border-gold bg-[#fbf0d5] px-4 py-3 font-ui text-base">{p.text}</p> : p.quote ? <blockquote key={k} className="ml-5 border-l-2 border-line pl-4 text-[1.02rem]"><Marked text={p.text} op={i} seen={seen} /></blockquote> : <p key={k} className={p.centered || p.text.length < 6 ? 'text-center font-semibold' : ''}><Marked text={p.text} op={i} seen={seen} /></p>)}
-              </div>
-              {o.notes.length > 0 && <details className="mt-8 border-t border-line pt-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Footnotes ({o.notes.length})</summary><ol className="mt-2 grid gap-3 font-body text-base">{o.notes.map((n, k) => <li key={k} id={`n${i}-${n.label}`} className="grid grid-cols-[2.2rem_minmax(0,1fr)]"><span className="font-ui text-sm font-semibold text-soft">{n.label}</span><span className="[overflow-wrap:anywhere]"><Marked text={n.text} op={i} seen={seen} /></span></li>)}</ol></details>}
-            </section>
-          ))}
-        </div>
+        {who.user ? <Annotate key={id} caseId={id} start={marks} notes={note === null ? <p className="mt-2 text-[15px] text-soft">We could not load your notes. Reload the page in a moment.</p> : <details open={note !== ''} className="rounded-xl border-2 border-line px-3 py-1"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{note ? 'Your notes on this case' : 'Add notes on this case'}</summary><div className="pb-3"><NoteForm action={saveNote} caseId={id} value={note} /></div></details>}>{text}</Annotate> : text}
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
       {who.user && <details className="noprint mt-6 max-w-xl"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Report a mistake on this page</summary><ReportForm action={report} caseId={id} /></details>}

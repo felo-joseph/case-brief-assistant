@@ -304,3 +304,13 @@ The site used to say they were written by hand. That was wrong, so it was change
 - **Pro box.** Close to the height of Free (698 against 628 pixels on a computer). Details that repeated the numbers were cut. The price, renewal and test notes stay beside the button.
 - **Sign up first.** A PDF dropped or a question typed on the home page now leads to a free account, and what they gave waits in that browser tab. The two guessing games on the home page stay open, because their answers are fixed text and cost nothing.
 - **Extra packs.** $8 once for about half a month of Pro. At most it costs about $3.70 to serve. Offered only to paying Pro members who have run out of something. Used after the monthly numbers, kept until used, and works only with Pro. A full refund takes it back. Needs the new part of `supabase/schema.sql`; until that runs, no pack is offered and everything else works as before.
+
+## Highlights and notes live on the opinion (December 24, 2026)
+
+- Highlights, underlines, comments and case notes moved from the case brief to the court's opinion. The brief is a plain summary again.
+- No brief is needed before marking up a case, so marks no longer use up a brief.
+- On a computer the tools and notes sit beside the opinion. On a phone they are a bar at the bottom that opens into a panel.
+- Each mark in the list shows its page (or footnote) and whose opinion it is in, so nobody quotes a dissent as the Court.
+- Marks made on briefs before this change are kept and labeled "You made this on the case brief." They still go when that brief is removed.
+- Limits: 500 marks on one case and 5,000 per person.
+- The database section for this (`marks` and `save_mark` in `supabase/schema.sql`) must be run before the new pages go up. The older pages keep working after it is run.

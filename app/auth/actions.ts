@@ -121,12 +121,12 @@ export async function removeItem(f: FormData) {
   if (r.error) redirect('/history?problem=1');
   revalidatePath('/history');
 }
-/** Takes a case out of My cases: the brief with its marks, the notes and the courses. */
+/** Takes a case out of My cases: the brief, the marks, the notes and the courses. */
 export async function removeCase(f: FormData) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/history');
   const sb = await supabase(), id = text(f, 'case', 30);
-  const done = await Promise.all([sb.from('history').delete().eq('user_id', user.id).eq('ref', `brief-${id}`), sb.from('notes').delete().eq('user_id', user.id).eq('case_id', id), sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id)]);
+  const done = await Promise.all([sb.from('history').delete().eq('user_id', user.id).eq('ref', `brief-${id}`), sb.from('marks').delete().eq('user_id', user.id).eq('case_id', id), sb.from('notes').delete().eq('user_id', user.id).eq('case_id', id), sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id)]);
   if (done.some((r) => r.error)) redirect('/history?problem=1');
   revalidatePath('/history');
 }

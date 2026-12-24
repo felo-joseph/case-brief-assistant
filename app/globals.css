@@ -65,7 +65,7 @@
   @media (width >= 64rem) {
     .hero-photo { left: 40%; opacity: 1; mask-image: linear-gradient(90deg, transparent, #000 34%); }
   }
-  /* Marks people make on a brief. The browser paints these, so the text itself is untouched. */
+  /* Marks people make on an opinion. The browser paints these, so the text itself is untouched. */
   ::highlight(fj-yellow) { background-color: #ffe27a; }
   ::highlight(fj-green) { background-color: #b9ecb4; }
   ::highlight(fj-blue) { background-color: #b5dcff; }
