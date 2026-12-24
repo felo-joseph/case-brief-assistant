@@ -15,7 +15,7 @@ const TOOLS: [string, string, string][] = [
   ['Find Precedent', 'Cases from our library that may help or hurt a position, with quotes matched word for word.', 'A complete search of the law, or a promise that a case fits, is still good law or applies in your state.'],
   ['Practice with a judge', 'Practice questions and notes on your answers, written by AI.', 'A grade, or a prediction of what a real judge or professor will say.'],
   ['Is it real?', 'A check that a case with that name starts at that page.', 'A check that the case supports your point, that your quote is exact or that the case is still good law.'],
-  ['Ask a question', 'Short answers about how the law works, with links to where they came from.', 'An answer about your own case.'],
+  ['Ask a question', 'Short answers about how the law works, with links to where they came from. An answer with no source says so.', 'An answer about your own case.'],
   ['Legal Guidance', 'General rules for a kind of situation in a state: usual steps, time limits, laws and questions to ask, with sources.', 'Legal advice, a view of your chances, a worked-out due date, legal papers or anyone to speak for you.'],
 ];
 const ROWS = ['precedent', 'ask', 'brief', 'practice', 'feedback', 'guidance'] as const satisfies readonly Use[];

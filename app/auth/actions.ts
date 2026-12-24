@@ -79,6 +79,20 @@ export async function saveProfile(_: FormState, f: FormData): Promise<FormState>
   revalidatePath('/account');
   return { done: 'Saved.' };
 }
+const CODE_SAYS: Record<string, string> = {
+  bad: 'We do not know that code. Check the spelling and try again.', used: 'You have already used that code.', over: 'That code has run out.',
+  slow: 'That is a lot of tries for one day. Try again tomorrow.', pro: 'You already have Pro, so there is nothing to add.',
+};
+/** Turns on Pro for a while with a code. The database decides, so nobody can skip the checks. */
+export async function applyCode(_: FormState, f: FormData): Promise<FormState> {
+  if (!(await viewer()).user) redirect('/login?next=/account');
+  const code = text(f, 'code', 100);
+  if (!code) return { error: 'Type your code first.' };
+  const { data, error } = await (await supabase()).rpc('use_code', { p_code: code });
+  if (error || data !== 'ok') return { error: CODE_SAYS[data as string] ?? 'That did not work. Wait a moment and try again.' };
+  revalidatePath('/', 'layout');
+  redirect('/account?code=1');
+}
 export async function logOut() {
   if (AUTH_ON) await (await supabase()).auth.signOut({ scope: 'local' });
   redirect('/');

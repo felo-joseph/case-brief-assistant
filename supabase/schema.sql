@@ -428,3 +428,54 @@ begin
 end $$;
 revoke execute on function public.save_mark(text, bigint, text, text, int, text), public.save_course(text, text), public.rename_course(text, text), public.my_cases(), public.search_mine(text) from public, anon;
 grant execute on function public.save_mark(text, bigint, text, text, int, text), public.save_course(text, text), public.rename_course(text, text), public.my_cases(), public.search_mine(text) to authenticated;
+
+-- Codes that give Pro for a while without paying. The codes themselves are added
+-- by hand in the database and are never written in this file, because it is public.
+create table if not exists public.promo_codes (
+  code text primary key check (code = lower(btrim(code)) and char_length(code) between 4 and 40),
+  days int not null check (days between 1 and 366),
+  most int not null check (most between 1 and 1000),
+  ends timestamptz,
+  active boolean not null default true
+);
+-- A deleted account still counts toward the most people a code can be used by.
+create table if not exists public.promo_uses (
+  id bigint generated always as identity primary key,
+  code text not null references public.promo_codes (code) on delete cascade,
+  user_id uuid references auth.users (id) on delete set null,
+  used_at timestamptz not null default now(),
+  unique (code, user_id)
+);
+create table if not exists public.promo_tries (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  tried_at timestamptz not null default now()
+);
+create index if not exists promo_tries_user on public.promo_tries (user_id, tried_at desc);
+alter table public.promo_codes enable row level security;
+alter table public.promo_uses enable row level security;
+alter table public.promo_tries enable row level security;
+revoke all on public.promo_codes, public.promo_uses, public.promo_tries from anon, authenticated;
+-- Returns ok, bad, used, over, slow or pro. Ten tries a day stops guessing.
+create or replace function public.use_code(p_code text) returns text language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  c public.promo_codes;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('promo-' || me::text, 0));
+  delete from public.promo_tries where user_id = me and tried_at < now() - interval '1 day';
+  if (select count(*) from public.promo_tries where user_id = me) >= 10 then return 'slow'; end if;
+  insert into public.promo_tries (user_id) values (me);
+  -- Locked, so two people cannot both take the last place.
+  select * into c from public.promo_codes where code = lower(btrim(left(p_code, 100))) for update;
+  if c.code is null or not c.active then return 'bad'; end if;
+  if exists (select 1 from public.promo_uses where code = c.code and user_id = me) then return 'used'; end if;
+  if public.is_pro(me) then return 'pro'; end if;
+  if c.ends <= now() or (select count(*) from public.promo_uses where code = c.code) >= c.most then return 'over'; end if;
+  insert into public.promo_uses (code, user_id) values (c.code, me);
+  insert into public.subscriptions (user_id, status, until, gift) values (me, 'gift', now() + make_interval(days => c.days), true)
+  on conflict (user_id) do update set gift = true, until = excluded.until, ending = false, updated_at = now();
+  return 'ok';
+end $$;
+revoke execute on function public.use_code(text) from public, anon;
+grant execute on function public.use_code(text) to authenticated;

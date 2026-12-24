@@ -42,9 +42,15 @@ export async function syncSubscription(id: string): Promise<Stripe.Subscription>
   const live = ['active', 'trialing', 'past_due'].includes(s.status);
   // An old subscription ending must not switch off a newer one.
   if (old?.subscription && old.subscription !== s.id && !live) return s;
+  // Nor may it cut short time someone got from a code.
+  if (!live) {
+    const { data: g, error } = await admin().from('subscriptions').select('gift, until').eq('user_id', user).maybeSingle();
+    if (error) throw new Error('could not read the plan');
+    if (g?.gift && (!g.until || Date.parse(g.until) > Date.now())) return s;
+  }
   // While a payment is failing, Pro stays on for a week from the start of the unpaid month.
   const until = s.status === 'past_due' ? item.current_period_start + 7 * 86_400 : item.current_period_end;
-  const { error } = await admin().from('subscriptions').upsert({ user_id: user, status: s.status, until: new Date(until * 1000).toISOString(), ending: s.cancel_at_period_end || Boolean(s.cancel_at), customer: idOf(s.customer), subscription: s.id, test: TEST, updated_at: new Date().toISOString() });
+  const { error } = await admin().from('subscriptions').upsert({ user_id: user, status: s.status, until: new Date(until * 1000).toISOString(), ending: s.cancel_at_period_end || Boolean(s.cancel_at), customer: idOf(s.customer), subscription: s.id, test: TEST, ...(live ? { gift: false } : {}), updated_at: new Date().toISOString() });
   // 23503 means the account was deleted. There is nothing left to update.
   if (error && error.code !== '23503') throw new Error('could not save the plan');
   return s;

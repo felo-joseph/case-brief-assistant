@@ -153,6 +153,19 @@ describe('account database', () => {
     await expect(as(A, 'update public.profiles set wants_pro_at = now()')).rejects.toThrow(/permission denied/);
     for (const k of ['precedent', 'ask', 'brief', 'practice']) await as(A, `select public.remember('${k}', 'Can a school do this?')`);
   });
+  it('gives Pro for a while with a code, once per person, and stops guessing', async () => {
+    const code = async (who: string | null, c: string) => (await as(who, `select public.use_code('${c}') r`)).rows[0].r, mine = async (who: string) => (await as(who, 'select public.my_usage() u')).rows[0].u;
+    await db.exec("delete from public.subscriptions; insert into public.promo_codes (code, days, most, ends, active) values ('testcode', 90, 1, null, true), ('oldcode', 90, 5, now() - interval '1 day', true), ('offcode', 90, 5, null, false)");
+    await expect(code(null, 'testcode')).rejects.toThrow(/permission denied/);
+    for (const t of ['promo_codes', 'promo_uses', 'promo_tries']) await expect(as(A, `select * from public.${t}`), t).rejects.toThrow(/permission denied/);
+    expect([await code(A, 'nope'), await code(A, 'oldcode'), await code(A, 'offcode'), await code(A, '')]).toEqual(['bad', 'over', 'bad', 'bad']); expect(await mine(A)).toMatchObject({ pro: false });
+    expect(await code(A, '  TestCode ')).toBe('ok'); expect(await mine(A)).toMatchObject({ pro: true, gift: true, billing: false });
+    expect(Math.round((await db.query<{ d: number }>("select extract(epoch from until - now()) / 86400 d from public.subscriptions")).rows[0].d)).toBe(90);
+    expect(await code(A, 'testcode')).toBe('used'); expect(await code(B, 'testcode')).toBe('over'); expect(await code(A, 'oldcode')).toBe('pro');
+    await db.exec("update public.subscriptions set until = now() - interval '1 minute'"); expect(await mine(A)).toMatchObject({ pro: false }); expect(await code(A, 'testcode')).toBe('used');
+    for (let i = 0; i < 2; i++) await code(A, 'guess'); expect(await code(A, 'guess')).toBe('slow');
+    await db.exec('delete from public.subscriptions');
+  });
   it('deletes only the person who asked, and everything tied to them', async () => {
     await as(A, 'select public.delete_my_account()');
     expect((await db.query('select id from auth.users')).rows).toEqual([{ id: B }]);

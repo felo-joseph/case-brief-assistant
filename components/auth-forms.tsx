@@ -50,6 +50,10 @@ export function ProfileForm({ action, next, value, email }: { action: Action; ne
     </form>
   );
 }
+export function CodeForm({ action }: { action: Action }) {
+  const [s, go, busy] = useActionState(action, {});
+  return <form action={go}><Label id="code">Have a code for Pro?</Label><div className="flex flex-wrap gap-3"><input id="code" name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100} required className="field max-w-60 flex-1" /><button className="btn" disabled={busy}>{busy ? 'Checking…' : 'Use code'}</button></div><Note s={s} /></form>;
+}
 export function DeleteForm({ action }: { action: Action }) {
   const [s, go, busy] = useActionState(action, {});
   return <form action={go} className="mt-3 max-w-sm"><Label id="confirm">Type delete to confirm</Label><input id="confirm" name="confirm" autoComplete="off" required className="field" /><button className="btn mt-3 bg-other!" disabled={busy}>Delete my account</button><Note s={s} /></form>;
