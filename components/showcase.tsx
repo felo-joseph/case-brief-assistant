@@ -12,12 +12,12 @@ export function Showcase({ items }: { items: Show[] }) {
     e.preventDefault(); const to = (at + by + items.length) % items.length; setAt(to); tabs.current[to]?.focus();
   };
   return (
-    <div className="mt-8 grid items-stretch gap-5 lg:grid-cols-[23rem_minmax(0,1fr)] xl:grid-cols-[27rem_minmax(0,1fr)]">
-      <div role="tablist" aria-label="What you can do" onKeyDown={move} className="grid grid-cols-2 content-start gap-2.5 sm:grid-cols-3 lg:grid-cols-1 lg:gap-3">
-        {items.map((t, i) => <button key={t.id} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => setAt(i)} style={{ '--c': t.color, '--t': t.tint } as React.CSSProperties} className="group card flex min-h-20 items-center gap-3 rounded-[20px] p-3 lg:min-h-26 lg:gap-5 lg:px-5 text-left font-bold transition-colors aria-selected:bg-(--c) aria-selected:text-white">
-          <span className="tile lg:size-16! lg:rounded-2xl! lg:[&_svg]:size-8 group-aria-selected:bg-white group-aria-selected:text-(--c)"><Icon name={t.icon} /></span><span className="text-lg leading-tight lg:text-2xl">{t.name}{t.pro && <span className="block w-fit rounded lg:ml-2 lg:inline bg-sun px-1.5 text-sm text-ink">Pro</span>}<span className="mt-1 hidden text-lg leading-snug font-normal lg:block">{t.line}</span></span></button>)}
+    <div className="mt-6 grid items-stretch gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]">
+      <div role="tablist" aria-label="What you can do" onKeyDown={move} className="grid grid-cols-2 content-start gap-2.5 sm:grid-cols-3 lg:grid-cols-1 lg:content-stretch lg:gap-2">
+        {items.map((t, i) => <button key={t.id} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => setAt(i)} style={{ '--c': t.color, '--t': t.tint } as React.CSSProperties} className="group card flex min-h-20 items-center gap-3 rounded-[20px] p-3 text-left lg:min-h-19 lg:gap-4 lg:px-4 lg:py-2 font-bold transition-colors aria-selected:bg-(--c) aria-selected:text-white">
+          <span className="tile lg:size-13! lg:[&_svg]:size-7 group-aria-selected:bg-white group-aria-selected:text-(--c)"><Icon name={t.icon} /></span><span className="text-lg leading-tight lg:text-xl">{t.name}{t.pro && <span className="block w-fit rounded lg:ml-2 lg:inline bg-sun px-1.5 text-sm text-ink">Pro</span>}<span className="mt-0.5 hidden text-base leading-snug font-normal lg:block">{t.line}</span></span></button>)}
       </div>
-      {items.map((t, i) => <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={i !== at} style={{ '--c': t.color, '--t': t.tint } as React.CSSProperties} className="show rounded-[28px] bg-(--t) p-5 shadow-[0_24px_50px_-28px_var(--c)] sm:p-8">{t.panel}</div>)}
+      {items.map((t, i) => <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={i !== at} style={{ '--c': t.color, '--t': t.tint } as React.CSSProperties} className="show rounded-[28px] bg-(--t) p-5 shadow-[0_24px_50px_-28px_var(--c)] sm:p-6">{t.panel}</div>)}
     </div>
   );
 }

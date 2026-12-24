@@ -7,9 +7,9 @@ import { Icon } from './icons';
 
 const Said = ({ who, color, d, say, quote, page }: { who: string; color: string; d: Demo; say: string; quote: string; page: string }) => (
   <><p className="self-start rounded-lg px-3 py-1 font-bold text-white" style={{ background: color }}>{who}</p>
-    <p className="mt-4 text-lg leading-snug font-semibold">{say}</p>
-    <blockquote className="mt-4 border-l-4 pl-4 font-body text-[1.05rem] leading-relaxed" style={{ borderColor: color }}><span className="swipe">“{/^[a-z]/.test(quote) && '… '}{quote}{!/[.?!]$/.test(quote) && ' …'}”</span></blockquote>
-    <p className="mt-3 mb-4 text-[15px] text-soft"><Link className="link" href={`/cases/${d.id}`}>{d.name}</Link>, page {page}</p></>
+    <p className="mt-3 text-lg leading-snug font-semibold">{say}</p>
+    <blockquote className="mt-3 border-l-4 pl-4 font-body text-[1.05rem] leading-relaxed lg:leading-normal" style={{ borderColor: color }}><span className="swipe">“{/^[a-z]/.test(quote) && '… '}{quote}{!/[.?!]$/.test(quote) && ' …'}”</span></blockquote>
+    <p className="mt-2 mb-3 text-[15px] text-soft"><Link className="link" href={`/cases/${d.id}`}>{d.name}</Link>, page {page}</p></>
 );
 /** A visitor reads the facts, votes, and sees what the real court said. The whole top of the page turns over for the dissent. */
 export function Hero({ children, demos }: { children: React.ReactNode; demos: Demo[] }) {
@@ -23,13 +23,13 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
         <Image src="/photos/facade.jpg" alt="" fill priority sizes="(min-width: 64rem) 60vw, 100vw" />
         <Image src="/photos/bench.jpg" alt="" fill sizes="(min-width: 64rem) 60vw, 100vw" />
       </div>
-      <div className="wrap grid items-center gap-10 pt-10 pb-24 lg:min-h-[47rem] lg:grid-cols-[1fr_1.02fr] lg:gap-16 lg:pt-10 lg:pb-28">
+      <div className="wrap grid items-center hero-fit gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <div>{children}</div>
-        <div id="try" className="mx-auto w-full max-w-xl">
+        <div id="try" className="mx-auto w-full max-w-xl lg:max-w-none">
           <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pick a case to try">{demos.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => go(i)} className="min-h-11 rounded-full bg-[#0e1040]/75 px-4 font-bold text-white transition-colors hover:bg-[#0e1040] aria-pressed:bg-sun aria-pressed:text-ink">{x.short}</button>)}</div>
           <div ref={top} tabIndex={-1} aria-live="polite" className="outline-none!">
             {vote === null ? (
-              <div key={d.id} className="rise flex min-h-[23rem] flex-col rounded-[28px] bg-white p-6 text-ink shadow-2xl sm:p-7">
+              <div key={d.id} className="rise flex min-h-[23rem] lg:min-h-[21rem] flex-col rounded-[28px] bg-white p-6 text-ink shadow-2xl sm:p-7">
                 <p className="font-bold text-court">You be the judge</p>
                 <p className="mt-3 text-xl leading-relaxed">{d.facts}</p>
                 <div className="mt-auto pt-6"><p className="font-body text-2xl leading-tight font-semibold">{d.question}</p>
@@ -37,12 +37,12 @@ export function Hero({ children, demos }: { children: React.ReactNode; demos: De
               </div>
             ) : (
               <div className="flipcard" data-flipped={flipped}>
-                <div className="face rise min-h-[23rem]" aria-hidden={flipped} inert={flipped}>
-                  <p className="mb-4 text-lg font-bold"><span className="stamp mr-3" style={{ color: vote === d.won ? '#0b7a43' : '#8f1d2c' }}>{vote === d.won ? 'The court agreed' : 'You dissent'}</span>It ruled {d.vote}.</p>
+                <div className="face rise min-h-[23rem] lg:min-h-[21rem]" aria-hidden={flipped} inert={flipped}>
+                  <p className="mb-3 text-lg font-bold"><span className="stamp mr-3" style={{ color: vote === d.won ? '#0b7a43' : '#8f1d2c' }}>{vote === d.won ? 'The court agreed' : 'You dissent'}</span>It ruled {d.vote}.</p>
                   <Said who="The court said" color="#2b35a8" d={d} {...d.court} />
                   <p className="mt-auto rounded-xl bg-tint px-4 py-3"><strong>Your professor might ask:</strong> {d.ask}</p>
                 </div>
-                <div className="face back min-h-[23rem]" aria-hidden={!flipped} inert={!flipped}>
+                <div className="face back min-h-[23rem] lg:min-h-[21rem]" aria-hidden={!flipped} inert={!flipped}>
                   <Said who="The dissent said" color="#8f1d2c" d={d} {...d.other} />
                   <p className="mt-auto rounded-xl bg-[#f7e4e4] px-4 py-3">A dissent is not the rule. Knowing it is how you see the other side coming.</p>
                 </div>

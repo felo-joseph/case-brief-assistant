@@ -71,6 +71,17 @@
   @media (width >= 64rem) {
     .hero-photo { left: 40%; opacity: 1; mask-image: linear-gradient(90deg, transparent, #000 34%); }
   }
+  /* The first screen fills the window exactly, under the two rows of the menu (9.1rem). On a tall window the three facts below it fit too. */
+  .hero-fit { padding-block: 2.5rem 6rem; }
+  .facts-fit { margin-top: -3rem; }
+  @media (width >= 64rem) {
+    .hero-fit { min-height: calc(100svh - 9.1rem); padding-block: .75rem; }
+    .facts-fit { margin-top: 0; padding-top: 1.75rem; }
+  }
+  @media (width >= 64rem) and (height >= 56rem) {
+    .hero-fit { min-height: min(100svh - 14.6rem, 50rem); padding-block: 2rem 5rem; }
+    .facts-fit { margin-top: -3rem; padding-top: 0; }
+  }
   /* Marks people make on an opinion. The browser paints these, so the text itself is untouched. */
   ::highlight(fj-yellow) { background-color: #ffe27a; }
   ::highlight(fj-green) { background-color: #b9ecb4; }
@@ -84,7 +95,7 @@
   .fade-left { mask-image: linear-gradient(90deg, transparent, #000 45%); }
 
   .flipcard { display: grid; perspective: 1400px; }
-  .flipcard .face { grid-area: 1 / 1; display: flex; flex-direction: column; padding: 1.6rem 1.6rem 3rem; border-radius: 28px; background: #fff; color: var(--color-ink); backface-visibility: hidden; transition: transform .5s; }
+  .flipcard .face { grid-area: 1 / 1; display: flex; flex-direction: column; padding: 1.35rem 1.5rem 2.6rem; border-radius: 28px; background: #fff; color: var(--color-ink); backface-visibility: hidden; transition: transform .5s; }
   .flipcard .back { transform: rotateY(180deg); }
   .flipcard[data-flipped='true'] .face { transform: rotateY(-180deg); }
   .flipcard[data-flipped='true'] .back { transform: rotateY(0); }

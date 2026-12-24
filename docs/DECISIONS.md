@@ -344,3 +344,9 @@ The site used to say they were written by hand. That was wrong, so it was change
 - A course made on the tab has no cases yet. It is one row in `case_courses` with an empty `case_id`, so no database update was needed. Every list of cases has to leave that row out.
 - Inside a course there is now a search with an Add button on each result.
 - The Ask page lists 12 of the 24 prepared answers. The other 12 still answer for free when someone types the question, which saves lookups.
+
+## Landing sections fit one screen (December 24, 2026)
+
+- Felo wants each landing section visible without scrolling. Sizes were set against a laptop window of 1470 by 687, which leaves 541px for the first screen and 629px for later ones.
+- The first screen fills the window exactly (`.hero-fit`). The three facts below it join it only when the window is at least 56rem tall.
+- The case list, pricing and FAQs are longer than one screen on purpose.

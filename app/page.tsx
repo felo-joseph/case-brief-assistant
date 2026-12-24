@@ -35,9 +35,9 @@ const FAQS = [
 ] as const;
 const COLORS = [['#2b35a8', '#e8eafc'], ['#1f6b4a', '#e0f0e7'], ['#8f1d2c', '#f7e4e4'], ['#8a5a00', '#fbf0d5'], ['#5f3a86', '#ece4f5'], ['#0e5a66', '#dceef0']];
 
-const P = 'part rounded-[20px] bg-white p-4 shadow-[0_10px_24px_-18px_#1b1f6b66] sm:p-5';
-function Example({ title, children, cta, href }: { title: string; children: React.ReactNode; cta: string; href: string }) {
-  return <div className="flex h-full flex-col"><h3 className="text-3xl font-extrabold sm:text-4xl">{title}</h3><div className="mt-5 grid gap-3">{children}</div><p className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-6"><Link className="btn" href={href}>{cta}<Icon name="arrow" size={20} /></Link><span className="text-[15px]">This is a sample.</span></p></div>;
+const P = 'part rounded-[20px] bg-white p-4 shadow-[0_10px_24px_-18px_#1b1f6b66] lg:px-5 lg:py-3';
+function Example({ title, children, cta, href, two = false }: { title: string; two?: boolean; children: React.ReactNode; cta: string; href: string }) {
+  return <div className="flex h-full flex-col"><h3 className="text-3xl font-extrabold">{title}</h3><div className={`mt-4 grid gap-3 lg:gap-2.5 ${two ? 'sm:grid-cols-2' : ''}`}>{children}</div><p className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-4"><Link className="btn" href={href}>{cta}<Icon name="arrow" size={20} /></Link><span className="text-[15px]">This is a sample.</span></p></div>;
 }
 function shows(): Show[] {
   const issue = samplePrecedent().issues[0], G = SAMPLE_GUIDE;
@@ -46,7 +46,7 @@ function shows(): Show[] {
     one('precedent', 'Find Precedent', 'Cases for you, and against you', () => <Example title="Know your best cases, and theirs" cta="See the full sample" href="/precedent">
       <p className={`${P} text-lg font-bold`}>{issue.question}</p>
       {([['Helps you', issue.for[0], 'text-court'], ['Could be used against you', issue.against[0], 'text-other']] as const).map(([h, x, fg]) => x && <div key={h} className={P}><p className={`font-bold ${fg}`}>{h}</p><p className="mt-1 font-body text-lg font-semibold">{x.name}</p><p>{x.why}</p></div>)}</Example>),
-    one('cases', 'Read and mark up cases', 'Highlights, notes and a brief', () => <Example title="Read the real opinion, your way" cta="Find your case" href="/cases">
+    one('cases', 'Read and mark up cases', 'Highlights, notes and a brief', () => <Example title="Read the real opinion, your way" cta="Find your case" href="/cases" two>
       {[['Highlight and comment', 'On the words themselves, with the page saved for you'], ['Notes beside the text', 'They stay next to the opinion as you read'], ['Dissents clearly labeled', 'So you never cite one as the law'], ['A brief, if you want it', 'The facts, the decision and the reasons, each with a quote']].map(([x, y]) => <div key={x} className={P}><p className="text-lg font-bold">{x}</p><p className="text-soft">{y}</p></div>)}</Example>),
     one('precedent', 'Practice with a judge', 'Hard questions about your case', () => <Example title="Hear the hard questions first" cta="Start with a search" href="/precedent">
       <div className={P}><p className="font-bold text-(--c)">The judge asks</p><p className="mt-1 font-body text-xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p></div>
@@ -76,21 +76,21 @@ export default function Home() {
         <p className="mt-4 text-white/85">Free to start. No card needed.</p>
       </Hero>
 
-      <section aria-label="The library" className="flow-root bg-[#dfe2ff]"><div className="wrap relative z-10 -mt-12"><dl className="card grid gap-x-8 gap-y-4 px-6 py-5 text-ink sm:grid-cols-3 sm:px-8">
+      <section aria-label="The library" className="flow-root bg-[#dfe2ff]"><div className="wrap facts-fit relative z-10"><dl className="card grid gap-x-8 gap-y-4 px-6 py-5 text-ink sm:grid-cols-3 sm:px-8">
         {[[n.toLocaleString('en-US'), 'real cases, free to read in full'], [`${(Math.floor(countCites() / 1000) * 1000).toLocaleString('en-US')}+`, 'Supreme Court citations we can check'], ['0', 'PDFs we keep. We never save your documents']].map(([x, y]) => <div key={y} className="flex items-center gap-4"><dd className="order-first font-display text-4xl font-extrabold text-court">{x}</dd><dt className="leading-snug font-semibold">{y}</dt></div>)}</dl></div></section>
 
-      <section className="flow" aria-labelledby="tools-title"><div className="wrap py-14 sm:pt-16 sm:pb-20">
+      <section className="flow" aria-labelledby="tools-title"><div className="wrap py-14 lg:py-10">
         <h2 id="tools-title" className="text-4xl font-extrabold sm:text-5xl">Pick what you need help with</h2>
         <Showcase items={shows()} />
       </div></section>
 
-      <section className="aura"><div className="wrap py-14 sm:py-16">
+      <section className="aura"><div className="wrap py-14 lg:py-10">
         <h2 className="max-w-[22ch] text-4xl font-extrabold sm:text-5xl">AI made up one of these cases. Which one?</h2>
-        <div className="mt-8"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>.</SpotFake></div>
-        <div className="mt-8" style={toolVars({ ...tool('check'), tint: '#fff' })}><PaperCheck /></div>
+        <div className="mt-8 lg:mt-6"><SpotFake list={[hand, { name: 'Varghese v. China Southern Airlines', cite: '925 F.3d 1339 (2019)', about: 'There is no such case. ChatGPT invented it.' }, wheat]}>In 2023, a federal judge in New York fined two lawyers and their firm $5,000 for filing a brief with invented cases like this one. It is called <a className="font-semibold underline underline-offset-4" href="https://www.reedsmith.com/our-insights/blogs/viewpoints/102ilzz/chatgpt-artificial-intelligence-tool-generates-fake-opinions/">Mata v. Avianca</a>.</SpotFake></div>
+        <div className="mt-8 lg:mt-6" style={toolVars({ ...tool('check'), tint: '#fff' })}><PaperCheck /></div>
       </div></section>
 
-      <section aria-labelledby="letter-title" className="bg-[#2a1652] text-white"><div className="wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
+      <section aria-labelledby="letter-title" className="bg-[#2a1652] text-white"><div className="wrap grid items-center gap-10 py-14 lg:min-h-[calc(100svh-3.6rem)] lg:grid-cols-[1.1fr_1fr] lg:py-10">
         <div><h2 id="letter-title" className="max-w-[18ch] text-4xl sm:text-5xl">Got a legal letter? See how it usually goes.</h2>
           <p className="mt-4 max-w-[48ch] text-xl">Legal Guidance explains the rules in your state in plain words, and shows the official page behind each deadline. Part of Pro.</p>
           <p className="mt-7 flex flex-wrap gap-2.5">{STARTERS.map((s) => <Link key={s.id} prefetch={false} href={`/guidance?start=${s.id}`} className="inline-flex min-h-12 items-center rounded-full bg-white px-5 font-bold text-ink hover:bg-sun">{s.name}</Link>)}</p></div>
@@ -114,7 +114,7 @@ export default function Home() {
 
       <section aria-labelledby="ask-title" className="relative isolate overflow-clip bg-[#3b0a10]">
         <Image src="/photos/curtains.jpg" alt="Red velvet curtains open onto the Supreme Court courtroom, with its bench and marble columns" fill sizes="100vw" className="-z-10 object-cover object-[50%_35%]" />
-        <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 sm:pt-80">
+        <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 lg:min-h-[calc(100svh-3.6rem)] lg:pt-32 lg:pb-10">
           <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-10" style={toolVars(tool('ask'))}>
             <h2 id="ask-title" className="text-4xl sm:text-5xl">Still stuck on something? Ask.</h2>
             <p className="mt-3 mb-6 text-lg">Every answer comes with sources you can open, so you can check it yourself.</p>
@@ -126,7 +126,7 @@ export default function Home() {
 
       <section id="pricing" className="relative isolate overflow-clip bg-[#0e1040] text-white">
         <Image src="/photos/columns.jpg" alt="" fill sizes="100vw" className="-z-10 object-cover opacity-25" />
-        <div className="wrap py-16 sm:py-24"><h2 className="max-w-[18ch] text-5xl sm:text-6xl">Start free. Go Pro when it counts.</h2><p className="mt-4 mb-10 max-w-[50ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} test={TEST} cases={n} /></div>
+        <div className="wrap py-16 lg:py-14"><h2 className="text-5xl">Start free. Go Pro when it counts.</h2><p className="mt-3 mb-7 max-w-[80ch] text-xl">Free covers a class or two. Pro is for moot court season, big papers and weeks with a case due every day.</p><Plans onSale={PRO_ON} test={TEST} cases={n} /></div>
       </section>
 
       <section id="faqs" className="wrap grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr]">
