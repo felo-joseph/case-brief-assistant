@@ -42,7 +42,7 @@ export function Practice({ p }: { p: Precedent }) {
   function finish(all: Turn[]) { setLast(null); setQs((x) => x!.slice(0, all.length)); void send({ kind: 'practice', question: p.question, turns: all }).then((ok) => setSaved(ok === true)); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); }
   return (
     <section ref={top} aria-label="Practice with a judge" className="noprint mt-12 max-w-4xl scroll-mt-28 rounded-3xl bg-[#14174f] p-6 text-white sm:p-9">
-      <h3 className="flex items-center gap-3 text-3xl font-semibold"><span className="text-sun"><Icon name="gavel" size={34} /></span>Practice with a judge</h3>
+      <h3 className="flex items-center gap-3 text-3xl font-semibold"><span className="text-sun"><Icon name="practice" size={34} /></span>Practice with a judge</h3>
       {!qs && <><p className="mt-3 max-w-[60ch] text-lg">An AI judge asks you five questions about this case, the way a moot court bench would. You get notes after each answer.</p><button type="button" className="btn-sun mt-5" disabled={busy} onClick={begin}>{busy ? 'The judge is reading…' : 'Start a round'}</button></>}
       {qs && !over && <div className="mt-6 rounded-2xl bg-white p-5 text-ink sm:p-7">
         <p className="font-bold text-soft">Question {at + 1} of {qs.length}</p>

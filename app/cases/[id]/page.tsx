@@ -13,11 +13,11 @@ import { BriefBox } from '@/components/brief';
 import { BRIEF_ON } from '@/lib/brief';
 import { CourseBox } from '@/components/courses';
 import { briefFor, coursesFor, marksFor, noteFor } from '@/lib/history';
-import { isTop, reach } from '@/lib/courts';
+import { isTop, isWide, reach } from '@/lib/courts';
 import { LIMITS } from '@/lib/plans';
 import { leftNote, usage } from '@/lib/usage';
 import { viewer } from '@/lib/auth';
-import { getInfo, getMeta, getOpinions } from '@/lib/db';
+import { getInfo, getMeta, openCase } from '@/lib/db';
 import { OPINION, nice, prettyDate } from '@/lib/marks-view';
 
 
@@ -43,9 +43,11 @@ function Marked({ text, op, seen }: { text: string; op: number; seen: Set<string
 export default async function CasePage({ params }: P) {
   const { id } = await params;
   const c = getInfo(id);
-  const all = c && getOpinions(id);
-  if (!c || !all) notFound();
-  const who = await viewer();
+  if (!c) notFound();
+  const who = await viewer(), wide = isWide(id);
+  // A case from the wide library is read from Harvard only for someone who can see it.
+  const all = wide && !who.full ? [] : ((await openCase(id)) ?? []);
+  const lost = who.full && !all.length;
   // Without an account, none of the opinion text leaves the server.
   const ops = who.full ? all : [];
   const [note, brief, plan, marks, courses] = who.user ? await Promise.all([noteFor(id, who.user.id), briefFor(id, who.user.id), usage(), marksFor(id, who.user.id), coursesFor(id, who.user.id)]) : [null, null, null, null, null];
@@ -109,7 +111,7 @@ export default async function CasePage({ params }: P) {
           </ol>
           <p className="mt-4 text-[15px]"><a className="link" href={c.url}>{c.source === 'harvard' ? 'Original at Harvard' : 'Original at the Supreme Court'}</a></p>
         </nav>
-        {who.user ? <Annotate key={id} caseId={id} start={marks} notes={notes}><div className="mb-6"><BriefBox id={id} start={brief} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} /></div>{text}</Annotate> : who.full && text}
+        {lost ? <p role="alert" className="max-w-3xl self-start rounded-xl border-2 border-gold bg-[#fbf0d5] p-5 text-lg"><strong>The text did not load.</strong> We read this one from Harvard&apos;s library when you open it, and it did not answer in time. <a className="link" href={`/cases/${id}`}>Try again</a>, or read the <a className="link" href={c.url}>original</a>.</p> : who.user ? <Annotate key={id} caseId={id} start={marks} notes={notes}><div className="mb-6"><BriefBox id={id} start={brief} live={BRIEF_ON} note={plan ? leftNote(plan, 'brief', 'briefs') : ''} /></div>{text}</Annotate> : who.full && text}
       </div>
       <p className="mt-14 max-w-[62ch] text-[15px] text-soft">{c.source === 'harvard' ? "Text from Harvard's Caselaw Access Project, which scanned printed books, so a few letters may be wrong." : "Text taken from the Supreme Court's PDF, so line breaks may be slightly off."} Check quotes against the <a className="link" href={c.url}>original</a> before you hand anything in.</p>
       {who.user && <details className="noprint mt-6 max-w-xl"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Report a mistake on this page</summary><ReportForm action={report} caseId={id} /></details>}

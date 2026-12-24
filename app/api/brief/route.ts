@@ -1,11 +1,11 @@
-import { badRequest, json, say } from '@/lib/api';
+import { badRequest, hold, json, say, type Reply } from '@/lib/api';
 import { viewer } from '@/lib/auth';
 import { BRIEF_ON, makeBrief, storedBrief } from '@/lib/brief';
 import { getInfo, type CaseInfo } from '@/lib/db';
 import { briefFor, remember } from '@/lib/history';
 import { giveBack, startUse } from '@/lib/usage';
 
-export const maxDuration = 60;
+export const maxDuration = 150;
 export async function POST(req: Request) {
   if (badRequest(req)) return say(403, { error: 'We could not read that request.' });
   if (!BRIEF_ON) return say(503, { error: 'Case briefs are not switched on yet.' });
@@ -16,13 +16,11 @@ export async function POST(req: Request) {
   if (!c) return say(400, { error: 'We could not find that case.' });
   // Clicking twice, or in two tabs, waits for the first click instead of using up another brief.
   const mine = `${user.id} ${c.id}`, first = running.get(mine);
-  if (first) { const r = await first; return say(r.status, r.body); }
+  if (first) return hold(first);
   const work = make(c, user.id).finally(() => running.delete(mine));
   running.set(mine, work);
-  const r = await work;
-  return say(r.status, r.body);
+  return hold(work);
 }
-type Reply = { status: number; body: object };
 const running = new Map<string, Promise<Reply>>();
 async function make(c: CaseInfo, userId: string): Promise<Reply> {
   // Someone who already has this brief gets it back without using another.

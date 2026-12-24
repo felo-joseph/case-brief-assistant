@@ -72,7 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const groups = [
     { kind: 'case' as const, rows: of('case'), none: <>Cases you open will show up here. <Link className="link" href="/cases">Find one</Link></> },
     { kind: 'precedent' as const, rows: of('precedent'), none: <><Link className="link" href="/precedent">Add a case you are arguing</Link> and the results will be kept here. We keep the results, not the document.</> },
-    { kind: 'practice' as const, rows: of('practice'), none: <>Search for precedent, then choose Start a round to practice with a judge.</> },
+    { kind: 'practice' as const, rows: of('practice'), none: <><Link className="link" href="/practice">Practice with a judge</Link> and your answers and notes will be kept here.</> },
     { kind: 'ask' as const, rows: of('ask'), none: <><Link className="link" href="/ask">Ask a question</Link> and the answer will be kept here with its sources.</> },
     ...(of('guidance').length ? [{ kind: 'guidance' as const, rows: of('guidance'), none: null }] : []),
     { kind: 'check' as const, rows: of('check'), none: <>Results from <Link className="link" href="/check">Is it real?</Link> will show up here.</> },

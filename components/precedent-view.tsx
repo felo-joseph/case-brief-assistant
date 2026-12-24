@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { OpinionTag, VERB } from './ui';
-import { isTop, reach, shortCourt } from '@/lib/courts';
+import { isTop, isWide, reach, shortCourt } from '@/lib/courts';
 import { nice } from '@/lib/marks-view';
 import type { Later } from '@/lib/db';
 import type { Point, Precedent } from '@/lib/precedent-shape';
@@ -26,6 +26,7 @@ function Points({ list, answer }: { list: Point[]; answer: boolean }) {
         <blockquote className="reading mt-3 border-l-4 border-ink/25 pl-4 text-[1.05rem]">“{p.quote}”</blockquote>
         {CARE[p.type] && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[15px]"><strong>Careful.</strong> {CARE[p.type]}</p>}
         {!isTop(where(p)) && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[15px]"><strong>Know its reach.</strong> {reach(where(p))}</p>}
+        {isWide(p.id) && <p className="mt-3 rounded-lg bg-white px-3 py-2 text-[15px]"><strong>Check that it still stands.</strong> We have not looked for later cases that changed this one. Run it through Westlaw, Lexis or your library before you cite it.</p>}
         {p.later.length > 0 && <p className="mt-3 rounded-lg border-2 border-other bg-white px-3 py-2 text-[15px]"><strong className="text-other">Check this one.</strong> <Warn later={p.later} /> {p.later[0].note}</p>}
         {p.tip && <p className="mt-3"><strong>{answer ? 'How you could answer:' : 'How you could use it:'}</strong> {p.tip}</p>}
       </li>))}</ol>
@@ -39,7 +40,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
       <h3 className="max-w-[34ch] text-2xl font-semibold sm:text-3xl [overflow-wrap:anywhere]">{p.question}</h3>
       {p.about && <p className="mt-3 max-w-[68ch] text-lg [overflow-wrap:anywhere]">{p.about}</p>}
       <dl className="mt-4 grid max-w-[68ch] gap-1 text-lg [overflow-wrap:anywhere]">{([['Your side', p.you], ['The other side', p.them]] as const).map(([k, v]) => v && <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>
-      {p.state && <p role="note" className="mt-5 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>This looks like a state law case.</strong> Disputes like this are mostly decided by your state&apos;s own courts. We have only a small set of well-known state cases, so treat anything below as background, not as your main authority. A law librarian can help you search your state&apos;s cases.</p>}
+      {p.state && <p role="note" className="mt-5 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><strong>This looks like a state law case.</strong> Disputes like this are mostly decided by your state&apos;s own courts. Cases from your own state count most, and one from another state can only persuade. A law librarian can help you find newer ones.</p>}
       {p.warn.length > 0 && <div role="note" className="mt-5 max-w-3xl rounded-xl border-2 border-other bg-[#fbe9e9] p-4"><p className="font-bold">Your document cites {p.warn.length === 1 ? 'a case' : 'cases'} later changed by another decision or law.</p><ul className="mt-2 grid gap-1">{p.warn.map((w) => <li key={w.id}><Link className="link" prefetch={false} href={`/cases/${w.id}`}>{w.name}, {w.cite}</Link>: <Warn later={w.later} /></li>)}</ul></div>}
       {p.issues.map((s, n) => (
         <section key={n} className={many ? 'mt-10' : ''}>
@@ -51,7 +52,7 @@ export function PrecedentView({ p, sample = false, stacked = false }: { p: Prece
         </section>
       ))}
       {p.missed && p.missed.length > 0 && <div role="note" className="mt-10 max-w-3xl rounded-xl bg-[#fbf0d5] px-5 py-4"><h3 className="font-body text-lg font-bold">Not covered above</h3><ul className="mt-2 grid gap-2">{p.missed.map((m) => <li key={m.question} className="[overflow-wrap:anywhere]"><strong>{m.question}</strong> {m.why === 'busy' ? 'This part of the search did not finish. Search again with only this question to try it.' : 'We did not find a case in our library that fits. That does not mean there is none, so keep looking.'}</li>)}</ul></div>}
-      {!sample && <p className="mt-8 max-w-[68ch] text-[15px] text-soft">AI chose these cases and wrote the explanations, and nobody has reviewed them. Every quote was matched word for word to our copy of the case. Open each case and read around the quote before you rely on it. Our library is mostly U.S. Supreme Court cases, so look for cases from your own state and circuit too. This is for learning, not legal advice.</p>}
+      {!sample && <p className="mt-8 max-w-[68ch] text-[15px] text-soft">AI chose these cases and wrote the explanations, and nobody has reviewed them. Every quote was matched word for word to our copy of the case. Open each case and read around the quote before you rely on it. Our state and lower federal cases mostly stop at 2020, so look for newer ones from your own state and circuit too. This is for learning, not legal advice.</p>}
     </div>
   );
 }

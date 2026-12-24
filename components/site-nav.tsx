@@ -28,7 +28,7 @@ export function SiteNav() {
         </div>
       </div>
       <nav aria-label="Study tools" className="hidden bg-[#14174f] text-white lg:block">
-        <ul className="wrap flex justify-start gap-10">
+        <ul className="wrap flex justify-start gap-1 xl:gap-7 2xl:gap-10">
           {TOOLS.map((t) => (
             <li key={t.id}><Link href={t.href} aria-current={here(t.href) ? 'page' : undefined} className="flex h-[3.6rem] items-center gap-2.5 border-b-4 border-transparent px-2 pt-1 font-semibold whitespace-nowrap hover:border-white/50 aria-[current=page]:border-sun"><span className="text-sun"><Icon name={t.id} size={21} /></span>{t.name}</Link></li>
           ))}

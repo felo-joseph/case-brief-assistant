@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { COMMON, READY, findReady } from '../lib/answers';
-import { shape, trusted } from '../lib/answer-shape';
+import { SEARCH_IN, SEARCH_MORE, general, shape, trusted } from '../lib/answer-shape';
 
 it('every prepared answer rests on real, trusted sources', () => {
   for (const r of READY) {
@@ -28,4 +28,11 @@ it('cleans up formatting marks', () => {
 it('gives no answer when nothing was searched or cited', () => {
   expect(shape([{ type: 'text', text: 'From memory.' }])).toBeNull();
   expect(shape([{ type: 'web_search_tool_result' }, { type: 'text', text: 'No links.' }])).toBeNull();
+});
+it('only searches sites it also trusts', () => { for (const d of [...SEARCH_IN, ...SEARCH_MORE]) expect(trusted(`https://${d.replace(/^\*\./, '')}/x`), d).toBe(true); });
+it('answers without a source, but leaves out what nobody can check', () => {
+  const r = general([{ type: 'text', text: 'Yes. Congress sets the number, and it has been nine since 1869. The U.S. Constitution does not say. See 28 U.S.C. \u00a7 1.\n\nMORE\n\nMarbury v. Madison set up judicial review. Madeup v. Invented agreed. See 410 U.S. 113. A 2021 bill did not pass.' }], ['Marbury v. Madison'])!;
+  expect(r.sources).toEqual([]); expect(r.paras[0].text).toBe('Yes. Congress sets the number, and it has been nine since 1869. The U.S. Constitution does not say.');
+  expect(r.more![0].text).toBe('Marbury v. Madison set up judicial review. A 2021 bill did not pass.');
+  expect(general([{ type: 'text', text: 'See Madeup v. Invented.' }], [])).toBeNull(); expect(general([], [])).toBeNull();
 });

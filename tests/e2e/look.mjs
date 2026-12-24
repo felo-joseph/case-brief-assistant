@@ -1,10 +1,11 @@
-// Keeps the finished site open on this computer with a pretend student, so a person can look at it. Run test:sign-in's build first. Everyone is Pro, unless started with the word free.
+// Keeps the finished site open on this computer with a pretend student, so a person can look at it. Run test:sign-in's build first. Everyone is Pro, unless started with the word free. The word slow makes the AI take its time.
 import { spawn } from 'node:child_process';
 import { start } from './fake-supabase.mjs';
 import { realRules } from './real-rules.mjs';
-import { startClaude } from './fake-claude.mjs';
+import { pace, startClaude } from './fake-claude.mjs';
 import { invoices, startStripe, subs } from './fake-stripe.mjs';
 const db = await realRules(); start(54399, db); startClaude(54398); startStripe(54397);
+if (process.argv.includes('slow')) pace.ms = 6000; // to see what a long wait looks like
 const now = Math.floor(Date.now() / 1000), end = now + 30 * 86_400;
 if (!process.argv.includes('free')) db.exec("create function public.pretend_buyer() returns trigger language plpgsql security definer as $$ begin insert into public.subscriptions (user_id, status, until, customer, subscription, test) values (new.id, 'active', now() + interval '30 days', 'cus_1', 'sub_1', true) on conflict do nothing; return new; end $$; create trigger pretend after insert on public.profiles for each row execute function public.pretend_buyer();");
 subs.set('sub_1', { id: 'sub_1', object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: {}, items: { object: 'list', data: [{ price: { unit_amount: 1200, currency: 'usd', recurring: { interval: 'month' } }, current_period_start: now, current_period_end: end }] } });

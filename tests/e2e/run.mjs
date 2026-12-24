@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { start, state } from './fake-supabase.mjs';
-import { calls, startClaude } from './fake-claude.mjs';
+import { calls, pace, startClaude } from './fake-claude.mjs';
 import { charges, invoices, mail, mailbox, startStripe, stripeCalls, subs } from './fake-stripe.mjs';
 import Stripe from 'stripe';
 fs.rmSync('.next/cache/fetch-cache', { recursive: true, force: true }); // briefs kept from an earlier run
 const PORT = 3100, SITE = `http://localhost:${PORT}`;
 const fake = start(54399), claude = startClaude(54398), pay = startStripe(54397);
-const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: '600', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397', RESEND_TEST_URL: 'http://127.0.0.1:54397', RESEND_API_KEY: 'test', BILLING_EMAIL_FROM: 'Future Jurist <billing@site.test>' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const next = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', PORT], { env: { ...process.env, ANTHROPIC_API_KEY: 'test', RATE_LIMIT_PER_MINUTE: '600', ANTHROPIC_BASE_URL: 'http://127.0.0.1:54398', CASE_LAW_URL: 'http://127.0.0.1:54398/harvard', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_test', SUPABASE_SECRET_KEY: 'secret-db', STRIPE_TEST_URL: 'http://127.0.0.1:54397', RESEND_TEST_URL: 'http://127.0.0.1:54397', RESEND_API_KEY: 'test', BILLING_EMAIL_FROM: 'Future Jurist <billing@site.test>' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const jar = new Map();
 const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 async function go(path, init = {}) {
@@ -97,25 +97,37 @@ try {
     const h = await html('/history'); assert.match(h, /How are jurors paid\?/); assert.match(h, /Jury service &lt;b&gt;/);
     assert.equal((await ask('a paused question')).status, 200);
     assert.deepEqual((({ paras, more }) => ({ paras, more }))((await ask('a long answer')).answer), { paras: [{ text: 'Short part.', refs: [0] }], more: [{ text: 'Longer part.', refs: [0] }] }); assert.match(await html('/history'), /Show more detail/);
-    for (const q of ['an unsourced question', 'a badsite question', 'a recipe question', 'a refused question']) { const r = await ask(q); assert.equal(r.status, 422, q); assert.doesNotMatch(JSON.stringify(r), /UNSOURCED|BADSITE/); }
+    for (const q of ['a recipe question', 'a refused question']) assert.equal((await ask(q)).status, 422, q);
+    for (const q of ['an unsourced question', 'a badsite question']) { const r = await ask(q); assert.equal(r.status, 200, q); assert.deepEqual(r.answer, { paras: [{ text: 'GENERAL answer.', refs: [] }], sources: [], live: true }); assert.match(r.left, /questions left this month/); } assert.match(await html('/history'), /No source for this one/);
+    assert.equal((await ask('Can we add more justices to the supreme court')).status, 200); assert.equal((await ask(`${'Tell me about juries. '.repeat(40)}`)).status, 200);
     assert.equal((await ask('a broken question')).status, 502);
     assert.doesNotMatch(JSON.stringify(calls), /school\.test|Sam/);
   });
   await step('lookups stop at the limits, before anything is spent', async () => {
     const n = calls.length, used = state.uses.length; state.limit = 'mine'; const over = await ask('one more question'); assert.match(over.error, /all 8 questions in your free plan/); assert.equal(over.upgrade, true); state.limit = 'site'; const full = await ask('one more question'); assert.match(full.error, /The site has used up/); assert.equal(full.upgrade, false); state.limit = 'ok';
-    assert.equal((await ask('x'.repeat(301))).status, 400); assert.equal((await ask('from another site', { 'sec-fetch-site': 'cross-site' })).status, 403);
+    assert.equal((await ask('x'.repeat(1001))).status, 400); assert.equal((await ask('from another site', { 'sec-fetch-site': 'cross-site' })).status, 403);
     assert.equal(calls.length, n); assert.equal(state.uses.length, used); state.history = state.history.filter((x) => x.kind !== 'ask');
   });
   const essay = 'A public school suspended a student for a post made at home on a Saturday. The student sued and cites Tinker, 393 U.S. 503 (1969) and Roe v. Wade, 410 U.S. 113 (1973). SECRETDOC. '.repeat(3);
   const find = async (body, headers = {}) => { const r = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: essay, side: 'started', focus: '', ok: true, ...body }) }); return { status: r.status, ...(await r.json()) }; };
   await step('precedent shows only real cases and exact quotes, and keeps no document', async () => {
-    const n = calls.length, r = await find({}); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.saved, true); assert.equal(calls.length, n + 4);
+    const n = calls.length, r = await find({}); assert.equal(r.status, 200, JSON.stringify(r)); assert.equal(r.saved, true); assert.equal(calls.length, n + 5);
     assert.equal(r.precedent.issues.length, 1); assert.deepEqual(r.precedent.missed, [{ question: 'A slowissue here?', why: 'busy' }]); const p = { ...r.precedent, ...r.precedent.issues[0] }; assert.deepEqual(p.for.map((x) => x.id), ['us-393-503']); assert.equal(p.for[0].type, 'majority'); assert.equal(p.for[0].page, '506'); assert.equal(p.for[0].cited, true); assert.equal(p.for[0].tip, ''); assert.equal(p.turns, '');
     assert.equal(p.against.length, 1); assert.equal(p.against[0].type, 'dissent'); assert.deepEqual(p.warn.map((x) => x.id), ['us-410-113']);
     assert.doesNotMatch(calls[n].system, /Plessy|Roe v\. Wade/); assert.doesNotMatch(calls.slice(n + 1).map((c) => c.messages[0].content).join(), /Plessy|SECRETDOC/); assert.doesNotMatch(JSON.stringify(calls.slice(n)), /school\.test|Sam\b/);
     assert.doesNotMatch(JSON.stringify(state.history), /SECRETDOC/); const h = await html('/history'); assert.match(h, /This is from a dissent/); assert.match(h, /This looks like a state law case/); assert.match(h, /href="\/cases\/us-393-503#p506"/);
     state.history.push({ ...state.history.find((x) => x.kind === 'precedent'), id: 9999, title: 'An older layout', data: { precedent: { for: [] } } }); assert.match(await html('/history'), /An older layout/);
     const f = await html('/precedent'); assert.match(f, /Or paste\/type it\.\.\./); assert.match(f, /Avoid including sensitive personal information/); assert.doesNotMatch(f, /real client/); assert.match(await html('/terms'), /confidential client information/);
+  });
+  await step('a finished result can be picked up again, but only by its owner', async () => {
+    const run = `run-${'a1'.repeat(12)}`, r = await find({ run }), get = async (id) => { const x = await go(`/api/run?id=${id}`); return { status: x.status, ...(await x.json()) }; };
+    assert.equal(r.status, 200); assert.match(r.left, /searches left this month/); assert.deepEqual((await get(run)).data.precedent, r.precedent);
+    assert.equal((await get(`run-${'b2'.repeat(12)}`)).data, null); assert.equal((await get('1')).status, 400); assert.equal((await fetch(`${SITE}/api/run?id=${run}`)).status, 401);
+    pace.ms = 5000; const slow = await go('/api/precedent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: `${essay} nothingfits`, side: 'started', focus: '', ok: true }) }), body = await slow.text(); pace.ms = 0;
+    assert.equal(slow.status, 200); assert.match(body, /^ /); assert.match(JSON.parse(body).error, /did not find a case that truly fits/); // a long search holds the line open, then says what went wrong
+  });
+  await step('the judge has its own page', async () => {
+    const h = await html('/practice'); for (const t of [/The one dollar laptop/, /The phone that told on its owner/, /The post from home/, /From your precedent searches/, /href="\/practice"/]) assert.match(h, t);
   });
   await step('an issue that fails once is tried again, and one that cannot finish is named', async () => {
     assert.match(await html('/history'), /Not covered above[\s\S]*A slowissue here\?/);

@@ -2,14 +2,14 @@ import { viewer } from '@/lib/auth';
 import { remember } from '@/lib/history';
 import { PRECEDENT_ON, findPrecedent } from '@/lib/precedent';
 import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
-import { badRequest, json, say } from '@/lib/api';
+import { badRequest, hold, json, runId, say, type Reply } from '@/lib/api';
 import { DOC_CHARS } from '@/lib/plans';
-import { giveBack, startUse, usage } from '@/lib/usage';
+import { giveBack, leftNow, startUse, usage } from '@/lib/usage';
 
-export const maxDuration = 60;
+export const maxDuration = 200;
 const PROBLEM = {
   notlegal: 'We could not find a legal dispute in that. Try a case, a brief, a moot court problem or a few paragraphs about who is suing and why.',
-  nofit: 'We did not find a case in our library that truly fits, so we would rather show nothing. Our library is mostly U.S. Supreme Court cases. State law questions often need a case from your own state, and a librarian can help you find one.',
+  nofit: 'We did not find a case that truly fits, so we would rather show nothing. Try adding the facts that matter most, or type the point you want to win.',
   declined: 'We cannot work with that document. Try another one.',
   busy: 'The search did not finish. Wait a moment and try again.',
 };
@@ -26,8 +26,12 @@ export async function POST(req: Request) {
   const plan = await usage();
   const go = await startUse('precedent');
   if (!go.ok) return say(go.status, go);
-  const r = await findPrecedent(b.text.trim(), b.side as Side, typeof b.focus === 'string' ? b.focus.trim().slice(0, 300) : '', DOC_CHARS[plan?.pro ? 'pro' : 'free']);
-  if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'busy' ? await giveBack('precedent') : '') });
-  const saved = await remember('precedent', r.precedent.question, null, { precedent: r.precedent });
-  return say(200, { precedent: r.precedent, saved: saved === true });
+  const text = b.text.trim(), side = b.side as Side, focus = typeof b.focus === 'string' ? b.focus.trim().slice(0, 300) : '';
+  return hold((async (): Promise<Reply> => {
+    const r = await findPrecedent(text, side, focus, DOC_CHARS[plan?.pro ? 'pro' : 'free']).catch((e) => { console.error('precedent broke', (e as Error).name); return { problem: 'busy' as const }; });
+    // No cases means it does not count, whatever the reason.
+    if ('problem' in r) { const back = await giveBack('precedent'); return { status: r.problem === 'busy' ? 502 : 422, body: { error: PROBLEM[r.problem] + back, ...(await leftNow('precedent')) } }; }
+    const saved = await remember('precedent', r.precedent.question, runId(b.run), { precedent: r.precedent });
+    return { status: 200, body: { precedent: r.precedent, saved: saved === true, ...(await leftNow('precedent')) } };
+  })());
 }

@@ -1,13 +1,13 @@
-import { badRequest, json, say } from '@/lib/api';
+import { badRequest, hold, json, runId, say, type Reply } from '@/lib/api';
 import { viewer } from '@/lib/auth';
 import { GUIDANCE_ON, explain, sortStory } from '@/lib/guidance';
 import { MAX_STORY, MIN_STORY, isPlace } from '@/lib/guidance-limits';
 import { cleanHelp, cleanTopic } from '@/lib/guidance-shape';
 import { remember } from '@/lib/history';
 import { overLimit } from '@/lib/plans';
-import { canAdd, giveBack, left, startUse, usage } from '@/lib/usage';
+import { canAdd, giveBack, left, leftNow, startUse, usage } from '@/lib/usage';
 
-export const maxDuration = 120;
+export const maxDuration = 180;
 const PROBLEM = {
   notlegal: 'We could not find a legal question in that. Say what happened, who is involved and what papers you have.',
   nosource: 'We could not find an official source for that, so we would rather not guess. Your court clerk or a legal aid office can point you to the right rules.',
@@ -30,9 +30,12 @@ export async function POST(req: Request) {
     if (topic.length < 10) return say(400, { error: PROBLEM.notlegal });
     const go = await startUse('guidance');
     if (!go.ok) return say(go.status, go);
-    const r = await explain(topic, b.place, cleanHelp(b.help));
-    if ('problem' in r) return say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'declined' ? '' : await giveBack('guidance')) });
-    return say(200, { guide: r.guide, saved: (await remember('guidance', topic, null, { guide: r.guide })) === true });
+    const place = b.place, help = cleanHelp(b.help);
+    return hold((async (): Promise<Reply> => {
+      const r = await explain(topic, place, help).catch((e) => { console.error('guidance broke', (e as Error).name); return { problem: 'busy' as const }; });
+      if ('problem' in r) { const back = await giveBack('guidance'); return { status: r.problem === 'busy' ? 502 : 422, body: { error: PROBLEM[r.problem] + back, ...(await leftNow('guidance')) } }; }
+      return { status: 200, body: { guide: r.guide, saved: (await remember('guidance', topic, runId(b.run), { guide: r.guide })) === true, ...(await leftNow('guidance')) } };
+    })());
   }
   const story = typeof b.story === 'string' ? b.story.trim() : '';
   if (story.length < MIN_STORY) return say(400, { error: 'Say a little more. A few sentences is enough.' });
@@ -40,5 +43,5 @@ export async function POST(req: Request) {
   const go = await startUse('sort');
   if (!go.ok) return say(go.status, go);
   const r = await sortStory(story, b.place, typeof b.answers === 'string' ? b.answers.trim().slice(0, 2000) : '');
-  return 'problem' in r ? say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (r.problem === 'busy' ? await giveBack('sort') : '') }) : say(200, r);
+  return 'problem' in r ? say(r.problem === 'busy' ? 502 : 422, { error: PROBLEM[r.problem] + (await giveBack('sort')) }) : say(200, r);
 }

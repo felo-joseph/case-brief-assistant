@@ -4,6 +4,8 @@ export const calls = [], pace = { ms: 0, fail: 0, junk: false, evil: false };
 const cite = (url) => ({ type: 'web_search_result_location', url, title: 'Jury service <b>', encrypted_index: 'x', cited_text: 'Jurors are picked at random.' });
 const search = [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } }, { type: 'web_search_tool_result', tool_use_id: 's1', content: [] }];
 export const startClaude = (port) => http.createServer(async (req, res) => {
+  // It also stands in for Harvard's library, which has nothing here, so tests never lean on the internet.
+  if (req.method === 'GET') { res.writeHead(404); return res.end(); }
   let raw = ''; for await (const c of req) raw += c; const body = JSON.parse(raw); calls.push(body); if (pace.ms) await new Promise((r) => setTimeout(r, pace.ms)); if (pace.fail) { res.writeHead(pace.fail, { 'content-type': 'application/json' }); return res.end('{"type":"error","error":{"type":"api_error","message":"x"}}'); } if (pace.junk) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"id":"m","type":"message","role":"assistant","model":"x","content":[],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}'); }
   const q = body.messages[0].content;
   if (body.output_config?.format) {
@@ -38,6 +40,8 @@ export const startClaude = (port) => http.createServer(async (req, res) => {
   }
   if (/unsourced/.test(q)) content = [...search, { type: 'text', text: 'UNSOURCED claim.' }];
   if (/badsite/.test(q)) content = [...search, { type: 'text', text: 'BADSITE claim.', citations: [cite('https://uscourts.gov.evil.test/x')] }];
+  // No tools means it was asked to answer from what it knows.
+  if (!body.tools) content = [{ type: 'text', text: 'GENERAL answer. It follows 28 U.S.C. \u00a7 1. See Madeup v. Invented for more.' }];
   if (/recipe/.test(q)) content = [{ type: 'text', text: 'OFFTOPIC' }];
   if (/refused/.test(q)) { content = []; stop_reason = 'refusal'; }
   if (/paused/.test(q) && body.messages.length === 1) { content = search; stop_reason = 'pause_turn'; }

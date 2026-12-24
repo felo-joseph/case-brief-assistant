@@ -2,8 +2,9 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { brotliDecompressSync } from 'node:zlib';
 import { findCites, reporterInfo } from './cite-parse';
-import { fromOf, type From } from './courts';
+import { fromOf, isWide, type From } from './courts';
 import { plain } from './marks.mjs';
+import { countWide, loadWide, wideInfo, wideOpinions } from './wide';
 
 export type OpinionType = 'majority' | 'plurality' | 'concurrence' | 'dissent' | 'mixed' | 'votes' | 'other';
 export type Para = { page: string; text: string; quote?: boolean; centered?: boolean; gap?: boolean };
@@ -20,7 +21,7 @@ const info = (r: Record<string, unknown>) => ({ ...r, later: JSON.parse(r.later 
 
 export function getInfo(id: string): CaseInfo | null {
   const r = db().prepare(`SELECT ${COLS} FROM cases WHERE id = ?`).get(id);
-  return r ? info(r) : null;
+  return r ? info(r) : wideInfo(id);
 }
 export function getMany(ids: string[]): CaseInfo[] {
   return ids.map(getInfo).filter((c): c is CaseInfo => c !== null);
@@ -31,17 +32,21 @@ export function getOpinions(id: string): Opinion[] | null {
   let ops = opened.get(id);
   if (!ops) {
     const r = db().prepare('SELECT body FROM cases WHERE id = ?').get(id);
-    if (!r) return null;
+    if (!r) return wideOpinions(id);
     ops = JSON.parse(brotliDecompressSync(r.body as Uint8Array).toString('utf8')) as Opinion[];
     if (opened.size >= 80) opened.delete(opened.keys().next().value!);
   } else opened.delete(id);
   opened.set(id, ops); // the newest go last
   return ops;
 }
+/** The same, but it also brings in a case we keep only at Harvard. null means it could not be read right now. */
+export async function openCase(id: string): Promise<Opinion[] | null> { if (isWide(id)) await loadWide([id], 15_000); return getOpinions(id); }
 export const getMeta = (k: string) => db().prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v as string;
 // The library never changes while the site is running, so these are worked out once and kept.
 const once = <T>(make: () => T) => { let kept: T | undefined; return () => (kept ??= make()); };
 export const countCases = once(() => db().prepare('SELECT count(*) n FROM cases').get()!.n as number);
+/** Every case someone can search and read here: the ones we chose, and the wide library. */
+export const countAll = () => countCases() + countWide();
 export const countCites = once(() => db().prepare('SELECT count(*) n FROM us').get()!.n as number);
 export const countCourts = once(() => Object.fromEntries((['us', 'fed', 'state'] as const).map((f) => [f, allCases().filter((c) => fromOf(c) === f).length])) as Record<From, number>);
 /** The case in our library that starts at this citation, if we have it. */

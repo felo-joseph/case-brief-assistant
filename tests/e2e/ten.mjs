@@ -67,6 +67,17 @@ try {
     for (const t of ['history', 'notes', 'profiles', ...(s === shopper ? [] : ['marks'])]) { const x = await raw(t); assert(x.includes(s.mark), t); for (const o of all) if (o !== s) assert(!x.includes(o.mark), t); }
     for (const t of ['reports', 'subscriptions', 'ask_log']) assert.match(await raw(t), /permission denied/);
   }));
+  await step('a code gives one student Pro for a while, and a later purchase takes over', async () => {
+    await db.exec("insert into public.promo_codes (code, days, most) values ('testcode', 90, 5)"); const s = all[1], id = (await db.query('select id from public.profiles where email = $1', [s.email])).rows[0].id;
+    assert.match(await (await s.form('/account', 'Use code', { code: 'wrong one' })).text(), /do not know that code/); assert.match(await s.page('/account'), /Your plan: Free/);
+    assert.equal((await s.form('/account', 'Use code', { code: ' TESTCODE ' })).headers.get('location').replace(SITE, ''), '/account?code=1');
+    const h = await s.page('/account?code=1'); assert.match(h, /Your code worked/); assert.match(h, /Your plan: Pro/); assert.match(h, /Given to you by the site until /); assert.doesNotMatch(h, /Use code/); assert.doesNotMatch(await s.page('/pricing'), /Use code/); assert.match(await s.page('/guidance'), /Say what is going on/);
+    assert.match(await all[2].page('/account'), /Your plan: Free/); assert.match(await all[2].page('/pricing'), /Use code/);
+    const now = Math.floor(Date.now() / 1000), sub = { id: 'subc', object: 'subscription', status: 'canceled', customer: 'cus_c', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: id }, items: { object: 'list', data: [{ current_period_start: now, current_period_end: now - 60 }] } }; subs.set('subc', sub);
+    const link = `/account?pro=1&session=cs__${id.replaceAll('-', '_')}__subc`; assert.match(await s.page(link), /Your plan: Pro/); // an old plan ending does not cut the code short
+    sub.status = 'active'; sub.items.data[0].current_period_end = now + 30 * 86_400; const paid = await s.page(link); assert.match(paid, /Your plan: Pro/); assert.doesNotMatch(paid, /Given to you/);
+    await db.exec(`delete from public.subscriptions where user_id = '${id}'`); subs.delete('subc');
+  });
   await step('one student buys Pro in test mode and only they get it', async () => {
     const id = (await db.query('select id from public.profiles where email = $1', [shopper.email])).rows[0].id, now = Math.floor(Date.now() / 1000);
     const sub = { id: 'sub1', object: 'subscription', status: 'active', customer: 'cus_1', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: id }, items: { object: 'list', data: [{ current_period_start: now, current_period_end: now + 30 * 86_400 }] } }; subs.set('sub1', sub);

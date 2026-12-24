@@ -13,3 +13,5 @@ export function reach(c: Where): string {
   if (c.place !== 'U.S.') return `This is a ${c.place} state court decision. It can guide courts in ${c.place} on that state\u2019s law. Courts anywhere else are free to follow it or not.`;
   return /Court of Appeals/.test(c.court) ? 'This is from a federal appeals court. Only federal courts in its own circuit have to follow it. Anywhere else it can persuade, but it does not bind.' : 'This is from a lower federal court. Other courts do not have to follow it.';
 }
+/** A case from the wide library. Nobody has checked these by hand, and later changes to them are not tracked. */
+export const isWide = (id: string) => /-\d{4,}-\d{2}$/.test(id);

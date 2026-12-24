@@ -39,3 +39,7 @@ export const leftNote = (u: Usage, k: Use, what = '') => `${monthLeft(u, k)} of 
 export const canAdd = (u: Usage) => u.pro && !u.gift && u.billing && Boolean(u.extra);
 /** A pack is offered only once something has run out, so nobody buys one they do not need. */
 export const ranOut = (u: Usage) => (Object.keys(LIMITS.pro) as Use[]).some((k) => most(u, k) > 0 && !left(u, k));
+
+const WHAT: Partial<Record<Use, string>> = { ask: 'questions', precedent: 'searches' };
+/** The same line the page showed when it opened, counted again now. The page swaps it in, so nothing has to reload. */
+export async function leftNow(kind: Use): Promise<{ left?: string }> { const u = await usage().catch(() => null); return u ? { left: leftNote(u, kind, WHAT[kind]) } : {}; }

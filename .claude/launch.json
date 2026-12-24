@@ -26,6 +26,15 @@
         "free"
       ],
       "port": 3100
+    },
+    {
+      "name": "look-slow",
+      "runtimeExecutable": "/usr/local/bin/node",
+      "runtimeArgs": [
+        "tests/e2e/look.mjs",
+        "slow"
+      ],
+      "port": 3100
     }
   ]
 }

@@ -7,6 +7,8 @@ export type Turn = { q: string; answer: string; feedback: Feedback };
 export type Practice = { question: string; turns: Turn[] };
 export const MAX_ANSWER = 1500;
 
+/** Which cases a result names, before any of it is trusted. */
+export const caseIds = (v: unknown): string[] => ((v as Partial<Precedent> | null)?.issues ?? []).slice?.(0, 3).flatMap((i) => [i?.for, i?.against].flatMap((l) => (Array.isArray(l) ? l.slice(0, 4) : []).flatMap((x) => (typeof x?.id === 'string' ? [x.id] : [])))) ?? [];
 /** The page sends back the search result it is showing. Only parts we can check again are used. */
 export function cleanResult(v: unknown): Precedent | null {
   const p = v as Partial<Precedent> | null;

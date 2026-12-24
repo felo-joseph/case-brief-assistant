@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { bestPassages, getInfo } from '../lib/db';
 import { citedIn, namesAnother, shapeIssue } from '../lib/precedent-shape';
+import { cleanResult } from '../lib/practice-shape';
+import { disputes } from '../lib/rounds';
 import { samplePrecedent } from '../lib/samples';
 
 const cell = bestPassages(['us-573-373', 'us-392-1'], 'search cell phone warrant arrest stop frisk');
@@ -35,3 +37,8 @@ it('reads which library cases a document cites', () => {
   expect(citedIn('Palsgraf v. Long Island R.R., 248 N.Y. 339 (1928)')).toEqual(['ny-248-339']);
 });
 it('the sample keeps every one of its quotes', () => { const s = samplePrecedent().issues[0]; expect([s.for.length, s.against.length]).toEqual([3, 3]); });
+it('every ready-made dispute keeps its quotes, from both sides', () => {
+  for (const d of disputes()) for (const p of d.p) { const i = p.issues[0]; expect(i.for.length, d.id).toBeGreaterThan(1); expect(i.against.length, d.id).toBeGreaterThan(1); for (const x of [...i.for, ...i.against]) expect(x.later, x.name).toEqual([]); expect(cleanResult(JSON.parse(JSON.stringify(p)))?.issues[0].for).toHaveLength(i.for.length); }
+  const [a, b] = disputes()[1].p; expect(a.issues[0].for).toEqual(b.issues[0].against); expect(a.you).toBe(b.them);
+  expect(disputes().map((d) => d.p[0].issues[0].for.length + d.p[0].issues[0].against.length)).toEqual([6, 4, 4]);
+});

@@ -357,3 +357,38 @@ The site used to say they were written by hand. That was wrong, so it was change
 - On futurejurist.vercel.app, Google now returns to `/auth/google` with a signed pass and Supabase checks it. It is free, needs no new secret, and accounts stay the same.
 - Any other address still goes through Supabase, because Google only returns to addresses on its list.
 - Google shows the words "Future Jurist" and the logo only after it checks the brand, which should wait for a domain we own.
+
+## A finished result is never lost (December 24, 2026)
+
+- Felo's first precedent search vanished and still counted. The server had finished it. A new version of the site went live during the search, and the page's own `router.refresh()` then did a full reload, which wiped the result.
+- The slow tools no longer refresh the page. Each reply carries the new "left this month" line instead.
+- Every try gets a number, and the server saves the finished result under it. If the connection drops or the page reloads, the page asks `/api/run` for that number until the result is there. It never runs the search a second time.
+- A reply that takes over 8 seconds starts early and sends a space every 5 seconds, because some networks hang up on a quiet connection.
+- Anything that ends with no result is given back, whatever the reason. The database still allows at most 10 of these a month per person, and the site's own budget still counts them.
+- AI calls are tried up to three times. Later tries think less, so they finish sooner.
+
+## Ask answers everything about law and government (December 24, 2026)
+
+- It used to refuse when no trusted page answered the question. Now it tries a longer list of trusted sites first. If that finds nothing, it answers from general knowledge and says plainly that there is no source and nothing was checked.
+- In an answer with no source, any sentence with a statute, a web address or a case we do not have is taken out. This keeps the rule that we never show a made-up citation.
+- Questions can be 3 to 1,000 characters. Only things with no link to law or government are turned away, and those do not count.
+
+## The wide library (December 24, 2026)
+
+- Find Precedent searched 1,223 cases, almost all famous. Felo wants small, old and state cases too, because they count as precedent.
+- `data/wide.db` adds 136,934 cases from Harvard's Caselaw Access Project: U.S. Supreme Court, federal appeals and trial courts, all 50 states and D.C. Cases were picked by court, by decade and by how often others cite them.
+- The file holds who, where, when and which words matter in each case, not the opinions, because GitHub refuses files over 100 MB. The opinion is read from Harvard when it is needed and kept in memory for a while. A quote still has to match that text word for word.
+- Cases that Congress's table lists as overruled, or that another case we read calls overruled, reversed or vacated, were left out. That is not a full check, so every wide case says to check that it still stands.
+- If Harvard does not answer, the search goes on with the cases that did arrive, and a case page says the text did not load.
+- To rebuild: `node scripts/wide-scan.mjs`, then `node --max-old-space-size=9000 scripts/build-wide.mjs` with `choose`, `read` and `pack`. It takes about an hour. Up to half the cases offered for each issue are held for the state the dispute is in.
+
+## Codes for free Pro (December 24, 2026)
+
+- A code gives Pro for a set number of days to a set number of people. The code itself is added in the database by hand and is never written in this repository, because the repository is public.
+- Ten tries a day per person stops guessing. A code never turns into a paid plan. Buying Pro later takes over from it, and an old plan ending does not cut it short.
+- Use by people with a code still counts against the site's own $10 budget.
+
+## Practice with a judge has its own page (December 24, 2026)
+
+- Felo could not find it, because it only showed up under a finished precedent search. It is now a tool in the menu at `/practice`.
+- People can start at once with one of three made-up disputes and pick either side, or use a case they already searched for. The box under precedent results stays.

@@ -1,6 +1,7 @@
 import 'server-only';
 import { cut, storable, storableAll } from './clean-text';
 import type { Brief } from './brief-shape';
+import type { Precedent } from './precedent-shape';
 import { supabase } from './supabase/server';
 import type { Item, SavedData } from './history-shape';
 import type { Mark } from './annotations';
@@ -19,6 +20,11 @@ export async function noteFor(caseId: string, userId: string): Promise<string | 
 export async function briefFor(caseId: string, userId: string): Promise<Brief | null> {
   const { data } = await (await supabase()).from('history').select('data').eq('user_id', userId).eq('ref', `brief-${caseId}`).maybeSingle();
   return (data?.data as SavedData | null)?.brief ?? null;
+}
+/** The last few precedent searches, to practice on. */
+export async function savedSearches(userId: string): Promise<{ id: number; p: Precedent }[]> {
+  const { data } = await (await supabase()).from('history').select('id, data').eq('user_id', userId).eq('kind', 'precedent').order('seen_at', { ascending: false }).limit(5);
+  return ((data ?? []) as { id: number; data: SavedData | null }[]).flatMap((r) => (r.data?.precedent ? [{ id: r.id, p: r.data.precedent }] : []));
 }
 /** null means they could not be loaded. */
 export async function marksFor(caseId: string, userId: string): Promise<Mark[] | null> {

@@ -1,4 +1,7 @@
-import { findCites, compareNames } from './cite-parse';
+import { findCites, reporterInfo } from './cite-parse';
+import { wideAt } from './wide';
+import { namesAnother } from './names';
+export { namesAnother };
 import { byCite, findQuote, getInfo, type Excerpt, type Later, type OpinionType } from './db';
 
 export type Point = { id: string; name: string; cite: string; year: number; page: string; type: OpinionType; author: string; quote: string; why: string; tip: string; cited: boolean; later: Later[]; court?: string; place?: string };
@@ -6,7 +9,7 @@ export type Issue = { question: string; for: Point[]; against: Point[]; turns: s
 /** An issue we looked at but have no cases for: the search did not finish, or nothing fit. */
 export type Missed = { question: string; why: 'busy' | 'nofit' };
 export type Precedent = { state: boolean; about: string; question: string; you: string; them: string; issues: Issue[]; missed?: Missed[]; warn: { id: string; name: string; cite: string; later: Later[] }[] };
-export type Plan = { legal: boolean; state_law: boolean; about: string; question: string; you: string; them: string; issues: { question: string; cases: string[]; searches: string[] }[]; same_case: string };
+export type Plan = { legal: boolean; state_law: boolean; place?: string; about: string; question: string; you: string; them: string; issues: { question: string; cases: string[]; searches: string[] }[]; same_case: string };
 type RawPoint = { excerpt?: unknown; quote?: unknown; why?: unknown; tip?: unknown };
 export type Picks = { for?: RawPoint[]; against?: RawPoint[]; turns?: unknown };
 
@@ -14,19 +17,9 @@ export type Picks = { for?: RawPoint[]; against?: RawPoint[]; turns?: unknown };
 export const gone = (later: Later[]) => later.some((l) => l.kind === 'overruled' || l.kind === 'replaced');
 export const tidy = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\*\*|__|`/g, '').replace(/\s*\u2014\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-/** True when the AI's own words point to a case we did not hand it. Those cannot be checked, so they are not shown. */
-export function namesAnother(text: string, allowed: string[]): boolean {
-  if (/\b\d{1,4}\s+(?:U\.\s?S\.|S\.\s?Ct\.|L\.\s?Ed|F\.|Fed\.|[A-Z][A-Za-z]*\.\s?(?:[A-Z\d][\w.]*\s?)?)\s*(?:2d|3d|4th)?\s*\d+/.test(text)) return true;
-  for (const m of text.matchAll(/((?:[A-Z][\w.'\u2019&-]*\s+(?:(?:of|the|and|for|ex|rel\.)\s+)*){1,6})vs?\.\s+([A-Z][\w.'\u2019&-]*(?:\s+[A-Z][\w.'\u2019&-]*)*)/g)) {
-    const said = `${m[1].trim()} v. ${m[2].replace(/['\u2019]s$/, '')}`;
-    if (!allowed.some((n) => compareNames(said, n) !== 'none')) return true;
-  }
-  return false;
-}
-
 /** Cases the document cites that are in our library. */
 export function citedIn(text: string): string[] {
-  return [...new Set(findCites(text).cites.flatMap((c) => byCite(c.reporter, c.vol, c.page)?.id ?? []))].slice(0, 40);
+  return [...new Set(findCites(text).cites.flatMap((c) => (byCite(c.reporter, c.vol, c.page) ?? wideAt(reporterInfo(c.reporter)?.slugs ?? [], c.vol, c.page))?.id ?? []))].slice(0, 40);
 }
 
 /** The quote if our copy has it word for word. If not, the longest run of whole sentences that we do have. */

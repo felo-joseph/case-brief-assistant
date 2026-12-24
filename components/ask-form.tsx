@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { MAX_QUESTION } from '@/lib/answer-shape';
 import { AUTH_ON } from '@/lib/auth-config';
 import { useSignedIn } from '@/lib/signed-in';
 import { JoinFirst } from './join-first';
@@ -16,7 +17,7 @@ export function AskForm() {
       e.preventDefault(); if (!q) return; if (member) router.push('/ask'); else setAsked(q);
     }}>
       <label htmlFor="ask-q" className="sr-only">Your legal question</label>
-      <div className="flex flex-col gap-3 sm:flex-row"><input id="ask-q" name="q" maxLength={300} required autoComplete="off" placeholder="What is a jury?" className="field min-h-14 text-lg" /><button className="btn min-h-14 px-8">Ask</button></div>
+      <div className="flex flex-col gap-3 sm:flex-row"><input id="ask-q" name="q" maxLength={MAX_QUESTION} required autoComplete="off" placeholder="What is a jury?" className="field min-h-14 text-lg" /><button className="btn min-h-14 px-8">Ask</button></div>
     </form>
   );
 }

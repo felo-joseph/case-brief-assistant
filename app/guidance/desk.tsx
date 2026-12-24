@@ -1,16 +1,16 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { DropBox, PickPdf } from '@/components/drop-box';
 import { GuideView } from '@/components/guide-view';
 import { Problem, post, type Trouble } from '@/components/problem';
+import { pickUp, unfinished, work } from '@/components/run';
 import { ANYWHERE, MAX_FILES, MAX_STORY, MIN_STORY, STARTERS, STATES } from '@/lib/guidance-limits';
 import type { Guide, Sorted } from '@/lib/guidance-shape';
 import { PdfProblem, readPdf } from '@/lib/pdf';
 
 type Doc = { name: string; text: string; pages: number };
-export function Desk({ note, first = '' }: { note: string; first?: string }) {
+export function Desk({ note: atFirst, first = '' }: { note: string; first?: string }) {
   const [story, setStory] = useState(first);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [place, setPlace] = useState('');
@@ -21,7 +21,7 @@ export function Desk({ note, first = '' }: { note: string; first?: string }) {
   const [error, setError] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
   const [result, setResult] = useState<{ guide: Guide; saved: boolean } | null>(null);
-  const router = useRouter();
+  const [note, setNote] = useState(atFirst);
   const out = useRef<HTMLDivElement>(null);
   const all = [story.trim(), ...docs.map((d) => `[Paper they received]\n${d.text}`)].filter(Boolean).join('\n\n');
   const ready = all.length >= MIN_STORY && place && !busy;
@@ -44,10 +44,18 @@ export function Desk({ note, first = '' }: { note: string; first?: string }) {
   }
   async function explain(s: Sorted) {
     setBusy('explain'); setSorted(s);
-    const r = await post<{ guide: Guide; saved: boolean }>('/api/guidance', { topic: s.topic, place, help: s.help }, 'That did not finish. Wait a moment and try again.');
+    const r = await work<{ guide: Guide; saved: boolean }>('guidance', '/api/guidance', { topic: s.topic, place, help: s.help }, 'That did not finish. Wait a moment and try again.');
     if ('ok' in r) { setResult(r.ok); setSorted(null); } else setBad(r.bad);
-    setBusy(''); router.refresh(); show();
+    if (r.left) setNote(r.left);
+    setBusy(''); show();
   }
+  // The page reloaded before the last lookup showed up. It is still being saved, so bring it back.
+  useEffect(() => {
+    const k = unfinished('guidance');
+    if (!k) return;
+    setBusy('explain');
+    void pickUp<{ guide: Guide }>('guidance', k).then((r) => { if (r) setResult({ guide: r.guide, saved: true }); else setBad({ error: 'Your last lookup did not finish. If nothing is saved in My History, it did not count. Try it again.' }); setBusy(''); });
+  }, []);
   async function start(said = '') {
     setBusy('sort'); setBad(null); setResult(null); show();
     const r = await post<Sorted>('/api/guidance', { story: all.slice(0, MAX_STORY), place, answers: said }, 'That did not finish. Wait a moment and try again.');
@@ -77,7 +85,7 @@ export function Desk({ note, first = '' }: { note: string; first?: string }) {
           <p className="mt-4 max-w-[62ch] text-soft">You get the general rules and where they come from. We do not judge your case, tell you what to do or fill in papers. If a court date or deadline is close, call the clerk or legal aid now.</p></div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
-        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>Looking up the rules for: {sorted?.topic}.</strong> This can take up to two minutes.</>}</p>}
+        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>{sorted ? `Looking up the rules for: ${sorted.topic}.` : 'Finishing your last lookup.'}</strong> This can take up to two minutes.</>}</p>}
         {!busy && !bad && sorted && sorted.questions.length > 0 && <form onSubmit={(e) => { e.preventDefault(); reply(); }} className="mt-8 max-w-4xl rounded-3xl bg-(--t) p-6 sm:p-8"><h2 className="text-3xl">A quick question first</h2><p className="mt-2">Your answer changes which rules apply. Leave it blank if you are not sure.</p>
           <div className="mt-5 grid gap-5">{sorted.questions.map((q, i) => <div key={q}><label htmlFor={`q${i}`} className="text-lg font-bold">{q}</label><input id={`q${i}`} maxLength={300} autoComplete="off" value={answers[i] ?? ''} onChange={(e) => setAnswers(answers.map((a, k) => (k === i ? e.target.value : a)))} className="field mt-2" /></div>)}</div>
           <p className="mt-6"><button className="btn min-h-14 px-8 text-lg">Continue</button></p></form>}

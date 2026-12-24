@@ -1,18 +1,18 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { DropBox, PickPdf } from '@/components/drop-box';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
 import { Practice } from '@/components/practice';
-import { Problem, post, type Trouble } from '@/components/problem';
+import { Problem, type Trouble } from '@/components/problem';
+import { pickUp, unfinished, work } from '@/components/run';
 import { cut } from '@/lib/clean-text';
 import { MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits';
 import type { Precedent } from '@/lib/precedent-shape';
 
 type Doc = { name: string; text: string; scanned: number; pages: number };
-export function Finder({ max, note, pro }: { max: number; note: string; pro: boolean }) {
+export function Finder({ total, max, note: first, pro }: { total: string; max: number; note: string; pro: boolean }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [pasted, setPasted] = useState('');
   const [side, setSide] = useState<Side | null>(null);
@@ -22,7 +22,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   const [bad, setBad] = useState<Trouble | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ p: Precedent; saved: boolean } | null>(null);
-  const router = useRouter();
+  const [note, setNote] = useState(first);
   const out = useRef<HTMLDivElement>(null);
   const text = doc ? doc.text : pasted;
   const ready = text.trim().length >= MIN_CHARS && side && !busy;
@@ -41,10 +41,18 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
   async function find() {
     setBusy(true); setError(''); setBad(null); setResult(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
-    const r = await post<{ precedent: Precedent; saved: boolean }>('/api/precedent', { text: cut(text, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
+    const r = await work<{ precedent: Precedent; saved: boolean }>('precedent', '/api/precedent', { text: cut(text, max), side, focus }, 'The search did not finish. Wait a moment and try again.');
     if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
-    setBusy(false); router.refresh(); // brings the number of searches left up to date
+    if (r.left) setNote(r.left);
+    setBusy(false);
   }
+  // The page reloaded before the last search showed up. It is still being saved, so bring it back.
+  useEffect(() => {
+    const k = unfinished('precedent');
+    if (!k) return;
+    setBusy(true);
+    void pickUp<{ precedent: Precedent }>('precedent', k).then((r) => { if (r) setResult({ p: r.precedent, saved: true }); else setBad({ error: 'Your last search did not finish. If nothing is saved in My History, it did not count. Try it again.' }); setBusy(false); });
+  }, []);
   return (
     <div>
       <form onSubmit={(e) => { e.preventDefault(); if (ready) void find(); }} className="noprint grid max-w-4xl gap-10">
@@ -77,7 +85,7 @@ export function Finder({ max, note, pro }: { max: number; note: string; pro: boo
         </div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
-        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Reading your case and searching our library.</strong> This can take up to a minute.</p>}
+        {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg"><strong>Reading your case, then searching {total} decisions.</strong> This usually takes 30 seconds to 2 minutes. You can leave this page open and keep working. The result is also saved in My History.</p>}
         {bad && <div className="mt-8"><Problem p={bad} /></div>}
         {error && <p role="alert" className="mt-8 max-w-4xl rounded-lg border-2 border-other bg-[#fbe9e9] p-4">{error}</p>}
         {result && <article className="mt-10 border-t-2 border-(--c) pt-8"><p className="mb-3 font-bold text-(--c)">Your results</p><PrecedentView p={result.p} /><p className="noprint mt-6 flex flex-wrap items-center gap-4"><button type="button" className="btn-quiet px-5" onClick={() => window.print()}>Print or save as PDF</button>{result.saved && <span>Saved to <Link className="link" prefetch={false} href="/history">My History</Link>. Your document is not.</span>}</p><Practice p={result.p} /></article>}

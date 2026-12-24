@@ -3,8 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { unstable_cache } from 'next/cache';
 import { ASK_ON } from './ask';
 import { shapeBrief, type Brief, type RawBrief } from './brief-shape';
-import { STYLE, call, list, object, text } from './claude';
-import { getInfo, getOpinions, type Opinion } from './db';
+import { STYLE, call, list, object, steady, text } from './claude';
+import { getInfo, openCase, type Opinion } from './db';
 import { plain } from './marks.mjs';
 
 export const BRIEF_ON = ASK_ON;
@@ -40,8 +40,11 @@ class NotMade extends Error {}
 class Failed extends Error {}
 async function make(id: string): Promise<Brief> {
   const c = getInfo(id)!;
-  const { body, part } = pack(getOpinions(id)!);
-  const raw = await call<RawBrief>(new Anthropic({ maxRetries: 0 }), RULES, `<case name="${c.name}" court="${c.court}" year="${c.year}">\n${body}\n</case>`, SHAPE, 'medium', 6000, 50_000);
+  const ops = await openCase(id);
+  if (!ops) throw new Failed();
+  const { body, part } = pack(ops);
+  const client = new Anthropic({ maxRetries: 0 });
+  const raw = await steady<RawBrief>('brief', Date.now() + 110_000, 60_000, (effort, ms) => call<RawBrief>(client, RULES, `<case name="${c.name}" court="${c.court}" year="${c.year}">\n${body}\n</case>`, SHAPE, effort, 6000, ms));
   const b = typeof raw === 'string' ? null : shapeBrief(raw, c, body, part);
   if (!b) throw new Failed();
   return b;

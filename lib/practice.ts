@@ -1,6 +1,6 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
-import { STYLE, call, list, object, text } from './claude';
+import { STYLE, call, list, object, steady, text } from './claude';
 import { caseNames, shapeFeedback, shapeQuestions, type Feedback, type JudgeQuestion } from './practice-shape';
 import type { Precedent } from './precedent-shape';
 
@@ -25,14 +25,14 @@ const failed = (e: unknown) => { console.error('practice failed', e instanceof A
 
 export async function askLikeAJudge(p: Precedent): Promise<JudgeQuestion[] | null> {
   try {
-    const r = await call<{ questions: string[] }>(new Anthropic({ maxRetries: 0 }), ASKS, describe(p), object({ questions: list(text) }), 'medium', 3000, 40_000);
+    const r = await steady<{ questions: string[] }>('judge', Date.now() + 80_000, 40_000, (effort, ms) => call(new Anthropic({ maxRetries: 0 }), ASKS, describe(p), object({ questions: list(text) }), effort, 3000, ms));
     const q = typeof r === 'string' ? [] : shapeQuestions(r.questions, p);
     return q.length >= 3 ? q : null;
   } catch (e) { return failed(e); }
 }
 export async function judgeAnswer(p: Precedent, question: string, answer: string): Promise<Feedback | null> {
   try {
-    const r = await call<Record<string, unknown>>(new Anthropic({ maxRetries: 0 }), MARKS, `${describe(p)}\n<question>${question}</question>\n<answer>${answer}</answer>`, object({ mark: { type: 'string', enum: ['strong', 'close', 'weak'] }, good: text, push: text, better: text }), 'medium', 2500, 40_000);
+    const r = await steady<Record<string, unknown>>('judge notes', Date.now() + 80_000, 40_000, (effort, ms) => call(new Anthropic({ maxRetries: 0 }), MARKS, `${describe(p)}\n<question>${question}</question>\n<answer>${answer}</answer>`, object({ mark: { type: 'string', enum: ['strong', 'close', 'weak'] }, good: text, push: text, better: text }), effort, 2500, ms));
     return typeof r === 'string' ? null : shapeFeedback(r, caseNames(p));
   } catch (e) { return failed(e); }
 }

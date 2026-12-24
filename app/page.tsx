@@ -14,21 +14,23 @@ import { ready } from '@/lib/answers';
 import { STUDENT_QUOTES, demos } from '@/lib/demo';
 import { SAMPLE_GUIDE } from '@/lib/guidance-sample';
 import { STARTERS } from '@/lib/guidance-limits';
-import { countCases, countCites, countCourts, getInfo, getMany } from '@/lib/db';
+import { countAll, countCites, countCourts, getInfo, getMany } from '@/lib/db';
+import { countWideCourts } from '@/lib/wide';
 import { LIMITS, PRICE } from '@/lib/plans';
 import { COLLECTIONS } from '@/lib/collections';
 import { samplePrecedent } from '@/lib/samples';
 import { tool, type ToolId } from '@/lib/tools';
 import report from '@/data/check.json';
 
-const total = countCases().toLocaleString('en-US'), many = countCourts();
+const total = countAll().toLocaleString('en-US'), own = countCourts(), wide = countWideCourts(), many = (k: 'us' | 'fed' | 'state') => (own[k] + wide[k]).toLocaleString('en-US');
 const FAQS = [
   ['How does Find Precedent pick cases?', `AI reads your document, works out the legal question and searches our library. It can only pick from that library, and a quote is shown only if those exact words are in the case. It can still misjudge how well a case fits, so open each one.`],
-  ['Which courts do you cover?', `The library has ${total} cases: ${many.us.toLocaleString('en-US')} from the U.S. Supreme Court, plus ${many.fed} well-known cases from other federal courts and ${many.state} from state courts, such as the ones assigned in contracts, torts and property. It does not have everything, so look for cases from your own state and circuit too.`],
+  ['Which courts do you cover?', `The library has ${total} cases: ${many('us')} from the U.S. Supreme Court, ${many('fed')} from other federal courts and ${many('state')} from state courts, covering all 50 states and D.C. Most state and lower federal cases stop at 2020, and no library has everything, so look for newer ones too.`],
+  ['Where can I practice with a judge?', <>Open <Link className="link" href="/practice">Practice with a judge</Link> in the menu. Pick one of our made-up disputes or a case you searched for, choose your side, and answer five questions.</>],
   ['Is it really free?', `Yes. The Free plan costs nothing. It includes ${LIMITS.free.precedent} precedent searches and ${LIMITS.free.ask} questions a month. ${PRO_ON ? `Pro is $${PRICE.month} a month if you need more.` : `Pro will be $${PRICE.month} a month for people who need more. It is not on sale yet.`}`],
   ['Why do I need an account?', AUTH_ON ? 'It keeps your searches, notes and results together, and it lets us keep the free limits fair. We ask for your email and what you study. We do not sell your information.' : 'Accounts are not switched on yet. The tools are open right now.'],
   ['I have never taken a law class. Can I use this?', 'Yes. Open a famous case such as Miranda v. Arizona, read the first few pages, then open the brief to check what you understood. If a word stops you, ask a question. AI can help you study, but follow your school’s rules on using it.'],
-  ['How do you know the cases are right?', `We compared all ${report.cases.toLocaleString('en-US')} Supreme Court cases with the Supreme Court Database, a separate record kept by scholars, and fixed what did not match. The other ${report.others} have no record like that, so we only matched our own list of names, years and citations to Harvard's files. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
+  ['How do you know the cases are right?', `We compared all ${report.cases.toLocaleString('en-US')} Supreme Court cases with the Supreme Court Database, a separate record kept by scholars, and fixed what did not match. We picked ${report.others} more by hand and matched their names, years and citations to Harvard's files. The rest come straight from Harvard and nobody has checked them one by one, so those say to look for later changes. Our scans can still have small typing errors, so check a quote against the original before you use it.`],
   ['Can I trust a case marked Found?', 'Found means a case with that name starts at that page. It does not mean the case supports your point, so open it and read. It also does not mean the case is still good law.'],
   ['What happens to my PDF or paper?', 'We never save it. In Is it real?, your paper stays on your device and only case names and citations are sent. In Find Precedent, and Legal Guidance, the text is sent to Claude, an AI model, to do the work.'],
   ['What is Legal Guidance?', <>A Pro tool for real situations, such as being sued or getting a letter you do not understand. You describe it, and we explain how that kind of situation usually works in your state, which deadlines apply and where the rules come from. It is general information, not a lawyer. <a className="link" href="https://www.usa.gov/legal-aid">USA.gov lists free and low-cost legal help</a>.</>],
@@ -46,12 +48,12 @@ function shows(): Show[] {
     one('precedent', 'Find Precedent', 'Cases for you, and against you', () => <Example title="Know your best cases, and theirs" cta="See the full sample" href="/precedent">
       <p className={`${P} text-lg font-bold`}>{issue.question}</p>
       {([['Helps you', issue.for[0], 'text-court'], ['Could be used against you', issue.against[0], 'text-other']] as const).map(([h, x, fg]) => x && <div key={h} className={P}><p className={`font-bold ${fg}`}>{h}</p><p className="mt-1 font-body text-lg font-semibold">{x.name}</p><p>{x.why}</p></div>)}</Example>),
-    one('cases', 'Read and mark up cases', 'Highlights, notes and a brief', () => <Example title="Read the real opinion, your way" cta="Find your case" href="/cases" two>
-      {[['Highlight and comment', 'On the words themselves, with the page saved for you'], ['Notes beside the text', 'They stay next to the opinion as you read'], ['Dissents clearly labeled', 'So you never cite one as the law'], ['A brief, if you want it', 'The facts, the decision and the reasons, each with a quote']].map(([x, y]) => <div key={x} className={P}><p className="text-lg font-bold">{x}</p><p className="text-soft">{y}</p></div>)}</Example>),
-    one('precedent', 'Practice with a judge', 'Hard questions about your case', () => <Example title="Hear the hard questions first" cta="Start with a search" href="/precedent">
+    one('practice', 'Practice with a judge', 'Hard questions about your case', () => <Example title="Hear the hard questions first" cta="Face the judge" href="/practice">
       <div className={P}><p className="font-bold text-(--c)">The judge asks</p><p className="mt-1 font-body text-xl leading-snug font-semibold">Counsel, your client made this post at home. Would your answer change if she had made it in the school parking lot?</p></div>
       <div className={P}><p className="font-bold text-(--c)">You answer</p><p className="mt-1">In your own words, typed out, the way you would say it standing up.</p></div>
-      <div className={P}><p className="font-bold text-(--c)">Then you see</p><p className="mt-1">What worked, what the judge would press, and how to make it stronger.</p></div></Example>, { id: 'judge', icon: 'gavel', color: '#7d5600', tint: '#fbeeb8' }),
+      <div className={P}><p className="font-bold text-(--c)">Then you see</p><p className="mt-1">What worked, what the judge would press, and how to make it stronger.</p></div></Example>),
+    one('cases', 'Read and mark up cases', 'Highlights, notes and a brief', () => <Example title="Read the real opinion, your way" cta="Find your case" href="/cases" two>
+      {[['Highlight and comment', 'On the words themselves, with the page saved for you'], ['Notes beside the text', 'They stay next to the opinion as you read'], ['Dissents clearly labeled', 'So you never cite one as the law'], ['A brief, if you want it', 'The facts, the decision and the reasons, each with a quote']].map(([x, y]) => <div key={x} className={P}><p className="text-lg font-bold">{x}</p><p className="text-soft">{y}</p></div>)}</Example>),
     one('check', 'Is it real?', 'Catch citations that do not exist', () => <Example title="Check a whole paper in one go" cta="Check your citations" href="/check">
       {[['Found', '#0b7a43', 'Tinker v. Des Moines, 393 U.S. 503', 'A real case starts on that page.'], ["Doesn't match", '#9a5b00', 'Smith v. Jones, 347 U.S. 483', 'That page is Brown v. Board of Education.']].map(([st, c, name, why]) => <div key={name} className={P}><span className="stamp" style={{ color: c }}>{st}</span><p className="mt-2 font-body text-lg leading-snug font-semibold">{name}</p><p className="text-soft">{why}</p></div>)}</Example>),
     one('ask', 'Ask a question', 'Short answers with sources', () => { const r = ready('hearsay')!; return <Example title="Stuck on a word? Ask." cta="Ask a question" href="/ask">
@@ -66,7 +68,7 @@ function shows(): Show[] {
 const REAL = [['nh-84-114', 'A doctor promised a perfect hand. The patient got a hairy one.'], ['us-317-111', 'A farmer got in trouble for growing wheat to feed his own farm.']] as const;
 
 export default function Home() {
-  const n = countCases(), [hand, wheat] = REAL.map(([id, about]) => { const c = getInfo(id)!; return { name: c.name, cite: `${c.cite} (${c.year})`, about, href: `/cases/${id}` }; });
+  const n = countAll(), [hand, wheat] = REAL.map(([id, about]) => { const c = getInfo(id)!; return { name: c.name, cite: `${c.cite} (${c.year})`, about, href: `/cases/${id}` }; });
   return (
     <div className="flush">
       <Hero demos={demos()}>
@@ -117,7 +119,7 @@ export default function Home() {
         <div className="wrap grid min-h-[44rem] items-end justify-center pt-72 pb-14 lg:min-h-[calc(100svh-3.6rem)] lg:pt-32 lg:pb-10">
           <div className="w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-10" style={toolVars(tool('ask'))}>
             <h2 id="ask-title" className="text-4xl sm:text-5xl">Still stuck on something? Ask.</h2>
-            <p className="mt-3 mb-6 text-lg">Every answer comes with sources you can open, so you can check it yourself.</p>
+            <p className="mt-3 mb-6 text-lg">Ask it the way you would ask a friend. We look for an official source and show it to you, so you can check it yourself.</p>
             <AskForm />
             <p className="mt-5 flex flex-wrap gap-2">{['What is a jury?', 'How does a bill become a law?', 'What is judicial review?'].map((q) => <Link key={q} className="inline-flex min-h-11 items-center rounded-full bg-(--t) px-4 font-semibold hover:underline" href={`/ask?q=${encodeURIComponent(q)}`}>{q}</Link>)}</p>
           </div>
