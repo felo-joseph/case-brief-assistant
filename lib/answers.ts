@@ -108,6 +108,9 @@ export const READY: Ready[] = [
     ['It is a way for senators to delay or block a vote by keeping debate going. Ending it takes a step called cloture, which usually needs 60 of the 100 senators.', 0],
   ], [{ title: 'About filibusters and cloture, U.S. Senate', url: 'https://www.senate.gov/about/powers-procedures/filibusters-cloture.htm', quote: 'action designed to prolong debate and delay or prevent a vote' }]),
 ];
+/** The ones listed on the Ask page. The rest still answer for free when someone types the question. */
+const LISTED = ['jury', 'bill', 'civil-criminal', 'burden', 'state-federal', 'appeal', 'cert', 'precedent', 'judicial-review', 'due-process', 'hearsay', 'tort'];
+export const COMMON = READY.filter((r) => LISTED.includes(r.id));
 export const ready = (id: string) => READY.find((r) => r.id === id);
 // These need both paragraphs to answer the question. The rest are complete after the first.
 const TWO = new Set(['grand-jury', 'civil-criminal', 'lawyer']);

@@ -40,8 +40,9 @@ export function Rows({ rows, mine, course }: { rows: Kept[]; mine: string[] | nu
   const list = (r: Kept[]) => r.map((k) => <Row key={k.case_id} k={k} mine={mine} course={course} />);
   return <><ul className="mt-4 divide-y divide-line border-y border-line">{list(rows.slice(0, FIRST))}</ul>{rows.length > FIRST && <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Show {rows.length - FIRST} more</summary><ul className="divide-y divide-line border-y border-line">{list(rows.slice(FIRST))}</ul></details>}</>;
 }
-export function MyCases({ all, pro }: { all: Kept[]; pro: boolean }) {
-  const mine = pro ? [...new Set(all.flatMap((k) => k.courses))].sort((a, b) => a.localeCompare(b)) : null;
+export function MyCases({ all: kept, pro }: { all: Kept[]; pro: boolean }) {
+  const all = kept.filter((k) => k.case_id); // a course with no cases yet has an empty one
+  const mine = pro ? [...new Set(kept.flatMap((k) => k.courses))].sort((a, b) => a.localeCompare(b)) : null;
   return (
     <section aria-label="My cases"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-3xl">My cases</h2>{mine && <Link prefetch={false} href="/cases/courses" className="btn-quiet px-5">{mine.length ? `My Courses (${mine.length})` : 'My Courses'}</Link>}</div>
       {!all.length ? <p className="mt-2 text-lg text-soft">Cases you highlight, briefs you get and notes you write are kept here. <Link className="link" href="/cases">Find a case</Link></p> : <><SearchForm /><Rows rows={all} mine={mine} /></>}

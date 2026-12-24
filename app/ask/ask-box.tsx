@@ -6,7 +6,7 @@ import { AnswerView } from '@/components/answer';
 import { Problem, post, type Trouble } from '@/components/problem';
 import { ASK_KEY } from '@/components/ask-form';
 import { send } from '@/components/remember';
-import { READY, asAnswer, findReady, ready } from '@/lib/answers';
+import { COMMON, asAnswer, findReady, ready } from '@/lib/answers';
 import type { Answer } from '@/lib/answer-shape';
 
 type Shown = { q: string; answer: Answer; saved?: boolean; typed?: string };
@@ -59,7 +59,7 @@ export function AskBox({ start, live, note }: { start: string; live: boolean; no
           <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">{shown.saved && <span>Saved to <Link className="link" prefetch={false} href="/history">My History</Link>.</span>}{shown.typed && shown.typed.toLowerCase() !== shown.q.toLowerCase() && live && <button type="button" className="btn-quiet px-4" onClick={() => look(shown.typed!)}>Not what I asked. Look it up</button>}</p></article>}
       </div>
       <section className="mt-14"><h2 className="text-3xl">Questions students ask a lot</h2><p className="mt-2 text-soft">These never count toward your limit. Each one links to an official or law school source.</p>
-        <ul className="mt-5 grid gap-x-10 border-t border-line sm:grid-cols-2">{READY.map((r) => <li key={r.id} className="border-b border-line"><a href={`/ask?q=${encodeURIComponent(r.q)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setQ(r.q); open(r.id); out.current?.scrollIntoView({ block: 'start' }); }} className="flex min-h-14 items-center justify-between gap-3 py-2 text-lg font-semibold hover:underline underline-offset-4">{r.q}<span aria-hidden="true" className="text-(--c)">→</span></a></li>)}</ul></section>
+        <ul className="mt-5 grid gap-x-10 border-t border-line sm:grid-cols-2">{COMMON.map((r) => <li key={r.id} className="border-b border-line"><a href={`/ask?q=${encodeURIComponent(r.q)}`} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); setQ(r.q); open(r.id); out.current?.scrollIntoView({ block: 'start' }); }} className="flex min-h-14 items-center justify-between gap-3 py-2 text-lg font-semibold hover:underline underline-offset-4">{r.q}<span aria-hidden="true" className="text-(--c)">→</span></a></li>)}</ul></section>
     </div>
   );
 }

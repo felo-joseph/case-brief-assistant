@@ -10,7 +10,8 @@ import { useSignedIn } from '@/lib/signed-in';
 type Now = { pro: boolean; told: boolean } | null;
 const ROWS = [['precedent', 'precedent searches'], ['ask', 'questions'], ['brief', 'case briefs'], ['practice', 'rounds with a judge'], ['guidance', 'Legal Guidance lookups']] as const;
 function Numbers({ plan }: { plan: Plan }) {
-  return <dl className={`mt-3 grid gap-x-5 gap-y-4 ${plan === 'pro' ? 'grid-cols-3' : 'grid-cols-2'}`}>{ROWS.filter(([k]) => LIMITS[plan][k] > 0).map(([k, label]) => <div key={k} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-2"><dt className="text-[15px] leading-tight font-semibold sm:text-base">{plan === 'free' && k === 'practice' ? 'round with a judge' : label}</dt><dd className="font-display text-4xl leading-none font-extrabold sm:text-5xl">{LIMITS[plan][k]}</dd></div>)}</dl>;
+  return <dl className={`mt-3 grid gap-x-5 gap-y-4 ${plan === 'pro' ? 'grid-cols-3' : 'grid-cols-2'}`}>{ROWS.filter(([k]) => LIMITS[plan][k] > 0).map(([k, label]) => <div key={k} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-2"><dt className="text-[15px] leading-tight font-semibold sm:text-base">{plan === 'free' && k === 'practice' ? 'round with a judge' : label}</dt><dd className="font-display text-4xl leading-none font-extrabold sm:text-5xl">{LIMITS[plan][k]}</dd></div>)}
+    {plan === 'pro' && <div className="flex flex-col-reverse justify-end border-t-2 border-ink pt-2"><dt className="text-[15px] leading-tight font-semibold sm:text-base">personalized to your classes</dt><dd className="mb-1 font-display text-xl leading-none font-extrabold sm:text-2xl">My Courses</dd></div>}</dl>;
 }
 const Tick = ({ children }: { children: React.ReactNode }) => <li className="flex gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg><span>{children}</span></li>;
 
@@ -36,7 +37,7 @@ export function Plans({ onSale, test = false, cases, now = null }: { onSale: boo
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-6xl leading-none font-extrabold">${year ? PRICE.year : PRICE.month}</span><span className="text-lg">{year ? `a year, so you save $${PRICE.month * 12 - PRICE.year}` : 'a month'}</span></p>
         <p className="mt-5 font-bold">Every month</p>
         <Numbers plan="pro" />
-        <ul className="mt-5 grid gap-2"><Tick>Everything in Free, plus papers up to 40,000 words</Tick><Tick>My Courses, to sort your cases by class</Tick><Tick>Check {PAPERS.pro} papers for fake citations at once</Tick></ul>
+        <ul className="mt-5 grid gap-2"><Tick>Everything in Free, plus papers up to 40,000 words</Tick><Tick>Check {PAPERS.pro} papers for fake citations at once</Tick></ul>
         <div className="mt-6">
           {onSale && test && !now?.pro && <p role="note" className="mb-3 text-[15px]"><strong>Test mode. No real money moves.</strong> Do not use a real card. Type 4242 4242 4242 4242, any future date and any three digits.</p>}
           {onSale && !now?.pro && <p className="mb-4 text-[15px]">You pay ${year ? `${PRICE.year} today and every year` : `${PRICE.month} today and every month`} until you cancel. Cancel in two clicks on your billing page. <Link prefetch={false} className="underline underline-offset-4" href="/terms#paying">Terms</Link></p>}

@@ -337,3 +337,10 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Free members do not see the tab, the course box on a case, or course names on My History. The address itself explains that it is part of Pro.
 - The database checks this too: `save_course` and `rename_course` refuse anyone without Pro. That part of `supabase/schema.sql` has to be run in the real database.
 - When Pro ends, courses are hidden, not deleted, and come back with Pro. Highlights, notes and briefs stay open to everyone.
+
+## Courses can start on the tab, and a shorter Ask page (December 24, 2026)
+
+- Felo asked for four things: a bigger list beside "Pick what you need help with", courses made on My Courses itself, half as many common questions, and My Courses beside the Pro numbers.
+- A course made on the tab has no cases yet. It is one row in `case_courses` with an empty `case_id`, so no database update was needed. Every list of cases has to leave that row out.
+- Inside a course there is now a search with an Add button on each result.
+- The Ask page lists 12 of the 24 prepared answers. The other 12 still answer for free when someone types the question, which saves lookups.

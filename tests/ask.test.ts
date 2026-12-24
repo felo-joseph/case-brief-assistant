@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { READY, findReady } from '../lib/answers';
+import { COMMON, READY, findReady } from '../lib/answers';
 import { shape, trusted } from '../lib/answer-shape';
 
 it('every prepared answer rests on real, trusted sources', () => {
@@ -10,6 +10,7 @@ it('every prepared answer rests on real, trusted sources', () => {
     expect(findReady(r.q)?.id).toBe(r.id);
   }
 });
+it('lists half of them and still answers the rest', () => { expect(COMMON).toHaveLength(READY.length / 2); expect(findReady('What is habeas corpus?')?.id).toBe('habeas'); expect(COMMON.some((r) => r.id === 'habeas')).toBe(false); });
 it('matches common wordings', () => {
   for (const [q, id] of [['what is a jury', 'jury'], ['how a bill becomes a law', 'bill'], ['How does a bill become law?', 'bill'], ['whats a grand jury', 'grand-jury'], ['define habeas corpus', 'habeas'], ['stare decisis meaning', 'precedent'], ['felony vs misdemeanor', 'felony'], ['what is hearsay', 'hearsay']]) expect(findReady(q)?.id, q).toBe(id);
 });

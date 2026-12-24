@@ -126,6 +126,7 @@ export async function removeCase(f: FormData) {
   const { user } = await viewer();
   if (!user) redirect('/login?next=/history');
   const sb = await supabase(), id = text(f, 'case', 30);
+  if (!id) redirect('/history?problem=1');
   const done = await Promise.all([sb.from('history').delete().eq('user_id', user.id).eq('ref', `brief-${id}`), sb.from('marks').delete().eq('user_id', user.id).eq('case_id', id), sb.from('notes').delete().eq('user_id', user.id).eq('case_id', id), sb.from('case_courses').delete().eq('user_id', user.id).eq('case_id', id)]);
   if (done.some((r) => r.error)) redirect('/history?problem=1');
   revalidatePath('/history'); revalidatePath('/cases/courses');
@@ -140,6 +141,16 @@ export async function fileCase(_: FormState, f: FormData): Promise<FormState> {
   if (error) return { error: /part of Pro/.test(error.message) ? 'My Courses is part of Pro.' : 'We could not save that. Try again in a moment.' };
   revalidatePath(`/cases/${id}`); revalidatePath('/history'); revalidatePath('/cases/courses');
   return {};
+}
+/** Starts a course with no cases in it yet. It is kept as a row with an empty case id, which every list of cases leaves out. */
+export async function newCourse(_: FormState, f: FormData): Promise<FormState> {
+  if (!(await viewer()).user) return { error: 'Log in again to change this.' };
+  const name = text(f, 'new', 60).replace(/\s+/g, ' ');
+  if (!name) return { error: 'Type a course name first.' };
+  const { error } = await (await supabase()).rpc('save_course', { p_case: '', p_course: name });
+  if (error) return { error: /part of Pro/.test(error.message) ? 'My Courses is part of Pro.' : 'We could not save that. Try again in a moment.' };
+  revalidatePath('/history'); revalidatePath('/cases/courses');
+  redirect(`/cases/courses?name=${encodeURIComponent(name)}`);
 }
 export async function renameCourse(f: FormData) {
   if (!(await viewer()).user) redirect('/login?next=/cases/courses');
