@@ -53,7 +53,7 @@ export function AskBox({ start, live, note: first }: { start: string; live: bool
       <form onSubmit={(e) => { e.preventDefault(); ask(q); out.current?.scrollIntoView({ block: 'nearest' }); }}>
         <label htmlFor="question" className="text-xl font-bold">What do you want to know?</label>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row"><textarea id="question" name="q" rows={q.length > 70 ? 3 : 1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} maxLength={MAX_QUESTION} autoComplete="off" placeholder="How does a bill become a law?" className="field min-h-14 resize-none py-3.5 text-lg" /><button className="btn min-h-14 px-8" disabled={busy || !q.trim()}>{busy ? 'Looking…' : 'Ask'}</button></div>
-        <p className="mt-3 text-[15px] text-soft">Do not include names, private details or anything about a real client. {note} {note && 'The ones below are always free.'}</p>
+        <p className="mt-3 text-[15px] text-soft">Answers are from AI and can be wrong. Do not include names, private details or anything about a real client. {note} {note && 'The ones below are always free.'}</p>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
         {busy && <p className="mt-8 rounded-2xl bg-(--t) p-6 text-lg"><strong>Searching court, Congress and government sites.</strong> This usually takes 10 to 30 seconds.</p>}

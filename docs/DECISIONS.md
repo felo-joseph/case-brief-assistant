@@ -416,3 +416,12 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Vercel keeps a copy of the server code for every upload, and warned at 7.5 of 10 GB. Our setting put both case files (165 MB) into every page, including Terms. Next.js already finds which pages open them, so the setting is gone. Routes that need them now also share the same time limit (the host's 300 seconds), because Vercel packs a separate copy for each different limit.
 - Leaving Pro: only people who paid could see Cancel Pro. Someone with Pro from a code had no way out except deleting the account. Now everyone with Pro sees it on the account page, the billing page, the pricing page ("Go back to Free") and next to Delete your account. Paid plans run to the end of what was paid for. Pro from a code ends at once, and the page warns that the code will not work twice.
 - Both send an email that says they are on Free (or when they will be) and how to buy Pro again. No email goes out until Resend is set up, and no page claims one was sent before then.
+- Correction after the upload: single pages did not get smaller, because Vercel packs many pages into one bundle and at least one of them needs the case files. What helped is the shared time limit. The upload went from at least 6 bundles of about 110 MB to what looks like 2.
+
+## A new headline, and fewer notes about AI (December 24, 2026)
+
+- The headline is now "Know the case. Own the argument." The old one was about class only, and the site has grown past that. The share picture says the same.
+- Practice with a judge sits next to Legal Guidance in the landing page list, so the two Pro tools are together.
+- Felo asked for the "written by AI" and "help from AI" notes to go, since the terms cover it. They are gone from briefs, searches, answers, samples, pricing, About and the landing page. What each note said about nobody reviewing it, and which quotes were checked, stays.
+- One short line stays in the three tools that write back to a person: Ask a question, the judge and Legal Guidance. Anthropic's usage policy says people must be told in the product when they are talking with AI. Privacy and Terms still name it in full.
+- The judge tab now opens on the search someone just did, with the text they added, so nothing has to be added twice. That text lives only in the open page. After a reload the tab lists saved searches, which carry the facts and the cases.

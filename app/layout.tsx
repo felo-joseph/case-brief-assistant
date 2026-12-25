@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: BRAND, template: `%s | ${BRAND}` },
   description: 'Find Precedent shows you the cases for and against your side. Read court opinions in full, and check that citations are real. Made for pre-law and law students.',
   // How a shared link looks in a message or a post.
-  openGraph: { siteName: BRAND, type: 'website', images: [{ url: '/photos/share.jpg', width: 1200, height: 630, alt: 'Future Jurist. Walk into class knowing both sides.' }] },
+  openGraph: { siteName: BRAND, type: 'website', images: [{ url: '/photos/share.jpg', width: 1200, height: 630, alt: 'Future Jurist. Know the case. Own the argument.' }] },
   twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#14174f' };

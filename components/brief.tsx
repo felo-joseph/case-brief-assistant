@@ -17,7 +17,7 @@ export function BriefView({ b, base = '' }: { b: Brief; base?: string }) {
       {b.others.length > 0 && <section><h3>What the other opinions said</h3><p className="text-base text-soft">These are not the law of the case.</p><ol className="mt-3 grid gap-5">{b.others.map((x, i) => <Point key={i} x={x} base={base} />)}</ol></section>}
       {b.matters && <section><h3>Why you were probably assigned it</h3><p>{b.matters}</p></section>}
       {b.questions.length > 0 && <section><h3>What your professor might ask</h3><p className="text-base text-soft">Answer out loud first, then open it.</p><div className="mt-2 border-t border-line">{b.questions.map((x) => <details key={x.q} className="border-b border-line"><summary className="min-h-12 cursor-pointer py-3 font-semibold">{x.q}</summary><p className="pb-4">{x.a}</p></details>)}</div></section>}
-      <p data-nomark className="text-[15px] text-soft">AI wrote this from the opinions on this page, and nobody has reviewed it. The quotes were matched word for word to our copy. {b.part && 'This case is very long, so AI read only part of it. '}Use it to check your own brief, not to replace it, and follow your professor&apos;s rules on AI.</p>
+      <p data-nomark className="text-[15px] text-soft">This comes from the opinions on this page, and nobody has reviewed it. The quotes were matched word for word to our copy. {b.part && 'This case is very long, so the brief covers only part of it. '}Use it to check your own brief, not to replace it, and follow your professor&apos;s rules on outside help.</p>
     </div>
   );
 }

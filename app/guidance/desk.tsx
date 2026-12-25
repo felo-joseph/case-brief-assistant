@@ -82,7 +82,7 @@ export function Desk({ note: atFirst, first = '' }: { note: string; first?: stri
           <label htmlFor="place" className="mt-1 block text-soft">Rules and deadlines change from state to state.</label>
           <select id="place" value={place} onChange={(e) => setPlace(e.target.value)} className="field mt-3 max-w-sm text-lg"><option value="" disabled>Choose one</option><option>{ANYWHERE}</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></fieldset>
         <div><p className="flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Working…' : 'Get guidance'}</button><span className="text-soft">{note}</span></p>
-          <p className="mt-4 max-w-[62ch] text-soft">You get the general rules and where they come from. We do not judge your case, tell you what to do or fill in papers. If a court date or deadline is close, call the clerk or legal aid now.</p></div>
+          <p className="mt-4 max-w-[62ch] text-soft">You get the general rules and where they come from. They are put together by AI and can be wrong. We do not judge your case, tell you what to do or fill in papers. If a court date or deadline is close, call the clerk or legal aid now.</p></div>
       </form>
       <div ref={out} aria-live="polite" className="scroll-mt-28">
         {busy && <p className="mt-8 max-w-4xl rounded-2xl bg-(--t) p-6 text-lg">{busy === 'sort' ? <strong>Working out what kind of situation this is.</strong> : <><strong>{sorted ? `Looking up the rules for: ${sorted.topic}.` : 'Finishing your last lookup.'}</strong> This can take up to two minutes.</>}</p>}
