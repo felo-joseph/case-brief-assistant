@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { calls } from './fake-claude.mjs';
 import { stripeCalls, subs } from './fake-stripe.mjs';
-import { SITE, DB, Student, db, server, stop, times, up } from './students.mjs';
+import { SITE, DB, Student, db, mail, server, stop, times, up } from './students.mjs';
 const N = 10;
 const all = Array.from({ length: N }, (_, i) => new Student(i)), shopper = all[9];
 const each = (fn, who = all) => Promise.all(who.map(fn));
@@ -71,6 +71,13 @@ try {
     assert.equal((await s.form('/account', 'Use code', { code: ' TESTCODE ' })).headers.get('location').replace(SITE, ''), '/account?code=1');
     const h = await s.page('/account?code=1'); assert.match(h, /Your code worked/); assert.match(h, /Your plan: Pro/); assert.match(h, /Given to you by the site until /); assert.doesNotMatch(h, /Use code/); assert.doesNotMatch(await s.page('/pricing'), /Use code/); assert.match(await s.page('/guidance'), /Say what is going on/);
     assert.match(await all[2].page('/account'), /Your plan: Free/); assert.match(await all[2].page('/pricing'), /Use code/);
+    // Pro from a code can be given up. They are on Free at once, keep their work, get an email, and pay if they want it back.
+    const leave = (origin = SITE) => s.go('/api/billing/cancel', { method: 'POST', body: new URLSearchParams(), headers: { origin } }), n = mail.length, row = () => db.query('select gift, status from public.subscriptions where user_id = $1', [id]).then((x) => x.rows[0]);
+    assert.match(h, /Cancel Pro/); assert.match(await s.page('/pricing'), /Go back to Free/); assert.match(await s.page('/account/billing?cancel=1'), /Yes, cancel Pro/); assert.equal((await leave('https://evil.test')).status, 403); assert.equal((await row()).gift, true);
+    assert.equal((await leave()).headers.get('location').replace(SITE, ''), '/account/billing?left=1'); const left = await s.page('/account/billing?left=1'); assert.match(left, /You are on Free now/); assert.match(left, /Get Pro again/); assert.match(await s.page('/account'), /Your plan: Free/); assert((await s.page('/history')).includes(`Private note ${s.mark}`)); assert.match(await s.page('/guidance'), /part of Pro/);
+    for (let i = 0; i < 20 && mail.length === n; i++) await new Promise((ok) => setTimeout(ok, 100)); assert.equal(mail.length, n + 1); assert.equal(mail.at(-1).to[0], s.email); assert.equal(mail.at(-1).subject, 'You canceled Pro'); assert.match(mail.at(-1).text, /back on Free now[\s\S]*Get Pro again: /);
+    assert.match((await leave()).headers.get('location'), /left=1$/); assert.equal(mail.length, n + 1, 'a second click sends nothing'); assert.match(await (await s.form('/account', 'Use code', { code: 'testcode' })).text(), /already used/i);
+    await db.query("update public.subscriptions set gift = true, status = 'gift', until = now() + interval '90 days' where user_id = $1", [id]);
     const now = Math.floor(Date.now() / 1000), sub = { id: 'subc', object: 'subscription', status: 'canceled', customer: 'cus_c', cancel_at_period_end: false, cancel_at: null, metadata: { user_id: id }, items: { object: 'list', data: [{ current_period_start: now, current_period_end: now - 60 }] } }; subs.set('subc', sub);
     const link = `/account?pro=1&session=cs__${id.replaceAll('-', '_')}__subc`; assert.match(await s.page(link), /Your plan: Pro/); // an old plan ending does not cut the code short
     sub.status = 'active'; sub.items.data[0].current_period_end = now + 30 * 86_400; const paid = await s.page(link); assert.match(paid, /Your plan: Pro/); assert.doesNotMatch(paid, /Given to you/);

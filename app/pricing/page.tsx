@@ -18,7 +18,7 @@ const QUESTIONS = [
   ['What is Practice with a judge?', 'A Pro tool in Find Precedent. After you find cases for the case you added, an AI judge who knows your facts asks you five hard questions about it. You get notes after each answer.'],
   ['What is Legal Guidance?', 'A Pro tool for real situations, such as being sued or getting a legal notice. It explains how that kind of situation usually works in your state, with deadlines and sources. It is general information and does not replace a lawyer.'],
   ['How do codes work?', 'A code gives you Pro for a set time without a card. Your account page shows the day it ends. Then you go back to Free, and nothing is charged.'],
-  ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. You keep Pro until the end of what you paid for, and we show you the exact date. Then you go back to Free. Your notes, highlights and history stay. My Courses is hidden, but your courses are saved and come back if you do.'],
+  ['How do I cancel Pro?', 'Cancel anytime in a few clicks from your account page. If you paid, you keep Pro until the end of what you paid for, and we show you the exact date. If you had it from a code, it ends right away. Then you are on Free, and you can get Pro again whenever you want. Your notes, highlights and history stay. My Courses is hidden, but your courses are saved and come back if you do.'],
   ['Who sees my card?', 'Stripe, the company that will handle payments. Your card number never reaches this site.'],
 ];
 export default async function Page({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {

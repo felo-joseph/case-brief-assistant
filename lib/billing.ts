@@ -105,6 +105,12 @@ export async function changeEnding(userId: string, end: boolean) {
   else await stripe().subscriptions.update(id, s.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: '' });
   await syncSubscription(id);
 }
+/** Ends Pro that came from a code or from us. Nothing was paid, so it stops at once. False when there was none to end. */
+export async function leaveGift(userId: string): Promise<boolean> {
+  const { data, error } = await admin().from('subscriptions').update({ gift: false, status: 'canceled', until: new Date().toISOString(), ending: false, updated_at: new Date().toISOString() }).eq('user_id', userId).eq('gift', true).select('user_id');
+  if (error) throw new Error('could not end the plan');
+  return data.length > 0;
+}
 /** Stops the payments before an account is deleted. */
 export async function stopPaying(userId: string) {
   const row = await billingRow(userId);
