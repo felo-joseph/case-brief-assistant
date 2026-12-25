@@ -1,6 +1,6 @@
 'use client';
-import { useActionState, useState, useSyncExternalStore } from 'react';
-import type { FormState } from '@/app/auth/actions';
+import { useState, useSyncExternalStore } from 'react';
+import { useForm, type Action } from './calm';
 
 const never = () => () => {};
 /** Shows the date where the reader is. The server only knows its own clock. */
@@ -8,8 +8,8 @@ export function When({ iso }: { iso: string }) {
   const show = (timeZone?: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone });
   return <time dateTime={iso} className="whitespace-nowrap">{useSyncExternalStore(never, () => show(), () => show('UTC'))}</time>;
 }
-export function NoteForm({ action, caseId, value }: { action: (s: FormState, f: FormData) => Promise<FormState>; caseId: string; value: string }) {
-  const [s, go, busy] = useActionState(action, {});
+export function NoteForm({ action, caseId, value }: { action: Action; caseId: string; value: string }) {
+  const [s, go, busy] = useForm(action);
   const [text, setText] = useState(value);
   const [saved, setSaved] = useState(value);
   return (

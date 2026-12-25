@@ -39,7 +39,7 @@ export function BriefBox({ id, start, live, note }: { id: string; start: Brief |
   return (
     <section id="brief" aria-label="Case brief" className="card">
       <details open={open} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}>
-        <summary aria-busy={busy} onClick={(e) => { if (!b) { e.preventDefault(); if (!busy) void get(); } }} className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+        <summary aria-busy={busy} onClick={(e) => { if (!b) { e.preventDefault(); if (!busy) void get(); } else if (e.detail > 1) e.preventDefault(); /* the second half of a double click must not close it again */ }} className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
           <span className="tile"><Icon name="cases" /></span>
           <span className="min-w-0 flex-1 basis-48"><span className="block text-lg leading-tight font-bold">Case brief <span className="font-normal text-soft">(optional)</span></span><span aria-live="polite" className="block text-[15px] text-soft">{busy ? 'Writing it now. This can take up to a minute.' : b ? 'A short summary. You can highlight it too.' : `A short summary, made when you ask. ${note}`}</span></span>
           <span className="btn-quiet px-5">{busy ? 'Writing…' : open ? 'Hide brief' : 'View brief'}</span>

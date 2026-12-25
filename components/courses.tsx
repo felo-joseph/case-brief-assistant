@@ -1,13 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useActionState } from 'react';
-import type { FormState } from '@/app/auth/actions';
+
+import { useForm, type Action } from './calm';
 import { courseHref } from '@/lib/courses';
 
-type Action = (s: FormState, f: FormData) => Promise<FormState>;
 /** Every course someone has, one click each, and a box to start a new one. */
 export function CourseBox({ action, caseId, name, courses, mine }: { action: Action; caseId: string; name: string; courses: string[]; mine: string[] }) {
-  const [s, go, busy] = useActionState(action, {});
+  const [s, go, busy] = useForm(action);
   const id = `course-${caseId}`, all = [...new Set([...mine, ...courses])].sort((a, b) => a.localeCompare(b));
   return (
     <div>
@@ -21,16 +20,16 @@ export function CourseBox({ action, caseId, name, courses, mine }: { action: Act
 }
 /** Cases with an Add button each, for the course they are looking at. */
 export function AddCases({ action, course, cases }: { action: Action; course: string; cases: { id: string; name: string }[] }) {
-  const [s, go, busy] = useActionState(action, {});
+  const [s, go, busy] = useForm(action);
   return <><p aria-live="polite" className="text-other">{s.error}</p><ul className="max-h-96 divide-y divide-line overflow-y-auto">{cases.map((c) => <li key={c.id}><form action={go} className="flex items-center justify-between gap-4 py-2"><input type="hidden" name="into" value={course} /><input type="hidden" name="case" value={c.id} /><span className="min-w-0 font-body text-lg [overflow-wrap:anywhere]">{c.name}</span><button disabled={busy} className="btn-quiet flex-none px-4" aria-label={`Add ${c.name} to ${course}`}>Add</button></form></li>)}</ul></>;
 }
 /** Takes one case out of one course. Its highlights, notes and brief stay. */
 export function TakeOut({ action, course, caseId, name }: { action: Action; course: string; caseId: string; name: string }) {
-  const [s, go, busy] = useActionState(action, {});
+  const [s, go, busy] = useForm(action);
   return <form action={go}><input type="hidden" name="case" value={caseId} /><input type="hidden" name="off" value={course} /><button disabled={busy} className="min-h-11 py-2 text-[15px] font-semibold text-soft underline underline-offset-4 hover:text-ink" aria-label={`Take ${name} out of ${course}`}>Take out of this course</button><span aria-live="polite" className="text-other"> {s.error}</span></form>;
 }
 /** Starts a course from the My Courses tab, before there is a case to put in it. */
 export function NewCourse({ action, first }: { action: Action; first: boolean }) {
-  const [s, go, busy] = useActionState(action, {});
+  const [s, go, busy] = useForm(action);
   return <form action={go} className="max-w-xl"><label htmlFor="new-course" className="mb-2 block text-xl font-bold">{first ? 'Name your first course' : 'Add a course'}</label><span className="flex gap-2"><input id="new-course" name="new" required maxLength={60} autoComplete="off" placeholder="Constitutional Law" className="field min-h-14 text-lg" /><button className="btn min-h-14 flex-none px-6 whitespace-nowrap" disabled={busy}>{busy ? 'Adding…' : 'Add course'}</button></span><p aria-live="polite" className="mt-2 text-other">{s.error}</p></form>;
 }

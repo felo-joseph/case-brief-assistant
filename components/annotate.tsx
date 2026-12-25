@@ -77,7 +77,11 @@ export function Annotate({ caseId, start, notes, children }: { caseId: string; s
   const [editing, setEditing] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [gone, setGone] = useState<Mark | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [jobs, setJobs] = useState(0), busy = jobs > 0;
+  // Saves go one after another, so someone marking quickly never loses one. `now` is what is marked at this moment, ahead of the next drawing of the page.
+  const line = useRef<Promise<unknown>>(Promise.resolve()), now = useRef({ marks: start ?? [], spots: {} as Record<number, number | null> });
+  const change = (f: (all: Mark[]) => Mark[]) => { now.current.marks = f(now.current.marks); setMarks(now.current.marks); };
+  const inTurn = <T,>(job: () => Promise<T>): Promise<T> => { setJobs((n) => n + 1); const p = line.current.then(job).finally(() => setJobs((n) => n - 1)); line.current = p.catch(() => {}); return p; };
   const [say, setSay] = useState('');
   const [bad, setBad] = useState<Trouble | null>(null);
 
@@ -86,7 +90,7 @@ export function Annotate({ caseId, start, notes, children }: { caseId: string; s
     const on = () => {
       const s = getSelection(), el = root.current, r = s && !s.isCollapsed && s.rangeCount ? s.getRangeAt(0) : null;
       clearTimeout(wait);
-      if (r && el && el.contains(r.commonAncestorContainer)) { const w = (['brief', 'opinion'] as const).find((x) => { const a = area(x); return a && r.intersectsNode(a); }), t = w && page(w), p = t && toPick(t, r); pick.current = p ? { ...p, brief: w === 'brief' } : null; setReady(Boolean(p)); }
+      if (r && el && el.contains(r.commonAncestorContainer)) { const w = (['brief', 'opinion'] as const).find((x) => { const a = area(x); return a && r.intersectsNode(a); }), t = w && page(w), p = t && toPick(t, r); pick.current = p ? { ...p, brief: w === 'brief' } : null; setReady(Boolean(p)); if (p) setSay(''); }
       // Touch screens drop the selection just before a button hears the tap, so hold on to it for a moment.
       else wait = setTimeout(() => { pick.current = null; setReady(false); }, 300);
     };
@@ -112,39 +116,40 @@ export function Annotate({ caseId, start, notes, children }: { caseId: string; s
       if (m.id === active) paint('fj-active', text, s, m.quote.length);
     }
     const on = draft && page(whereOf(draft)); if (on) paint('fj-active', on, draft.start, draft.quote.length);
-    setSpots(at); setPlaces(named);
+    now.current.spots = at; setSpots(at); setPlaces(named);
     return () => { for (const [h, r] of put) h.delete(r); };
   }, [marks, active, draft, hasBrief]);
 
-  const save = async (m: Omit<Mark, 'id'>, id: number | null) => {
-    setBusy(true); setBad(null); setGone(null);
-    const r = await post<{ id: number }>('/api/marks', { case: caseId, id, ...m }, 'We could not save that. Try again in a moment.');
-    setBusy(false);
+  const saveNow = async (m: Omit<Mark, 'id'>, id: number | null) => {
+    setBad(null); setGone(null);
+    // The number goes last, because a mark that was removed and brought back still carries its old one.
+    const r = await post<{ id: number }>('/api/marks', { ...m, case: caseId, id }, 'We could not save that. Try again in a moment.');
     if ('bad' in r) { setBad(r.bad); return false; }
-    setMarks((all) => [...all.filter((x) => x.id !== r.ok.id), { ...m, note: m.note.trim(), id: r.ok.id }]); setSay('Saved.');
+    change((all) => [...all.filter((x) => x.id !== r.ok.id), { ...m, note: m.note.trim(), id: r.ok.id }]); setSay('Saved.');
     return true;
   };
-  const remove = async (m: Mark) => {
-    setBusy(true); setBad(null);
+  const removeNow = async (m: Mark) => {
+    setBad(null);
     const r = await post('/api/marks', { remove: m.id }, 'We could not remove that. Try again in a moment.');
-    setBusy(false);
     if ('bad' in r) return setBad(r.bad);
-    setMarks((all) => all.filter((x) => x.id !== m.id)); setGone(m); setSay('Removed.');
+    change((all) => all.filter((x) => x.id !== m.id)); setGone(m); setSay('Removed.');
   };
+  const save = (m: Omit<Mark, 'id'>, id: number | null) => inTurn(() => saveNow(m, id)), remove = (m: Mark) => inTurn(() => removeNow(m));
   const chosen = () => {
     const p = pick.current;
-    if (!p) setSay('Select some words in the opinion or the brief first.');
+    if (!p) { if (!busy) setSay('Select some words in the opinion or the brief first.'); } // a double click has already used its words
     else if (p.quote.length > MAX_QUOTE) setSay('That is a lot of text. Select a shorter part.');
-    else return p;
+    else { pick.current = null; setReady(false); return p; }
     return null;
   };
-  const use = async (style: Color | 'underline') => {
-    const p = chosen(); if (!p || busy) return;
+  const use = (style: Color | 'underline') => {
+    const p = chosen(); if (!p) return;
     getSelection()?.removeAllRanges();
-    // Picking a new color for the same words changes it. Picking the same one takes it off.
-    const old = marks.find((m) => Boolean(m.brief) === p.brief && spots[m.id] === p.start && m.quote === p.quote && (style === 'underline' ? m.style === 'underline' : isColor(m.style)));
-    if (old && old.style === style && !old.note) return remove(old);
-    await save({ ...(old ?? { note: '' }), ...p, style }, old?.id ?? null);
+    void inTurn(async () => {
+      // Picking a new color for the same words changes it. Picking the same one takes it off.
+      const { marks, spots } = now.current, old = marks.find((m) => Boolean(m.brief) === p.brief && (spots[m.id] ?? m.start) === p.start && m.quote === p.quote && (style === 'underline' ? m.style === 'underline' : isColor(m.style)));
+      if (old && old.style === style && !old.note) await removeNow(old); else await saveNow({ ...(old ?? { note: '' }), ...p, style }, old?.id ?? null);
+    });
   };
   const comment = () => { const p = chosen(); if (!p) return; getSelection()?.removeAllRanges(); setDraft(p); setEditing(null); setSay(''); setOpen(true); };
   const show = (m: Mark) => {
@@ -174,8 +179,8 @@ export function Annotate({ caseId, start, notes, children }: { caseId: string; s
       <aside id="notes" aria-label="Your highlights and notes" className="noprint z-20 flex min-w-0 flex-col self-start max-lg:bg-white max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:mt-8 max-lg:rounded-t-3xl max-lg:pt-1 max-lg:px-3 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-[0_-6px_20px_#171a3d1f] lg:sticky lg:top-[calc(var(--head)+1rem)] lg:max-h-[calc(100dvh-var(--head)-2rem)]">
         <div className="flex-none lg:card lg:p-2">
           <div role="toolbar" aria-label="Highlight and comment" onMouseDown={hold} onPointerDown={hold} className="flex items-center justify-between gap-x-0.5">
-            {(Object.keys(COLORS) as Color[]).map((c) => <button key={c} type="button" className={tool} aria-label={STYLE_NAME[c]} title={STYLE_NAME[c]} onClick={() => void use(c)}><span className="size-6 rounded-full border border-ink/30" style={{ background: COLORS[c] }} /></button>)}
-            <button type="button" className={`${tool} text-lg font-bold underline decoration-2 underline-offset-4`} aria-label="Underline" title="Underline" onClick={() => void use('underline')}>U</button>
+            {(Object.keys(COLORS) as Color[]).map((c) => <button key={c} type="button" className={tool} aria-label={STYLE_NAME[c]} title={STYLE_NAME[c]} onClick={() => use(c)}><span className="size-6 rounded-full border border-ink/30" style={{ background: COLORS[c] }} /></button>)}
+            <button type="button" className={`${tool} text-lg font-bold underline decoration-2 underline-offset-4`} aria-label="Underline" title="Underline" onClick={() => use('underline')}>U</button>
             <button type="button" className={tool} aria-label="Add a comment" title="Add a comment" onClick={comment}><Bubble /></button>
             <button type="button" aria-expanded={open} aria-controls="my-marks" className="min-h-11 rounded-lg px-2 font-semibold underline underline-offset-4 lg:hidden" onClick={() => setOpen(!open)}>{open ? 'Close' : `Notes (${marks.length})`}</button>
           </div>

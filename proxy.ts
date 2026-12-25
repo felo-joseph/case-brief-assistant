@@ -5,7 +5,7 @@ import { patient } from '@/lib/supabase/fetch';
 import { PER_MINUTE, tooFast } from '@/lib/brake';
 
 const MOST = 1_000_000; // characters in any one request
-const stop = (req: NextRequest, status: number, error: string) => (req.nextUrl.pathname.startsWith('/api/') ? NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...(status === 429 ? { 'Retry-After': '60' } : {}) } }) : new NextResponse(error, { status }));
+const stop = (req: NextRequest, status: number, error: string) => (req.nextUrl.pathname.startsWith('/api/') ? NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store', ...(status === 429 ? { 'Retry-After': '60' } : {}) } }) : new NextResponse(error, { status, headers: { 'Content-Type': 'text/plain' } })); // exactly this type, or the page cannot read the words
 
 // Keeps signed-in people signed in, and slows down anyone sending too much. Every form, tool and sign-in link passes here.
 export async function proxy(req: NextRequest) {
@@ -41,7 +41,9 @@ export async function proxy(req: NextRequest) {
     },
   });
   const id = (await sb.auth.getClaims()).data?.claims?.sub;
-  if (counted && tooFast(id ? `id:${id}` : address(), id ? PER_MINUTE.person : PER_MINUTE.address)) return stop(req, 429, SLOW);
+  // Highlights, notes, courses and history have their own count, so marking up a case never locks someone out of a search.
+  const saving = Boolean(id) && acts && (!path.startsWith('/api/') || /^\/api\/(marks|history)$/.test(path));
+  if (counted && tooFast(saving ? `saving:${id}` : id ? `id:${id}` : address(), saving ? PER_MINUTE.saving : id ? PER_MINUTE.person : PER_MINUTE.address)) return stop(req, 429, SLOW);
   if (id && !req.cookies.has(MARK)) res.cookies.set(MARK, '1', MARK_COOKIE);
   if (!id && req.cookies.has(MARK)) res.cookies.delete(MARK);
   return res;

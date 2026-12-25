@@ -1,3 +1,4 @@
+import { OneButton } from '@/components/one-button';
 import Link from 'next/link';
 import { fileCase, removeCase } from '@/app/auth/actions';
 import { CourseBox, TakeOut } from '@/components/courses';
@@ -29,7 +30,7 @@ function Row({ k, mine, course }: { k: Kept; mine: string[] | null; course?: str
             {k.marks > k.latest.length && <p className="mt-3"><Link className="link" prefetch={false} href={`/cases/${k.case_id}#opinion`}>See all {k.marks} on the case</Link></p>}
           </div></details>}
         {mine && <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold">{k.courses.length ? 'Change courses' : 'Add to a course'}</summary><div className="pt-1 pb-3"><CourseBox action={fileCase} caseId={k.case_id} name={name} courses={k.courses} mine={mine} /></div></details>}
-        {course ? <TakeOut action={fileCase} course={course} caseId={k.case_id} name={name} /> : <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-soft">Remove<span className="sr-only"> {name}</span></summary><form action={removeCase} className="max-w-md pb-3"><input type="hidden" name="case" value={k.case_id} /><p>This removes {has.length ? `${[k.brief && 'the brief', k.marks > 0 && many(k.marks, 'highlight or comment', 'highlights and comments'), k.note && 'your notes'].filter(Boolean).join(', ')}${k.courses.length ? ' and its place in your courses' : ''}` : 'it from your courses'}. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, remove it</button></form></details>}
+        {course ? <TakeOut action={fileCase} course={course} caseId={k.case_id} name={name} /> : <details className="open:w-full"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-soft">Remove<span className="sr-only"> {name}</span></summary><OneButton action={removeCase} className="max-w-md pb-3"><input type="hidden" name="case" value={k.case_id} /><p>This removes {has.length ? `${[k.brief && 'the brief', k.marks > 0 && many(k.marks, 'highlight or comment', 'highlights and comments'), k.note && 'your notes'].filter(Boolean).join(', ')}${k.courses.length ? ' and its place in your courses' : ''}` : 'it from your courses'}. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, remove it</button></OneButton></details>}
       </div>
     </li>
   );

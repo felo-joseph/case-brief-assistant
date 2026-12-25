@@ -1,3 +1,4 @@
+import { OneButton } from '@/components/one-button';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -25,7 +26,7 @@ const LABEL: Record<SavedCite['status'], [string, string]> = { found: ['Found', 
 /** Looked up each time, so an old result never hides a newer warning. */
 const Later = ({ id }: { id: string | null }) => { const later = id && getInfo(id)?.later; return later && later.length ? <> <LaterTag later={later} /></> : null; };
 function Remove({ name, value, what }: { name: string; value: string | number; what: string }) {
-  return <form action={removeItem} className="flex-none"><input type="hidden" name={name} value={value} /><button className="min-h-11 px-2 text-[15px] font-semibold text-soft underline underline-offset-4 hover:text-ink" aria-label={`Remove ${what}`}>Remove</button></form>;
+  return <OneButton action={removeItem} className="flex-none"><input type="hidden" name={name} value={value} /><button className="min-h-11 px-2 text-[15px] font-semibold text-soft underline underline-offset-4 hover:text-ink" aria-label={`Remove ${what}`}>Remove</button></OneButton>;
 }
 function Cites({ list }: { list: SavedCite[] }) {
   return <ul className="mt-2 grid gap-3 border-l-4 border-line pl-4">{list.map((c, i) => <li key={i} className="[overflow-wrap:anywhere]"><p><span className="font-bold" style={{ color: LABEL[c.status][1] }}>{LABEL[c.status][0]}</span> {c.name ? `${c.name}, ` : ''}{c.cite}</p>{c.actual && <p className="text-[15px] text-soft">At this citation: {c.caseId ? <Link className="link" prefetch={false} href={`/cases/${c.caseId}`}>{c.actual}</Link> : c.actual}<Later id={c.caseId} /></p>}</li>)}</ul>;
@@ -89,8 +90,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         {all && groups.map((g) => <section key={g.kind}><h3 className="text-2xl font-semibold">{NAMES[g.kind]}{g.rows.length > 0 && <span className="font-normal text-soft"> ({all.count(g.kind)})</span>}</h3>{g.rows.length ? <List rows={g.rows} kind={g.kind} n={all.count(g.kind)} /> : <p className="mt-2 text-soft">{g.none}</p>}</section>)}
         {all && <section className="border-t border-line pt-8"><h2 className="text-2xl font-semibold">Your controls</h2>
           <div className="mt-4 flex flex-wrap items-start gap-3">
-            <form action={switchHistory}><input type="hidden" name="on" value={all.on ? '0' : '1'} /><button className="btn-quiet px-5">{all.on ? 'Pause history' : 'Turn history back on'}</button></form>
-            {all.total > 0 && <details><summary className="btn-quiet cursor-pointer px-5">Clear history</summary><form action={clearHistory} className="mt-3 max-w-sm"><p>This removes all {all.total} items under Recent activity. My cases stays, with your briefs, highlights and notes. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, clear it</button></form></details>}
+            <OneButton action={switchHistory}><input type="hidden" name="on" value={all.on ? '0' : '1'} /><button className="btn-quiet px-5">{all.on ? 'Pause history' : 'Turn history back on'}</button></OneButton>
+            {all.total > 0 && <details><summary className="btn-quiet cursor-pointer px-5">Clear history</summary><OneButton action={clearHistory} className="mt-3 max-w-sm"><p>This removes all {all.total} items under Recent activity. My cases stays, with your briefs, highlights and notes. It cannot be undone.</p><button className="btn mt-3 bg-other!">Yes, clear it</button></OneButton></details>}
           </div>
           <p className="mt-4 text-[15px] text-soft">See <Link className="link" href="/privacy">what we save and why</Link>.</p></section>}
       </div></div>
