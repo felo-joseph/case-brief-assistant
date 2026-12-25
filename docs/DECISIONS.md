@@ -403,3 +403,16 @@ The site used to say they were written by hand. That was wrong, so it was change
 - Free has no rounds. The page, the server and the database each refuse. `plan_limit` in `supabase/schema.sql` has to be run in the real database. Rounds people already finished stay in My History.
 - A judge reply that names a case we did not hand over, or is missing a part, is tried again by itself. Before, the student saw "The judge did not answer".
 - Everyone sees the tab, with a Pro label and a sample, unlike My Courses. People should know it exists.
+
+## One hundred students, and smaller uploads (December 24, 2026)
+
+- Two tests now. `tests/e2e/crowd.mjs` (was `fifty.mjs`) puts 50 Free and 50 Pro students on the site at the same moment. `tests/e2e/hundred.mjs` gives each of 100 students their own real Chrome window (laptop, phone, small phone, tablet) and has them select words, click, type, drop PDFs, go offline, use two tabs and then click at random. Older tests only spoke to the server, so they could not see any of the bugs below. The AI, the database, Google and Stripe are stand-ins, so it costs nothing and touches no real account.
+- Undo after taking off a highlight never worked. The old number of the highlight went along with the request, so the server looked for something that was gone. The number now goes last.
+- Highlighting quickly lost some highlights without a word. Saves now wait in line, so each one is kept.
+- "Saved." stayed on screen while new words were selected, so the next step never showed.
+- One dropped connection while saving notes, a course, a profile or a history item replaced the whole page with an error, and lost what was typed. Forms now say so and keep the words (`components/calm.ts`, `components/one-button.tsx`). They still work before the page wakes up.
+- Fifteen quick highlights used up the minute's allowance for searching and asking too. Saving has its own count now, 240 a minute. It costs us nothing. Tools that cost money stay at 60 a minute.
+- A double click on "View brief" could open a brief and close it at once.
+- Vercel keeps a copy of the server code for every upload, and warned at 7.5 of 10 GB. Our setting put both case files (165 MB) into every page, including Terms. Next.js already finds which pages open them, so the setting is gone. Routes that need them now also share the same time limit (the host's 300 seconds), because Vercel packs a separate copy for each different limit.
+- Leaving Pro: only people who paid could see Cancel Pro. Someone with Pro from a code had no way out except deleting the account. Now everyone with Pro sees it on the account page, the billing page, the pricing page ("Go back to Free") and next to Delete your account. Paid plans run to the end of what was paid for. Pro from a code ends at once, and the page warns that the code will not work twice.
+- Both send an email that says they are on Free (or when they will be) and how to buy Pro again. No email goes out until Resend is set up, and no page claims one was sent before then.
