@@ -5,7 +5,6 @@ import { remember } from '@/lib/history';
 import { badRequest, hold, json, runId, say, type Reply } from '@/lib/api';
 import { giveBack, leftNow, startUse } from '@/lib/usage';
 
-export const maxDuration = 120;
 const PROBLEM = {
   offtopic: 'That does not look like a question about law or government. Try asking it another way.',
   nosource: 'We could not put together an answer we trust for that one. Try different words.',

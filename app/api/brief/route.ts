@@ -5,7 +5,6 @@ import { getInfo, type CaseInfo } from '@/lib/db';
 import { briefFor, remember } from '@/lib/history';
 import { giveBack, startUse } from '@/lib/usage';
 
-export const maxDuration = 150;
 export async function POST(req: Request) {
   if (badRequest(req)) return say(403, { error: 'We could not read that request.' });
   if (!BRIEF_ON) return say(503, { error: 'Case briefs are not switched on yet.' });

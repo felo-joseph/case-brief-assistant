@@ -4,7 +4,6 @@ import { checkAll } from '@/lib/check';
 import { tooFast } from '@/lib/brake';
 import { reporterInfo, type FoundCite } from '@/lib/cite-parse';
 
-export const maxDuration = 60;
 const MAX = 40;
 const bad = (status: number, error: string) => say(status, { error });
 

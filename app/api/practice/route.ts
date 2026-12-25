@@ -9,7 +9,6 @@ import { isWide } from '@/lib/courts';
 import { loadWide } from '@/lib/wide';
 import { giveBack, startUse, usage } from '@/lib/usage';
 
-export const maxDuration = 120;
 const BUSY = 'The judge did not answer. Wait a moment and try again.';
 export async function POST(req: Request) {
   if (badRequest(req)) return say(403, { error: 'We could not read that request.' });

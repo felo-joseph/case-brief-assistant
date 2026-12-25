@@ -6,7 +6,6 @@ import { badRequest, hold, json, runId, say, type Reply } from '@/lib/api';
 import { DOC_CHARS } from '@/lib/plans';
 import { giveBack, leftNow, startUse, usage } from '@/lib/usage';
 
-export const maxDuration = 200;
 const PROBLEM = {
   notlegal: 'We could not find a legal dispute in that. Try a case, a brief, a moot court problem or a few paragraphs about who is suing and why.',
   nofit: 'We did not find a case that truly fits, so we would rather show nothing. Try adding the facts that matter most, or type the point you want to win.',

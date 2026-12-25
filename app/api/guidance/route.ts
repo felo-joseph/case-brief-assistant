@@ -7,7 +7,6 @@ import { remember } from '@/lib/history';
 import { overLimit } from '@/lib/plans';
 import { canAdd, giveBack, left, leftNow, startUse, usage } from '@/lib/usage';
 
-export const maxDuration = 180;
 const PROBLEM = {
   notlegal: 'We could not find a legal question in that. Say what happened, who is involved and what papers you have.',
   nosource: 'We could not find an official source for that, so we would rather not guess. Your court clerk or a legal aid office can point you to the right rules.',
