@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DropBox, PickPdf } from '@/components/drop-box';
+import { hold } from '@/components/held';
 import { Icon } from '@/components/icons';
 import { PrecedentView } from '@/components/precedent-view';
 import { PdfProblem, countWords, readPdf } from '@/lib/pdf';
@@ -13,7 +14,7 @@ import { JUDGE_CHARS, MIN_CHARS, SIDES, type Side } from '@/lib/precedent-limits
 import type { Precedent } from '@/lib/precedent-shape';
 
 type Doc = { name: string; text: string; scanned: number; pages: number };
-export function Finder({ total, max, note: first, pro }: { total: string; max: number; note: string; pro: boolean }) {
+export function Finder({ who, total, max, note: first, pro }: { who: string; total: string; max: number; note: string; pro: boolean }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [pasted, setPasted] = useState('');
   const [side, setSide] = useState<Side | null>(null);
@@ -40,11 +41,11 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
     setStatus('');
   }
   async function find() {
-    setBusy(true); setError(''); setBad(null); setResult(null);
+    setBusy(true); setError(''); setBad(null); setResult(null); hold(null);
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' }));
     const sent = cut(text, max);
     const r = await work<{ precedent: Precedent; saved: boolean }>('precedent', '/api/precedent', { text: sent, side, focus }, 'The search did not finish. Wait a moment and try again.');
-    if ('ok' in r) { setResult({ p: r.ok.precedent, saved: r.ok.saved, doc: cut(sent, JUDGE_CHARS) }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
+    if ('ok' in r) { const doc = cut(sent, JUDGE_CHARS); setResult({ p: r.ok.precedent, saved: r.ok.saved, doc }); hold({ who, p: r.ok.precedent, doc }); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'start' })); } else setBad(r.bad);
     if (r.left) setNote(r.left);
     setBusy(false);
   }
@@ -53,8 +54,8 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
     const k = unfinished('precedent');
     if (!k) return;
     setBusy(true);
-    void pickUp<{ precedent: Precedent }>('precedent', k).then((r) => { if (r) setResult({ p: r.precedent, saved: true }); else setBad({ error: 'Your last search did not finish. If nothing is saved in My History, it did not count. Try it again.' }); setBusy(false); });
-  }, []);
+    void pickUp<{ precedent: Precedent }>('precedent', k).then((r) => { if (r) { setResult({ p: r.precedent, saved: true }); hold({ who, p: r.precedent }); } else setBad({ error: 'Your last search did not finish. If nothing is saved in My History, it did not count. Try it again.' }); setBusy(false); });
+  }, [who]);
   return (
     <div>
       <form onSubmit={(e) => { e.preventDefault(); if (ready) void find(); }} className="noprint grid max-w-4xl gap-10">
@@ -82,7 +83,7 @@ export function Finder({ total, max, note: first, pro }: { total: string; max: n
           <input id="focus" value={focus} maxLength={300} onChange={(e) => setFocus(e.target.value)} placeholder="The search of the phone was illegal" className="field mt-2" />
         </fieldset>
         <div>
-          <p className="max-w-3xl">Avoid including sensitive personal information. AI reads your text to run the search, and we do not save your document. <Link className="link" prefetch={false} href="/privacy">See how it works</Link></p>
+          <p className="max-w-3xl">Avoid including sensitive personal information. Your text is sent out to run the search, and we do not save your document. <Link className="link" prefetch={false} href="/privacy">See how it works</Link></p>
           <p className="mt-5 flex flex-wrap items-center gap-4"><button className="btn min-h-14 px-8 text-lg" disabled={!ready}>{busy ? 'Searching…' : 'Find Precedent'}</button><span className="text-soft">{note}</span></p>
         </div>
       </form>
